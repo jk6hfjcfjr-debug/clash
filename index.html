@@ -95,6 +95,10 @@ body.editing #touch .acts .j{display:block}body.editing #touch button.cool{opaci
 #online #oName{font-size:16px;letter-spacing:normal;text-transform:none}
 #online{justify-content:safe center}
 @media (max-height:520px){#online{gap:7px;padding:8px}#online .btn{padding-top:8px;padding-bottom:8px}}
+/* 連打してもズームしないように */
+html{-webkit-text-size-adjust:100%}
+button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
+#touch,#touch *,#gl{touch-action:none}
 </style>
 </head>
 <body>
@@ -1876,6 +1880,18 @@ if (Engine) {
   $('#editReset').onclick = resetLayout;
   $('#btnSize').oninput = e => { layout.size = +e.target.value; applyLayout(); store.set('sc-layout', layout); };
   applyKeys(); applyLayout();
+})();
+
+/* 連打・2本指でのズームを止める(iPhoneのSafariはCSSの指定だけでは止まらないことがある) */
+(() => {
+  const stop = e => { if (e.cancelable) e.preventDefault(); };
+  // 操作ボタン・スティック・ゲーム画面: ブラウザ標準のタッチ動作をすべて止める(ゲーム側はpointerイベントで受け取る)
+  for (const el of [document.querySelector('#touch'), document.querySelector('#gl')]) for (const n of ['touchstart','touchmove','touchend']) el.addEventListener(n, stop, { passive:false });
+  // それ以外の場所: 素早い2回目のタップによる拡大を止める(入力欄とボタンはそのまま使える)
+  let lastTap = 0;
+  document.addEventListener('touchend', e => { const now = Date.now(); if (now - lastTap < 350 && !e.target.closest('button,input,select,label,a')) stop(e); lastTap = now; }, { passive:false });
+  for (const n of ['gesturestart','gesturechange','dblclick']) document.addEventListener(n, stop, { passive:false });
+  document.addEventListener('touchmove', e => { if (e.touches.length > 1) stop(e); }, { passive:false });
 })();
 </script>
 <script>
