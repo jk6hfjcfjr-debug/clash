@@ -100,6 +100,8 @@ html{-webkit-text-size-adjust:100%}
 button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
 #touch,#touch *,#gl{touch-action:none}
 #perf{position:fixed;left:8px;bottom:2px;font-size:10px;color:#9fdcff;opacity:.8;pointer-events:none;text-shadow:0 0 4px #000}
+#title .note .gfx{font:inherit;font-size:12px;color:#cfeaff;background:#111a36cc;border:1px solid #9bd7ff88;border-radius:6px;padding:4px 10px}
+#pause{justify-content:safe center;overflow-y:auto}
 </style>
 </head>
 <body>
@@ -111,7 +113,7 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
   <button class="btn" id="bStart">ゲームスタート</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.4</p>
+  <p class="note">横画面推奨・音が出ます　ver.5　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -161,6 +163,7 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
     <button class="btn small" id="bResume">再開</button>
     <button class="btn small ghost openConfig">操作設定</button>
     <button class="btn small ghost jumpMode">ジャンプ: ボタン</button>
+    <button class="btn small ghost gfx">画質: 高</button>
     <button class="btn small ghost" id="bSound">サウンド: ON</button>
     <button class="btn small ghost" id="bQuit">キャラ選択へ</button>
     <button class="btn small ghost" id="bHome">タイトルへ</button>
@@ -214,6 +217,11 @@ const M = {
     return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, d(x),d(y),d(z),1];
   }
 };
+/* 画質: 'high'(標準) / 'light'(軽量) */
+let quality = 'high';
+try { if (localStorage.getItem('sc-quality') === 'light') quality = 'light'; } catch (_) {}
+const PHONE = matchMedia('(pointer:coarse)').matches;
+const isLight = () => PHONE && quality === 'light';
 const hex = h => [(h>>16&255)/255, (h>>8&255)/255, (h&255)/255];
 
 const Engine = (() => {
@@ -297,9 +305,8 @@ const Engine = (() => {
     return { t, f, d, w, h };
   }
   const E = { gl, geo, view: M.id(), scale: 1 };
-  const lite = matchMedia('(pointer:coarse)').matches; // スマホは解像度を抑えて軽くする
   E.resize = () => {
-    const dpr = Math.min(window.devicePixelRatio || 1, lite ? 1.15 : 1.6) * E.scale;
+    const dpr = Math.min(window.devicePixelRatio || 1, isLight() ? 1.15 : 1.6) * E.scale;
     W = Math.max(2, Math.round(innerWidth*dpr)); H = Math.max(2, Math.round(innerHeight*dpr));
     cv.width = W; cv.height = H;
     for (const o of [scene, ...small]) if (o) { gl.deleteTexture(o.t); gl.deleteFramebuffer(o.f); if (o.d) gl.deleteRenderbuffer(o.d); }
@@ -618,7 +625,7 @@ function initAudio() {
 }
 
 /* ---------- エフェクト ---------- */
-const LITE = matchMedia('(pointer:coarse)').matches, MAX_PARTS = LITE ? 600 : 1500;
+let MAX_PARTS = isLight() ? 600 : 1500;
 let parts = [], beams = [], waves = [], texts = [], swirls = [], ghosts = [], props = [];
 const post = { warp:0, flash:0, dark:0, shake:0, flashColor:[1,1,1], warpCenter:[.5,.5,1], waves:[[0,0,0,0],[0,0,0,0]], time:0 };
 function spark(x, y, z, col, n = 10, spd = 4, size = .16, life = .5, grav = 0) {
@@ -1675,7 +1682,7 @@ function render(dt) {
   else post.warpCenter = [.5,.5,1];
   Engine.render({ fov, eye, at, list, shadow, glows:buildGlows(), post, env:{ sky:hex(st.sky), key:hex(st.key).map(v => v*.95), rim:hex(st.rim) } });
   // 数式・ダメージ表示
-  const dpr = Math.min(devicePixelRatio || 1, LITE ? 1.25 : 2);
+  const dpr = Math.min(devicePixelRatio || 1, isLight() ? 1.25 : 2);
   if (fxc.width !== Math.round(innerWidth*dpr) || fxc.height !== Math.round(innerHeight*dpr)) { fxc.width = Math.round(innerWidth*dpr); fxc.height = Math.round(innerHeight*dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
@@ -1689,7 +1696,7 @@ function render(dt) {
     const sx = clamp(p[0], half_, innerWidth-half_), sy = clamp(p[1], size+40, innerHeight-20);
     ctx.globalAlpha = Math.min(1, (1-k2)*2.5);
     ctx.lineWidth = Math.max(3, size*.1); ctx.strokeStyle = 'rgba(4,6,20,.85)'; ctx.strokeText(m.text, sx, sy);
-    ctx.shadowColor = m.c; ctx.shadowBlur = LITE ? 0 : size*.4; ctx.fillStyle = m.c; ctx.fillText(m.text, sx, sy); ctx.shadowBlur = 0;
+    ctx.shadowColor = m.c; ctx.shadowBlur = PHONE ? 0 : size*.4; ctx.fillStyle = m.c; ctx.fillText(m.text, sx, sy); ctx.shadowBlur = 0;
   }
   if (state === 'battle') { const c = fighters[0]; if (c.combo > 1) { ctx.globalAlpha = 1; ctx.textAlign = 'left'; ctx.font = 'italic 900 ' + 40*scale + 'px system-ui'; ctx.fillStyle = '#ffe24a'; ctx.strokeStyle = '#123'; ctx.lineWidth = 5; ctx.strokeText(c.combo+' HIT', 20, innerHeight*.3); ctx.fillText(c.combo+' HIT', 20, innerHeight*.3); } }
   ctx.globalAlpha = 1;
@@ -1742,6 +1749,14 @@ if (Engine) {
   addEventListener('contextmenu', e => e.preventDefault());
   $('#gl').addEventListener('webglcontextlost', () => fail('描画が中断されました。ページを再読み込みしてください'));
   buildStage(0);
+  /* 画質の切り替えボタン (タイトルとポーズ画面) */
+  const gfxLabel = () => document.querySelectorAll('.gfx').forEach(b => { b.textContent = '画質: ' + (quality === 'high' ? '高' : '軽量'); });
+  document.querySelectorAll('.gfx').forEach(b => { b.classList.toggle('hide', !PHONE); b.onclick = () => {
+    quality = quality === 'high' ? 'light' : 'high';
+    try { localStorage.setItem('sc-quality', quality); } catch (_) {}
+    MAX_PARTS = isLight() ? 600 : 1500; Engine.scale = 1; slowFrames = 0; Engine.resize(); gfxLabel();
+  }; });
+  gfxLabel();
   let slowFrames = 0, hudTick = 0;
   /* 重さの目安を画面下に表示 (FPSと、オンライン中は通信の往復時間) */
   const meter = document.createElement('div'); meter.id = 'perf'; document.body.appendChild(meter);
@@ -1762,8 +1777,8 @@ if (Engine) {
     }
     render(paused ? 0 : real);
     // 重い端末では解像度を下げる
-    slowFrames = real > .022 ? slowFrames+1 : Math.max(0, slowFrames-1);
-    if (slowFrames > 45 && Engine.scale > .55) { Engine.scale *= .8; Engine.resize(); slowFrames = 0; }
+    slowFrames = real > (isLight() ? .022 : .04) ? slowFrames+1 : Math.max(0, slowFrames-1);
+    if (slowFrames > (isLight() ? 45 : 150) && Engine.scale > (isLight() ? .55 : .8)) { Engine.scale *= .8; Engine.resize(); slowFrames = 0; }
     requestAnimationFrame(frame);
   };
   requestAnimationFrame(frame);
