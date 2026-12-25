@@ -82,9 +82,9 @@ body.editing #touch{display:flex}body.editing #touch button,body.editing #stick{
 body.editing #touch button.drag,body.editing #stick.drag{filter:brightness(1.8);z-index:3}
 body.editing #touch .acts .j{display:block}body.editing #touch button.cool{opacity:1}
 @media(max-height:500px){#title{gap:6px;padding:6px 16px 2vh}#title .btn{padding:8px 40px}#title h1{font-size:13vh}}
-#roster{grid-template-columns:repeat(7,minmax(0,116px))}
+#roster{grid-template-columns:repeat(8,minmax(0,104px))}
 @media(max-width:700px){#roster{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-height:500px){#roster{grid-template-columns:repeat(7,minmax(0,82px))}}
+@media(max-height:500px){#roster{grid-template-columns:repeat(8,minmax(0,74px))}}
 #online input{font:inherit;font-size:20px;font-weight:800;letter-spacing:.25em;text-transform:uppercase;width:11em;text-align:center;padding:8px;background:#111a36;color:#fff;border:1px solid #9bd7ff;-webkit-user-select:text;user-select:text;touch-action:auto}
 #oRoom{display:flex;flex-direction:column;align-items:center;gap:8px}
 #oCode{font-size:clamp(34px,9vw,60px);letter-spacing:.3em;color:#ffe24a;-webkit-user-select:text;user-select:text}
@@ -113,7 +113,7 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
   <button class="btn" id="bStart">ゲームスタート</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.5　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.6　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -597,6 +597,258 @@ const STAGES = [
 </script>
 <script>
 'use strict';
+/* 宮本武蔵: 二天一流の二刀。近距離の高速連撃とカウンター。
+   刀は腕の骨(fore)の子として描くので、どんな動きでも手から離れない。
+   追加の関節: wR/wL=手首(刀の角度), sheath=1 で納刀 */
+(() => {
+  const M_ = (name, d, k, hit = [], ev = [], extra = {}) => mv(d, k, hit, ev, Object.assign({ name }, extra));
+  const low = { box:[0,.8] }, up = { box:[0,3.8] }, high = { box:[0,4] };
+  const GOLD = 'gold', BLUE = 'blue', WHITE = 'white';
+  /* 斬撃の軌跡: a0→a1(ラジアン, 0=前, 正=上), r=半径, y=中心の高さ */
+  const S = (t, a0, a1, r, y, c, w) => [t, 'sword', { a0, a1, r, y, c, w }];
+  const STEP = (t, v, len) => [t, 'dash', { v, t:len, stop:1 }];
+
+  STAGES.push({ name:'五輪の道場', sky:0x070b1a, key:0xffe6c8, rim:0x4a5c90, floor:0x4a2c14, line:[.34,.22,.1] });
+  IDLE.musashi = { c:-13, h:11, aR:34, eR:46, aL:-4, eL:72, lR:36, kR:-46, lL:-30, kL:-24, y:-.17 };
+
+  CHARS.push({ id:'musashi', name:'宮本武蔵', full:'宮本武蔵', field:'剣術 / 二天一流 / 五輪書', col:'#d9b45a', glow:[.95,.72,.3],
+    coat:0x1e2c57, pants:0x121218, accent:0x8f7430, hair:0x100d0d, style:'ronin', speed:5.45, stage:7,
+    info:['二刀の高速連撃とカウンターの剣豪。射程は短め','岩流し：大上段から二刀を同時に叩き下ろし、衝撃波を起こす','無念無想：構えて待ち、攻撃されたら背後へ回って居合斬り(カウンター)','五輪・空之太刀：地・水・火・風・空の五連撃から、十字の大太刀'],
+    ult:{ r:2.8, g:false, h:1.6 },
+    light:[
+      M_('二天一流・壱', .34, [[0,{}],[.07,{aR:158,eR:28,wR:8,sp:-24,c:4}],[.12,{aR:52,eR:4,wR:-18,sp:24,c:-22,x:.3,lR:46,kR:-36}],[.22,{aR:42,wR:-22,x:.26}]], [[.1,1.75,4.5,.7,0,.05]], [STEP(.04,5,.08), S(.09,1.9,-.5,1.35,1.4,GOLD)]),
+      M_('二天一流・弐', .36, [[0,{}],[.07,{aL:-20,eL:40,wL:-30,sp:28,y:-.3,lR:52,kR:-66}],[.13,{aL:128,eL:14,wL:0,sp:-30,c:-12,x:.34,y:-.14}],[.24,{aL:140,x:.3}]], [[.11,1.75,4.5,.7,0,.05]], [STEP(.04,5,.08), S(.1,-1.1,1.3,1.3,1.3,BLUE)]),
+      M_('二天一流・参', .56, [[0,{}],[.14,{aR:168,eR:30,wR:5,aL:162,eL:36,wL:5,c:12,h:-10,y:-.02,x:.1}],[.22,{aR:48,eR:6,wR:-20,aL:62,eL:4,wL:6,c:-34,h:20,x:.55,y:-.3,lR:62,kR:-64,lL:-42,sp:6}],[.42,{aR:40,aL:54,x:.48}]], [[.2,1.9,8,2.4,0,.12]], [STEP(.09,8,.09), S(.19,2.3,-.7,1.55,1.4,GOLD,1.4), S(.19,1.2,-1.6,1.55,1.5,BLUE,1.4)]) ],
+    heavy: M_('岩流し', .84, [[0,{}],[.16,{aR:150,eR:30,aL:140,eL:36,c:8,y:-.3,lR:55,kR:-80}],[.25,{aR:188,eR:24,wR:6,aL:180,eL:30,wL:6,c:18,h:-20,y:.14,lR:30,kR:-30}],[.34,{aR:34,eR:6,wR:-30,aL:44,eL:4,wL:-18,c:-48,h:32,x:.6,y:-.55,lR:84,kR:-105,lL:-40,kL:-45}],[.62,{c:-44,y:-.52}]], [[.33,2.1,15,4,4,.17]], [[.02,'charge',{}], STEP(.24,9,.09), S(.31,2.4,-1.1,1.8,1.45,GOLD,1.8), S(.32,2.1,-1.3,1.6,1.4,WHITE,1.2), [.33,'iwa',{}]]),
+    special: Object.assign(M_('無念無想', .82, [[0,{}],[.1,{aR:-26,eR:62,wR:-42,aL:-12,eL:66,wL:-36,c:-30,h:26,y:-.46,sp:-34,lR:70,kR:-96,lL:-44,kL:-40}],[.62,{}],[.74,{sp:-10,y:-.3}]], [], [[.05,'munen',{}]]), { cd:5, counter:[.05,.62] }),
+    iai: M_('無念無想・居合', .66, [[0,{sp:-60,c:-30,h:24,aR:-30,eR:80,wR:-50,aL:10,eL:60,y:-.42,lR:68,kR:-80,lL:-45}],[.1,{}],[.16,{sp:44,aR:104,eR:0,wR:-8,aL:-50,eL:30,c:-24,x:.6,y:-.34,lR:74,kR:-60,lL:-55}],[.44,{aR:118,x:.55}]], [[.17,2.3,28,1.4,8,.24]], [S(.15,-1.0,.8,2,1.3,WHITE,1.8), [.16,'iaiLine',{}]], high),
+    fwd: M_('燕返し', .6, [[0,{}],[.07,{aR:-30,eR:60,wR:20,sp:-40,c:-18,y:-.25}],[.14,{aR:104,eR:0,wR:-30,sp:34,c:-24,x:.45,lR:55,kR:-48,lL:-40}],[.23,{aR:128,eR:30,wR:-10,sp:40}],[.31,{aR:56,eR:4,wR:16,sp:-38,c:-20,x:.6,y:-.3,lR:64,kR:-60,lL:-46}],[.46,{aR:44,x:.5}]], [[.13,1.85,5,.5,0,.06],[.31,1.95,7,3,0,.11]], [STEP(.03,9,.1), S(.12,-2.1,.2,1.5,1.35,GOLD), STEP(.24,7,.08), S(.29,1.0,-1.7,1.6,1.4,WHITE,1.2)]),
+    back: M_('後の先', .56, [[0,{}],[.12,{c:10,h:2,aR:60,eR:60,wR:10,aL:50,eL:80,x:-.3,lR:22,kR:-22,lL:-20}],[.21,{aR:150,eR:30,wR:0,c:6,x:-.15}],[.28,{aR:54,eR:0,wR:-24,c:-30,h:20,sp:24,x:.55,y:-.3,lR:62,kR:-55,lL:-45}],[.44,{aR:44,x:.45}]], [[.27,1.95,10,3.2,0,.12]], [[.02,'dash',{v:-5.5,t:.11,ghost:1}], STEP(.19,10,.09), S(.25,2.2,-.7,1.6,1.4,GOLD,1.3)]),
+    down: M_('脇差足払い', .42, [[0,{}],[.07,{y:-.55,c:-30,h:26,aL:-30,eL:40,wL:-20,lR:80,kR:-115,lL:-10,kL:-100,sp:35}],[.14,{y:-.66,c:-42,h:36,aL:62,eL:0,wL:-24,sp:-38,lR:90,kR:-120,x:.3}],[.27,{y:-.62,aL:74}]], [[.13,1.85,4.5,.8,5,.07]], [STEP(.04,6,.08), S(.12,-.7,-1.55,1.55,1.25,BLUE)], low),
+    air: M_('落花', .5, [[0,{}],[.09,{aR:150,eR:40,aL:140,eL:46,wR:10,wL:10,c:10,lR:60,kR:-110,lL:20,kL:-90}],[.17,{aR:58,eR:0,wR:-30,aL:72,eL:0,wL:-6,c:-34,h:22,rot:0,lR:50,kR:-20,lL:-20,kL:-70,x:.2}],[.44,{aR:52,aL:66,c:-30}]], [[.15,1.85,9,2.2,-6,.1]], [[.1,'hop',{vx:6,vy:-8}], S(.14,2.0,-1.2,1.4,1.1,GOLD), S(.14,1.0,-2.0,1.4,1.2,BLUE)], { box:[-1.4,1.9], air:1 }),
+    up: M_('昇り龍', .56, [[0,{}],[.08,{y:-.5,c:-34,h:28,aR:-10,eR:40,wR:-30,aL:-16,eL:44,wL:-30,lR:72,kR:-104}],[.16,{y:.06,c:6,h:-16,aR:150,eR:14,wR:0,aL:110,eL:20,wL:0,sp:20}],[.25,{y:.18,aL:170,eL:8,aR:172,h:-26,c:14}],[.4,{aR:166,aL:160}]], [[.14,1.65,7,.6,9,.09],[.24,1.7,5,1,0,.08]], [S(.13,-1.2,1.5,1.45,1.5,GOLD,1.3), [.14,'ryu',{}], S(.23,-.9,1.8,1.6,1.7,BLUE,1.3)], up),
+    cmdA: M_('二天・飛燕連斬', .7, [[0,{}],[.07,{aR:160,eR:25,c:-6,y:-.2}],[.12,{aR:54,eR:0,wR:-18,sp:30,c:-24,x:.25}],[.18,{aL:-10,eL:40,sp:34}],[.23,{aL:122,eL:8,sp:-32,x:.35,aR:30,eR:50}],[.29,{aR:150,eR:30,sp:-30}],[.34,{aR:62,eR:0,sp:30,x:.45,aL:40}],[.44,{aR:172,eR:28,aL:168,eL:32,wR:6,wL:6,c:12,y:0}],[.51,{aR:46,eR:4,wR:-22,aL:58,eL:2,c:-36,h:22,x:.7,y:-.34,lR:66,kR:-66,lL:-44}],[.64,{x:.6}]], [[.11,1.8,3.5,.4,0,.04],[.22,1.85,3.5,.4,0,.04],[.33,1.9,3.5,.4,0,.04],[.5,2.05,7,3,0,.13]], [STEP(.03,6,.12), S(.1,1.8,-.6,1.4,1.4,GOLD), STEP(.16,5,.1), S(.21,-1.2,1.1,1.4,1.3,BLUE), STEP(.28,5,.1), S(.32,2.0,-.8,1.45,1.45,GOLD), STEP(.42,9,.1), S(.48,2.4,-.9,1.6,1.4,GOLD,1.4), S(.48,1.3,-1.7,1.6,1.5,BLUE,1.4)]),
+    cmdB: M_('円明・水月', .6, [[0,{}],[.08,{y:-.35,c:-24,sp:-70,aR:80,eR:20,aL:-70,eL:20,lR:56,kR:-80}],[.18,{sp:180,aR:90,eR:0,wR:-10,aL:-90,eL:0,wL:10,c:-14}],[.28,{sp:360,aR:70,eR:10,aL:40,eL:60}],[.44,{sp:360,aR:50}]], [[.17,3,8,0,0,.11]], [S(.11,3.6,-.4,1.9,1.15,BLUE,1.3), S(.15,.4,-3.4,2.2,1.2,WHITE), [.16,'suigetsu',{}]], { pull:1.2, stun:.85, link:1, around:1 }),
+    cmdC: M_('火の位・昇天斬', .72, [[0,{}],[.09,{y:-.5,c:-32,h:26,aR:-30,eR:50,wR:-20,aL:-10,eL:60,lR:72,kR:-104}],[.19,{y:.25,c:14,h:-20,aR:176,eR:6,wR:0,aL:120,eL:20,sp:200,lR:60,kR:-84}],[.32,{sp:360,aL:170,aR:160}],[.5,{sp:360,aR:120,aL:-40}]], [[.17,1.7,8,.8,11,.11],[.3,1.9,7,1.6,0,.11]], [[.16,'hop',{vx:1.6,vy:9.5}], S(.16,-1.3,1.7,1.55,1.4,GOLD,1.5), [.17,'ryu',{ big:1 }], S(.28,-.8,2.6,1.6,1.3,WHITE,1.2)], high)
+  });
+})();
+
+/* ---------- 刀の描画 (rig から呼ぶ) ---------- */
+/* 1本分の刀。hand は手の位置にある行列で、-y が切っ先の向き */
+function katana(add, m, len, tips) {
+  const T = M.trs, J = v => M.mul(m, T(...v));
+  const wrap = [.07,.06,.1], gold = [.72,.56,.22], steel = [.86,.9,.97], edge = [1,1,1];
+  add('cyl', J([0,.03,0, 0,0,0, .036,.27,.036]), wrap);
+  for (const y of [.11,.04,-.03]) add('box', J([0,y,0, 0,0,.75, .082,.018,.078]), gold, .25);
+  add('sphere', J([0,.175,0, 0,0,0, .046,.035,.046]), gold, .2);
+  add('cyl', J([0,-.12,0, 0,0,0, .092,.026,.07]), gold, .3);
+  add('cyl', J([0,-.155,0, 0,0,0, .042,.045,.034]), gold, .4);
+  // 反りのある刀身: 短い板を少しずつ傾けてつなぐ
+  const n = 4, seg = len/n; let cur = M.mul(m, T(0,-.17,0));
+  for (let i = 0; i < n; i++) {
+    const w = .062 - i*.006;
+    add('box', M.mul(cur, T(0,-seg/2,0, 0,0,0, w, seg*1.06, .02)), steel, .3);
+    add('box', M.mul(cur, T(w*.5,-seg/2,0, 0,0,0, .014, seg*1.06, .024)), edge, .55);
+    cur = M.mul(cur, M.mul(T(0,-seg,0), T(0,0,0, 0,0,-.055)));
+  }
+  add('cone', M.mul(cur, T(0,.008,0, 0,0,Math.PI, .03,.13,.012)), edge, .7);
+  if (tips) { const a = J([0,-len*.3,0]), b = M.mul(cur, T(0,-.1,0)); tips.push([[a[12],a[13],a[14]], [b[12],b[13],b[14]]]); }
+}
+function musashiArm(add, fore, side, pose, tips) {
+  if ((pose.sheath||0) > .5) return;
+  const a = (40 + (pose[side > 0 ? 'wR' : 'wL']||0))*RAD;
+  katana(add, M.mul(fore, M.trs(.015, -.41, 0, 0, 0, a)), side > 0 ? 1.02 : .62, tips);
+}
+/* 胴・髪・袴・鞘 */
+function musashiBody(add, part, chest, root, head, pose, def) {
+  const coat = hex(def.coat), pants = hex(def.pants), gold = hex(def.accent), hair = hex(def.hair), inner = [.42,.44,.52], black = [.04,.04,.06];
+  // 着流しの襟合わせ
+  for (const z of [-1, 1]) { part(chest, 'box', inner, .235, .47, z*.052, .035, .42, .045, 0, 0, z*.3); part(chest, 'box', coat, .245, .46, z*.11, .04, .46, .085, 0, 0, z*.3); }
+  part(chest, 'torus', black, 0, .1, 0, .25, 1.7, .31); part(chest, 'torus', gold, 0, .13, 0, .256, .35, .316);
+  part(chest, 'sphere', black, .24, .08, -.08, .05, .055, .07);
+  for (const z of [-1, 1]) part(chest, 'sphere', coat, -.02, .6, z*.31, .17, .11, .17);
+  // 乱れた長髪と無精髭
+  const tuft = (x, y, z, r, ry = r) => part(head, 'sphere', hair, x, y, z, r, ry, r);
+  for (let i = 0; i < 9; i++) tuft(-.13 - i*.022 - Math.sin(i*1.7)*.02, .22 - i*.07, Math.sin(i*2.6)*.06, .1 - i*.007, .09);
+  for (const z of [-1, 1]) { for (let i = 0; i < 4; i++) tuft(-.05 - i*.025, .2 - i*.095, z*(.17 + (i%2)*.025), .062, .085); tuft(.13, .31 - (z > 0 ? .03 : 0), z*.11, .035, .075); }
+  tuft(.02, .41, .01, .085); tuft(-.09, .44, -.02, .065); part(head, 'torus', gold, -.02, .38, 0, .075, .7, .075, .25);
+  part(head, 'box', hair, .2, .06, 0, .022, .026, .085);
+  for (let i = -3; i <= 3; i++) part(head, 'sphere', [.3,.22,.18], .165 - Math.abs(i)*.012, .032 + Math.abs(i)*.014, i*.033, .016, .018, .016);
+  // 腰の鞘 (納刀中は柄も見える)
+  const sheathed = (pose.sheath||0) > .5;
+  [[1.0, -.27, -.4, .05], [.66, -.29, -.62, -.04]].forEach(([len, z, tilt, y]) => {
+    const s = M.mul(root, M.trs(.2, .1 + y, z, 0, 0, -Math.PI/2 - tilt*-.9));
+    add('limb', M.mul(s, M.trs(0, 0, 0, 0, 0, 0, .045, len, .034)), [.09,.05,.07], .12);
+    add('cyl', M.mul(s, M.trs(0, -.04, 0, 0, 0, 0, .055, .05, .044)), gold, .25);
+    if (sheathed) { add('cyl', M.mul(s, M.trs(0, .16, 0, 0, 0, 0, .037, .27, .037)), black); add('cyl', M.mul(s, M.trs(0, .015, 0, 0, 0, 0, .088, .026, .068)), gold, .3); }
+  });
+}
+
+/* ---------- 刀の軌跡: 実際の切っ先の位置をつないで描く ---------- */
+function trailSample(f, pose) {
+  const tips = [];
+  rig([], f.def, pose, f.x, f.y, f.facing, { scale:1.12, swords:tips });
+  return tips;
+}
+function musashiTrail(f) {
+  const now = post.time, active = f.st === 'attack' || f.st === 'ult' || f.st === 'windup';
+  f.trail = (f.trail || []).filter(s => now - s.at < .13 && s.at <= now);
+  if (!active) { f.lastPose = null; return; }
+  if (f.lastAt !== now) {
+    const prev = f.lastPose, far = prev && Math.abs(f.x - f.lastX) > 1.2;
+    if (prev && !far) for (const k of [.34, .67]) f.trail.push({ at:lerp(f.lastAt, now, k), tips:trailSample(f, mix(prev, f.pose, k)) });
+    if (far) f.trail = [];
+    f.trail.push({ at:now, tips:trailSample(f, f.pose) });
+    f.lastPose = Object.assign({}, f.pose); f.lastAt = now; f.lastX = f.x;
+  }
+}
+function drawTrails() {
+  for (const f of fighters) {
+    const tr_ = f.trail; if (!tr_ || tr_.length < 2) continue;
+    for (let i = 1; i < tr_.length; i++) for (let k = 0; k < 2; k++) {
+      const p = tr_[i-1].tips[k], q = tr_[i].tips[k]; if (!p || !q) continue;
+      const moved = Math.hypot(q[1][0]-p[1][0], q[1][1]-p[1][1]);
+      if (moved < .05 || moved > 2.2) continue;
+      const a = clamp(1 - (post.time - tr_[i].at)/.13, 0, 1)*clamp(moved*3, 0, .75), c = k ? [.35,.55,1] : [1,.82,.45];
+      for (const [pt, v] of [[p[0],1],[p[1],0],[q[1],0],[p[0],1],[q[1],0],[q[0],1]]) vert(pt[0], pt[1], pt[2], 0, v, c, a);
+    }
+  }
+}
+
+/* ---------- 演出 ---------- */
+const BLADE_COL = { gold:[1,.76,.3], blue:[.3,.5,1], white:[.9,.95,1] };
+function woodChips(x, n = 12) {
+  if (stageId !== 7) return;
+  for (let i = 0; i < n; i++) parts.push({ x:x+rnd(.7,-.7), y:.06, z:rnd(.7,-.5), vx:rnd(3,-3), vy:rnd(5,1.5), vz:rnd(1,-1), g:-15, c:i%3 ? [.55,.33,.14] : [.8,.58,.3], s:rnd(.09,.035), l:rnd(.8,.4), t:0 });
+  for (let i = 0; i < 6; i++) mote(x+rnd(1,-1), rnd(.5,.1), rnd(.5,-.5), [.16,.2,.3], rnd(.4,.18), .45, rnd(3,-3), rnd(.5,0));
+}
+function swordArc(f, a) {
+  const c = BLADE_COL[a.c], w = a.w || 1, pts = [];
+  for (let i = 0; i <= 16; i++) { const an = lerp(a.a0, a.a1, i/16); pts.push([f.x+f.facing*(.3+Math.cos(an)*a.r), f.y+a.y+Math.sin(an)*a.r*.88, .42]); }
+  beam(pts, c, .17*w, .17); beam(pts, [1,1,1], .045*w, .12);
+  const e = pts[pts.length-1]; spark(e[0], e[1], .4, c, 5, 5, .09, .25);
+  sfx(1500, .09, 'sawtooth', .045*w, .18, .1);
+  if (f.y < .2 && (a.y + Math.sin(a.a1)*a.r*.88 < .7 || w > 1.3)) woodChips(f.x + f.facing*1.4, 8);
+}
+function crossCut(x, y, len, w, life) {
+  for (const s of [1, -1]) { beam([[x-len, y-len*.6*s, .6], [x+len, y+len*.6*s, .6]], [1,.8,.4], w, life); beam([[x-len*1.1, y-len*.66*s, .62], [x+len*1.1, y+len*.66*s, .62]], [1,1,1], w*.35, life*.9); }
+}
+const MUSASHI_EV = {
+  sword: swordArc,
+  iwa(f) { const x = f.x+f.facing*1.4; ring(x, .1, [1,.8,.4], .3, 3.2, .4, 1, .45); ring(x, .1, [.4,.55,1], .1, 2.2, .3, 1, .25);
+    for (const d of [-1, 1]) beam([[x, .12, .5], [x+d*.9, .5, .5], [x+d*2, .12, .5]], [1,.85,.55], .16, .24);
+    spark(x, .15, 0, [.9,.8,.6], 26, 8, .15, .5, -12); woodChips(x, 26); post.shake = Math.max(post.shake, .32); sfx(65, .45, 'sine', .27, .4, .18); },
+  ryu(f, a) { const x = f.x+f.facing*.8, pts = [], pts2 = [];
+    for (let i = 0; i <= 18; i++) { const k = i/18, q = k*7; pts.push([x+Math.sin(q)*.55*(1-k*.5), .2+k*(a.big ? 4.4 : 3.5), Math.cos(q)*.5]); pts2.push([x-Math.sin(q)*.55*(1-k*.5), .2+k*(a.big ? 4.4 : 3.5), -Math.cos(q)*.5]); }
+    beam(pts, [1,.76,.3], .18, .3); beam(pts2, [.3,.5,1], .14, .3); ring(x, .1, [.9,.95,1], .2, 1.5, .3, 1, .2); woodChips(x, 10); sfx(300, .3, 'sawtooth', .1, 5, .08); },
+  suigetsu(f) { const y = f.y+1.1; for (let i = 0; i < 3; i++) ring(f.x, y, i%2 ? [1,1,1] : [.3,.55,1], 2.6-i*.4, .4, .28+i*.07, 1, .14); ring(f.x, .08, [.4,.6,1], .3, 2.8, .4, 1, .2); woodChips(f.x, 14); sfx(500, .4, 'sine', .13, .3, .1); },
+  munen(f) { ring(f.x, f.y+1.2, [.85,.9,1], 2.2, .5, .5, 0, .07); ring(f.x, .06, [.95,.75,.35], .3, 1.4, .55, 1, .14); say('無念無想', f.x, f.y+2.8, '#e8ecff', 24, .6, .3); sfx(1900, .35, 'sine', .07, .6); },
+  iaiLine(f) { const y = f.y+1.3; beam([[f.x-f.facing*5, y-.35, .65], [f.x+f.facing*6, y+.35, .65]], [1,1,1], .1, .5); beam([[f.x-f.facing*5, y-.35, .63], [f.x+f.facing*6, y+.35, .63]], [.45,.6,1], .26, .34); woodChips(f.x+f.facing*1.2, 16); sfx(2200, .25, 'sawtooth', .16, .1, .2); }
+};
+
+/* 無念無想: 構えの間に攻撃されたら、よけて背後から居合。当たった扱いにしない */
+function musashiCounter(a, b) {
+  if (b.def.id !== 'musashi' || b.st !== 'attack' || b.kind !== 'special') return false;
+  const [from, to] = b.move.counter;
+  if (b.t < from || b.t > to) return false;
+  for (let i = 0; i < 26; i++) mote(b.x+rnd(.5,-.5), b.y+rnd(2.2), 0, [.3,.45,.9], .28, .45);
+  ghosts.push({ def:b.def, pose:Object.assign({}, b.pose), x:b.x, y:b.y, facing:b.facing, form:0, t:0, l:.5 });
+  const side = Math.sign(a.x - b.x) || b.facing;
+  let x = clamp(a.x + side*1.25, -8, 8);
+  if (Math.abs(x - a.x) < .9) x = clamp(a.x - side*1.25, -8, 8);
+  b.x = x; b.y = 0; b.vx = b.vy = 0; b.facing = a.x >= x ? 1 : -1; b.inv = .45;
+  b.kind = 'iai'; b.move = b.def.iai; b.t = 0; b.fired = 0; b.hits = 0; b.connected = false; b.buffer = null; b.used = { special:true }; b.dash = null; b.from = Object.assign({}, b.pose, { sp:b.pose.sp % 360, rot:0 });
+  a.st = 'hurt'; a.t = 0; a.stun = .55; a.move = null; a.dash = null; a.vx = 0; a.diving = false;
+  slow = .42; hitstop = Math.max(hitstop, .09); flash([.85,.9,1], .35);
+  say('見切り！', b.x, b.y+2.9, '#ffffff', 34, .6, .3); sfx(1400, .45, 'triangle', .14, 1.6);
+  return true;
+}
+
+/* ---------- 必殺技: 五輪・空之太刀 ---------- */
+/* 相手の side 側へ瞬時に移る */
+function stepTo(u, side) {
+  const a = u.a;
+  ghosts.push({ def:a.def, pose:Object.assign({}, a.pose), x:a.x, y:0, facing:a.facing, form:0, t:0, l:.35 });
+  let x = clamp(u.b.x + side*1.25, -8, 8);
+  if (Math.abs(x - u.b.x) < .9) x = clamp(u.b.x - side*1.25, -8, 8);
+  a.x = x; a.facing = u.b.x >= x ? 1 : -1; a.trail = []; a.lastPose = null;
+}
+function gorin(u, kanji, col) { say(kanji, u.b.x, 4.3, col, 92, .55, .15); flash([.25,.3,.5], .22); }
+const MUSASHI_ULT = { name:'五輪・空之太刀', d:5.9, col:'#e8cf8a', steps:[
+  [.6, u => { say('二天一流', u.a.x, 3.3, '#e8cf8a', 30, .7, .2); sfx(1800, .6, 'sine', .08, .7); }],
+  [1.05, u => { u.enso = u.t; say('五輪', u.b.x, 4.5, '#cfd6f0', 54, .5, .1); sfx(70, 1, 'sine', .25, .6); }],
+  [1.55, u => { gorin(u, '地', '#d9a45a'); stepTo(u, -u.a.facing); }],
+  [1.74, u => { const a = u.a; swordArc(a, { a0:-2.2, a1:-.1, r:1.8, y:1.2, c:'gold', w:1.6 }); woodChips(u.b.x, 22); ring(u.b.x, .1, [1,.7,.3], .3, 2.6, .35, 1, .4); u.hit(7, {}); }],
+  [2.1, u => { gorin(u, '水', '#6fa8ff'); stepTo(u, u.a.facing); }],
+  [2.28, u => { for (let k = 0; k < 2; k++) swordArc(u.a, { a0:2.4-k*.5, a1:-1.4-k*.4, r:1.5+k*.35, y:1.4, c:'blue', w:1.5 }); for (let i = 0; i < 3; i++) ring(u.b.x, 1.3, [.3,.55,1], .2, 1.6+i*.5, .3+i*.08, 0, .15); u.hit(7, {}); }],
+  [2.65, u => { gorin(u, '火', '#ff7a3a'); stepTo(u, u.a.facing); }],
+  [2.83, u => { swordArc(u.a, { a0:-1.4, a1:2.0, r:1.8, y:1.4, c:'gold', w:2 }); for (let i = 0; i < 34; i++) mote(u.b.x+rnd(.7,-.7), rnd(2.6,.1), rnd(.4,-.4), i%2 ? [1,.45,.1] : [1,.75,.25], rnd(.3,.1), rnd(.7,.3), 0, rnd(5,1.5)); u.hit(7, {}); }],
+  [3.2, u => { gorin(u, '風', '#9ff0d0'); stepTo(u, u.a.facing); }],
+  [3.38, u => { const x = u.b.x; for (let i = 0; i < 4; i++) beam([[x-4, .6+i*.55, .5], [x, .8+i*.55+rnd(.2,-.2), .5], [x+4, .6+i*.55, .5]], i%2 ? [1,1,1] : [.5,1,.8], .09, .28); u.a.x = clamp(x + (x - u.a.x), -8, 8); u.a.facing = x >= u.a.x ? 1 : -1; u.a.trail = []; u.a.lastPose = null; sfx(900, .3, 'sawtooth', .12, .3, .2); woodChips(x, 14); u.hit(7, {}); }],
+  [3.75, u => { gorin(u, '空', '#ffffff'); stepTo(u, u.a.facing); }],
+  [3.93, u => { swordArc(u.a, { a0:2.5, a1:-1.2, r:2, y:1.5, c:'white', w:2.2 }); ring(u.b.x, 1.3, [1,1,1], 2.4, .2, .3, 0, .12); u.hit(7, {}); }],
+  [4.2, u => { stepTo(u, -u.a.facing); say('空之太刀', u.b.x, 4.4, '#ffffff', 56, 1.1, .05); }],
+  [4.34, u => { crossCut(u.b.x, 1.4, .9, .08, .5); flash([1,1,1], .45); hitstop = .55; sfx(3000, .5, 'sine', .1, 1.2); }],
+  [4.46, u => { const x = u.b.x; crossCut(x, 1.5, 5.2, .5, .6); mote(x, 1.4, 0, [1,.9,.65], 6, .45); spark(x, 1.4, .3, [1,.8,.35], 170, 15, .2, 1, -6); for (let i = 0; i < 4; i++) ring(x, 1.4, i%2 ? [.3,.5,1] : [1,.85,.5], .2, 3.5+i*1.6, .5+i*.1, i%2, .3); woodChips(x, 50); flash([1,.98,.92], .95); ripple(x, 1.4, .12); post.shake = .62; slow = .7; sfx(55, 1.4, 'sawtooth', .28, .35, .3); u.hit(34, { kb:12, lift:10, stop:.28 }); }],
+  [5.15, u => { say('…', u.a.x, 3, '#cfd6f0', 30, .5, .3); }],
+  [5.4, u => { sfx(2400, .12, 'square', .1, .4, .1); ring(u.a.x, 1.05, [1,.85,.5], .05, .8, .25, 0, .06); }] ],
+  tick(u, t) { if (t > .6 && t < 5 && Math.random() < .45) mote(rnd(9,-9), rnd(5,.2), rnd(1,-3), Math.random() < .5 ? [.9,.45,.15] : [.5,.6,.95], rnd(.16,.06), 1.2, rnd(-.6,-2.2), rnd(-.4,-1.4)); }
+};
+const MUSASHI_ULT_POSE = [
+  [0,{aR:52,eR:44,wR:4,aL:30,eL:70,wL:0,c:-10,h:8,y:-.2}],
+  [1.0,{aR:96,eR:6,wR:12,aL:48,eL:62,wL:20,c:-8,y:-.24,lR:44,kR:-56}],
+  [1.55,{y:-.6,c:-34,h:28,aR:-30,eR:40,wR:-20,aL:30,eL:40,sp:-40,lR:84,kR:-110}],
+  [1.74,{aR:80,eR:0,wR:-40,sp:44,x:.35,y:-.6}],
+  [2.1,{aR:170,eR:24,wR:5,aL:160,eL:30,wL:5,c:10,h:-12,y:-.1,sp:-20,x:0,lR:40,kR:-50}],
+  [2.28,{aR:44,eR:4,wR:-20,aL:60,eL:4,c:-30,h:20,sp:24,x:.4,y:-.35}],
+  [2.65,{aR:-20,eR:40,wR:-30,aL:-30,eL:50,wL:-30,y:-.55,c:-32,sp:0,x:0,lR:76,kR:-104}],
+  [2.83,{aR:172,eR:6,wR:0,aL:140,eL:20,y:.2,c:12,h:-20,sp:360,x:.3,lR:30,kR:-40}],
+  [3.2,{aR:-40,eR:50,wR:0,aL:-60,eL:30,y:-.45,c:-36,h:28,sp:360,x:-.3,lR:74,kR:-96}],
+  [3.38,{aR:100,eR:0,wR:-12,aL:-70,eL:10,y:-.3,sp:400,x:.7,lR:70,kR:-50,lL:-55}],
+  [3.75,{aR:188,eR:24,wR:8,aL:180,eL:30,wL:8,c:18,h:-20,y:.18,sp:360,x:0,lR:30,kR:-30}],
+  [3.93,{aR:36,eR:4,wR:-28,aL:46,eL:4,wL:-16,c:-46,h:30,y:-.5,x:.45,lR:82,kR:-100,lL:-40}],
+  [4.2,{aR:120,eR:74,wR:20,aL:126,eL:74,wL:20,c:-12,h:10,y:-.35,x:-.1,lR:60,kR:-80}],
+  [4.34,{aR:150,eR:40,aL:146,eL:42}],
+  [4.46,{aR:46,eR:0,wR:-30,aL:40,eL:0,wL:-30,c:-42,h:28,y:-.48,x:.7,lR:80,kR:-90,lL:-45}],
+  [5.0,{aR:38,x:.65}],
+  [5.4,{aR:12,eR:66,wR:30,aL:8,eL:74,wL:30,c:-4,h:10,y:-.08,x:0,lR:20,kR:-18,lL:-18}],
+  [5.45,{sheath:1,aR:14,eR:62,aL:20,eL:66}],
+  [5.85,{sheath:1,aR:8,eR:30,aL:10,eL:40}]
+];
+
+/* ---------- 道場 ---------- */
+function buildDojo(add) {
+  // 床板
+  for (let i = 0; i < 13; i++) { const z = 2.75 - i*.63; add('box', 0, .001, z, 19, .012, .6, i%3 === 0 ? [.34,.19,.07] : i%3 === 1 ? [.4,.23,.09] : [.29,.16,.06]); for (let k = 0; k < 4; k++) add('box', -8 + k*5 + (i*1.9)%4, .012, z, .03, .006, .6, [.08,.05,.03]); }
+  // 月と、開け放った奥の庭
+  add('sphere', -6.5, 8.6, -34, 3, 3, 3, [.92,.94,1], { e:1 });
+  add('sphere', -6.5, 8.6, -34.5, 3.8, 3.8, 3.8, [.3,.38,.66], { e:1, a:.35 });
+  for (let i = 0; i < 9; i++) add('sphere', -24 + i*6, -1.6, -30 - (i%2)*4, 5.5, 2.4 + (i%3)*.9, 2, [.02,.032,.06], { e:.9 });
+  // 柱と梁
+  const wood = [.14,.085,.05], wood2 = [.19,.115,.065];
+  for (const x of [-12.5,-8.4,8.4,12.5]) add('box', x, 3, -7, .55, 6.6, .55, wood);
+  add('box', 0, 5.7, -7, 27, .55, .6, wood); add('box', 0, 6.5, -7, 27, .24, .5, wood2); add('box', 0, .35, -7.2, 27, .2, .4, wood2);
+  // 左右の障子
+  for (const s of [-1, 1]) { add('box', s*10.5, 2.5, -7.3, 3.7, 5.4, .1, [.5,.47,.4], { e:.45 });
+    for (let k = -2; k <= 2; k++) add('box', s*10.5 + k*.8, 2.5, -7.2, .07, 5.4, .06, wood);
+    for (let j = 1; j < 6; j++) add('box', s*10.5, j*.9, -7.2, 3.7, .06, .06, wood); }
+  // 掛け軸と刀掛け
+  add('box', -10.5, 3.3, -7, 1.1, 3, .04, [.82,.77,.64], { e:.55 });
+  for (let i = 0; i < 5; i++) add('torus', -10.5, 4.4 - i*.55, -6.9, .2, .9, .2, [.04,.04,.05], { rx:1.57 });
+  add('box', 10.5, .75, -6.4, 2.2, .7, .5, wood2);
+  for (const y of [1.3, 1.65]) { add('cyl', 10.3, y, -6.3, .07, 1.5, .07, [.07,.05,.07], { rz:1.57 }); add('cyl', 11.25, y, -6.3, .055, .42, .055, [.7,.55,.22], { rz:1.57, e:.4 }); }
+  // 行灯
+  for (const x of [-7.4, 7.4]) { add('box', x, .65, -5.4, .5, .8, .5, [1,.72,.35], { e:.85 }); add('box', x, 1.12, -5.4, .66, .1, .66, wood); add('box', x, .18, -5.4, .66, .12, .66, wood); }
+  // 舞い散る木の葉
+  for (let i = 0; i < 26; i++) add('sphere', rnd(11,-11), rnd(7), rnd(-2,-9), .12, .025, .075, i%3 ? [.72,.34,.1] : [.55,.5,.16], { e:.5, leaf:rnd(.9,.4) });
+}
+function leafPos(d, t) {
+  const y = (((d.y - t*d.leaf) % 7) + 7) % 7;
+  return { g:d.g, m:M.trs(d.x + Math.sin(t*1.3 + d.z*3)*.6 - ((t*.25 + d.y) % 1.5), y, d.z, t*2*d.leaf + d.x, 0, Math.sin(t*2 + d.x)*1.2, d.sx, d.sy, d.sz), c:d.c, e:d.e };
+}
+</script>
+<script>
+'use strict';
 const $ = s => document.querySelector(s);
 const fail = m => { const e = $('#err'); e.textContent = 'ゲームを起動できませんでした: ' + m; e.classList.remove('hide'); e.style.background = '#05060f'; };
 addEventListener('error', e => fail(e.message));
@@ -650,7 +902,7 @@ function ripple(x, y, power = .05) {
 function flash(col, v) { post.flashColor = col; post.flash = Math.max(post.flash, v); }
 
 /* ---------- ファイター ---------- */
-const JOINTS = ['c','h','aR','eR','aL','eL','lR','kR','lL','kL','y','x','sp','rot'];
+const JOINTS = ['c','h','aR','eR','aL','eL','lR','kR','lL','kL','y','x','sp','rot','wR','wL','sheath'];
 const fullPose = p => { const o = {}; for (const k of JOINTS) o[k] = p[k] || 0; return o; };
 function samplePose(keys, t, base, dur) {
   let a = { t:0, p:base }, b = null;
@@ -686,10 +938,13 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
   // 胴: 逆台形に近い胸と腰
   part(chest, 'limb', coat, 0, .66, 0, .25*bulk, .66, .31*bulk);
   part(chest, 'sphere', coat, .01, .5, 0, .25*bulk, .24, .34*bulk);
+  if (def.id !== 'musashi') {
   part(chest, 'box', white, .225*bulk, .46, 0, .05, .36, .15);
   part(chest, 'box', acc, .255*bulk, .42, 0, .035, .32, .055, 0, .35);
   part(chest, 'torus', acc, 0, .08, 0, .22, .7, .27);
   for (const z of [-1, 1]) part(chest, 'box', coat, .23*bulk, .52, z*.11, .045, .36, .08, 0, 0, z*.4);
+  }
+  const musashi = def.id === 'musashi';
   if (def.skirt) part(root, 'cone', coat, 0, -.82, 0, .42, .88, .46);
   else for (const z of [-1, 1]) part(J(root, -.12, 0, z*.13, 0, 0, Math.min(0, (pose.lR+pose.lL)*RAD*.3) - .08), 'box', coat, -.04, -.32, 0, .07, .64, .22);
   // 頭
@@ -720,6 +975,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
     part(chest, 'torus', white, .01, .69, 0, .13, .9, .13); }
   if (def.id === 'galileo') { part(head, 'cyl', acc, -.04, .38, 0, .17, .08, .17); part(head, 'sphere', coat, -.05, .44, 0, .19, .09, .19); }
   if (def.id === 'tesla') for (const z of [-1, 1]) part(head, 'torus', acc, .19, .2, z*.07, .045, .06, .045, Math.PI/2, .7);
+  if (musashi) musashiBody(add, part, chest, root, head, pose, def);
   // 腕
   for (const [side, sh, el] of [[1,'aR','eR'], [-1,'aL','eL']]) {
     const up = J(chest, 0, .58, side*.33*bulk, side*-.1, 0, pose[sh]*RAD);
@@ -733,6 +989,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
     if (def.id === 'einstein') part(fore, 'sphere', def.glow, .02, -.42, 0, .11, .11, .11, 0, .9);
     if (form === 1) for (const k of [-1,0,1]) part(fore, 'cone', [.95,.9,.7], .05, -.52, k*.08, .035, .2, .035, -2.6);
     if (form === 3) part(up, 'sphere', [.35,.5,.28], 0, .03, side*.05, .2, .15, .18);
+    if (musashi) musashiArm(add, fore, side, pose, opt.swords);
     if (side === 1) {
       if (def.id === 'galileo') { const tl = J(fore, .02, -.4, 0, 0, 0, Math.PI/2);
         part(tl, 'cyl', acc, 0, -.3, 0, .06, .75, .06); part(tl, 'cyl', [.3,.18,.1], 0, -.05, 0, .075, .3, .075); part(tl, 'cyl', [.6,.9,1], 0, -.69, 0, .085, .06, .085, 0, .8); }
@@ -748,6 +1005,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
     const low = J(up, 0, -.48, 0, 0, 0, pose[kn]*RAD);
     part(up, 'limb', pants, 0, 0, 0, .14*bulk, .5, .14*bulk);
     part(low, 'limb', pants, 0, 0, 0, .11, .45, .11);
+    if (musashi) { part(up, 'limb', pants, 0, -.03, side*.025, .2, .5, .19); part(low, 'cone', pants, 0, -.36, 0, .19, .44, .18); }
     part(low, 'cyl', shoe, 0, -.4, 0, .1, .18, .1);
     part(low, 'sphere', shoe, .08, -.49, 0, .19, .085, .11);
   }
@@ -851,6 +1109,7 @@ function startMove(f, kind) {
 /* ダメージ処理。戻り値: 当たったか */
 function damage(a, b, dmg, o = {}) {
   if (roundEnd || b.st === 'ko' || (b.inv > 0 && !o.dot)) return false;
+  if (!o.dot && !o.ult && musashiCounter(a, b)) return false;
   const [cx, cy] = chest(b), col = a.def.glow, type = o.type || 'melee';
   if (!o.dot && b.field > 0) { // 電磁フィールドが防ぐ
     ring(cx, cy, b.def.glow, .5, 1.6, .25); spark(cx, cy, 0, b.def.glow, 14, 7); sfx(900, .1, 'square', .06);
@@ -1010,6 +1269,8 @@ function updateProps(dt) {
   props = props.filter(p => p.t < p.life && p.life > 0);
 }
 
+Object.assign(EV, MUSASHI_EV);
+
 /* ---------- 必殺技(科学者ごとの多段階演出) ---------- */
 const ULT = {
   xavier: { name:'光あれ', d:4.3, col:'#fff0b8', steps:[
@@ -1074,6 +1335,7 @@ const ULT = {
         for (let i = 0; i < 2; i++) { const q = t*6+i*3.14, yy = (t*2.2+i)%4; mote(u.b.x+Math.cos(q)*1.1, yy, Math.sin(q)*.8, [.6,1,.35], .22, .5); mote(u.b.x-Math.cos(q)*1.1, yy, -Math.sin(q)*.8, [1,.9,.4], .22, .5); } }
       for (const c of u.beasts) { c.t += 1/60; const k = c.t/.5; if (k > 1) continue; const x = u.b.x - u.a.facing*lerp(6, -3, k), y = 1.2 + Math.sin(k*3.14)*.8*(c.type === 1 || c.type === 3 ? 1 : .3); drawBeast(u.items, c.type, x, y, u.a.facing, c.t); mote(x - u.a.facing*.6, y, 0, [.5,1,.3], .7, .25); } } }
 };
+ULT.musashi = MUSASHI_ULT;
 function drawBeast(items, type, x, y, f, t) {
   const E = (dx, dy, dz, sx, sy, sz, c) => items.push({ x:x+f*dx, y:y+dy, z:dz, sx, sy, sz, c, glow:.4 });
   if (type === 0) for (let i = 0; i < 5; i++) E(-i*.28+.5, 0, 0, .22, .3-i*.035, .6-i*.07, [.75,.65,.4]);
@@ -1116,6 +1378,7 @@ function playUlt(f) {
   banner(def.name, def.col, 1.1); sfx(200, .8, 'sawtooth', .18, 5); flash(f.def.glow, .4);
 }
 const ULT_POSE = {
+  musashi:MUSASHI_ULT_POSE,
   xavier:[[0,{aR:60,eR:125,aL:60,eL:125,c:-8,h:12,y:-.15}],[1.2,{aR:170,eR:5,aL:40,eL:110,h:-20,c:8,y:.1}],[2.1,{aR:-40,eR:110,aL:90,eL:20,c:-18,sp:-30,y:-.3,lR:55,kR:-75}],[2.25,{aR:96,eR:0,aL:20,eL:125,sp:25,c:-24,x:.4}],[2.42,{aL:96,eL:0,aR:20,eR:125,sp:-25,x:.45}],[2.59,{aR:96,eR:0,aL:20,eL:125,sp:25,x:.5}],[2.76,{aL:96,eL:0,aR:20,eR:125,sp:-25,x:.55}],[2.93,{aR:96,eR:0,aL:20,eL:125,sp:25,x:.6}],[3.3,{aR:-60,eR:100,aL:60,eL:60,sp:-55,y:-.4,lR:65,kR:-90}],[3.45,{aR:100,eR:0,aL:-30,sp:45,c:-34,x:.8,y:-.15,lR:72,kR:-55,lL:-45}]],
   einstein:[[0,{aR:30,eR:120,aL:30,eL:120,c:-15,y:-.2}],[1.3,{aR:165,eR:15,aL:-150,c:10,h:-20,y:.35}],[2.6,{aR:175,aL:175,y:.5,c:14}],[2.95,{aR:90,eR:0,aL:90,eL:0,c:-25,x:.4,y:-.2,lR:60,kR:-70}]],
   newton:[[0,{aR:20,eR:130,c:10}],[.9,{aR:120,eR:10,aL:-120,eL:10,y:.25,c:8}],[2.9,{aR:185,eR:0,aL:170,y:.4,c:16,h:-25}],[3.25,{aR:30,eR:0,aL:20,c:-42,y:-.4,lR:70,kR:-90,lL:-35}]],
@@ -1208,6 +1471,9 @@ function think(f, dt) {
   const toward = b.x > f.x ? 'right' : 'left', away = b.x > f.x ? 'left' : 'right';
   const ranged = f.def.id === 'curie';
   const threat = (b.st === 'attack' && dist < 3) || props.some(p => p.o === b && p.kind === 'shot' && Math.abs(p.x-f.x) < 3) || props.some(p => p.kind === 'apple' && p.o === b && Math.abs(p.x-f.x) < 1.6);
+  if (threat && f.def.id === 'musashi' && f.cd.special <= 0 && f.y <= 0 && dist < 3.2 && Math.random() < [.1,.3,.5][lv]) { brain.press.special = true; return brain; }
+  // 相手が無念無想の構え中は、手を出さない(近ければ投げる)
+  if (b.def.id === 'musashi' && b.st === 'attack' && b.kind === 'special' && Math.random() < [.2,.6,.85][lv]) { if (dist < 1.5 && f.y <= 0) brain.press.throw = true; else brain.held.guard = true; return brain; }
   if (threat && Math.random() < [.22,.45,.7][lv]) { const q = Math.random(); if (q < .55) { brain.held.guard = true; if (q < .15) brain.held[toward] = true; } else if (q < .8) brain.press.dodge = true; else brain.held.down = true; return brain; }
   if (f.meter >= 100 && Math.abs(b.x-f.x) <= f.def.ult.r && b.y <= f.def.ult.h && !(f.def.ult.g && b.st === 'guard') && Math.random() < [.25,.45,.7][lv]) { brain.press.ult = true; return brain; }
   if (Math.random() < [.3,.12,.03][lv]) return brain;
@@ -1366,7 +1632,7 @@ function updateFighter(f, dt, inp, press) {
   } else if (f.st === 'held') {
     target = Object.assign({}, base, { c:20, h:26, aR:-25, eR:40, aL:-35, eL:45, lR:12, kR:-35, lL:-14, kL:-25, rot: b.st === 'toss' && b.throwDir < 0 ? clamp(b.t/.36, 0, 1)*150 : 8 }); snap = 26;
   } else if (f.st === 'win') {
-    const w = { einstein:{aR:140,eR:95,h:-12,c:5}, newton:{aR:115,eR:15,c:10,h:-10,aL:-20}, tesla:{aR:170,eR:0,aL:-170,eL:0}, curie:{aR:100,eR:70,aL:90,eL:90,h:8}, galileo:{aR:160,eR:0,aL:30,eL:120,h:-28}, darwin:{aR:135,eR:40,aL:135,eL:40,c:8}, xavier:{aR:172,eR:5,aL:55,eL:125,h:-18,c:6} }[f.def.id];
+    const w = { einstein:{aR:140,eR:95,h:-12,c:5}, newton:{aR:115,eR:15,c:10,h:-10,aL:-20}, tesla:{aR:170,eR:0,aL:-170,eL:0}, curie:{aR:100,eR:70,aL:90,eL:90,h:8}, galileo:{aR:160,eR:0,aL:30,eL:120,h:-28}, darwin:{aR:135,eR:40,aL:135,eL:40,c:8}, xavier:{aR:172,eR:5,aL:55,eL:125,h:-18,c:6}, musashi:{sheath:1,aR:14,eR:60,aL:16,eL:66,c:-4,h:8,y:-.06} }[f.def.id];
     target = Object.assign({}, base, w, { y:Math.sin(f.t*3)*.04 }); snap = 6; f.vx = 0;
     if (Math.random() < .3) mote(f.x+rnd(1,-1), rnd(.5), rnd(1,-1), f.def.glow, .18, 1.2, 0, rnd(2,.8));
   }
@@ -1419,6 +1685,7 @@ function buildStage(id) {
     add('sphere', 0, 7, -15, 1.5, 1.5, 1.5, [1,.8,.35], { e:1 });
     for (let i = 0; i < 4; i++) add('sphere', 0, 7, -15, .35+i*.08, .35+i*.08, .35+i*.08, [.5,.6,.9], { orbit:3+i*1.3, speed:.8/(1+i*.5), e:.3 });
     const tx = -11.5; add('cyl', tx, 1, -5, .25, 2.2, .25, [.3,.2,.15]); add('cyl', tx+.4, 2.6, -5, .5, 3.4, .5, [.75,.56,.2], { rz:-.8 }); }
+  if (id === 7) buildDojo(add);
   if (id === 6) { add('sphere', -9, 10, -36, 2.6, 2.6, 2.6, [1,.93,.75], { e:1 });
     add('box', 0, -1.6, -22, 90, .4, 34, [.05,.13,.28], { e:.5 });
     for (let i = 0; i < 46; i++) add('sphere', rnd(30,-30), -1.35, rnd(-7,-34), rnd(2.2,.8), rnd(.28,.12), rnd(.7,.3), [.12,rnd(.45,.28),rnd(.75,.55)], { bob:rnd(.6,.2), e:.35 });
@@ -1433,6 +1700,7 @@ function buildStage(id) {
 }
 function stageItems(list, t) {
   for (const d of decor) {
+    if (d.leaf) { list.push(leafPos(d, t)); continue; }
     let x = d.x, y = d.y + (d.bob ? Math.sin(t*.8+d.x)*d.bob*.4 : 0), z = d.z, rz = d.rz, c = d.c;
     if (d.orbit) { x += Math.cos(t*d.speed+d.orbit)*d.orbit*1.4; z += Math.sin(t*d.speed+d.orbit)*d.orbit*.5; y += Math.sin(t*d.speed+d.orbit)*d.orbit*.35; }
     if (d.sway) rz += Math.sin(t*1.4+d.x)*d.sway;
@@ -1445,6 +1713,7 @@ function stageItems(list, t) {
     const L = STAGES[stageId].line;
     if (Math.random() < .35) {
       if (stageId === 0) mote(rnd(20,-20), rnd(12,-1), rnd(-4,-20), [.6,.55,1], rnd(.2,.05), 2, -x0(), 0);
+      else if (stageId === 7) mote(rnd(12,-12), rnd(.9,.05), rnd(-1,-7), [.035,.045,.075], rnd(1.3,.6), 3, rnd(.5,.1), .03);
       else if (stageId === 4) mote(rnd(20,-20), rnd(13,2), rnd(-10,-24), [1,.9,.6], rnd(.16,.05), 1.6);
       else mote(rnd(11,-11), rnd(5), rnd(-2,-7), L, rnd(.12,.04), 2.2, rnd(.3,-.3), stageId === 1 ? -.3 : .6);
     }
@@ -1620,6 +1889,7 @@ function buildGlows() {
     ribbon([[f.x, .1, .3], [f.x+(x1-f.x)*grow, .1, .3]], .35, col, .8, false);
     if (u.both) ribbon([[f.x, .1, .3], [f.x-(f.x-x0)*grow, .1, .3]], .35, col, .8, false);
   }
+  if (state === 'battle') drawTrails();
   for (const b of beams) ribbon(b.pts, b.w, b.c, 1-b.t/b.l, b.pts.length > 10);
   for (const w of waves) { const k = w.t/w.l, r = lerp(w.r0, w.r1, 1-(1-k)*(1-k)), pts = [];
     if (w.flat) { for (let i = 0; i <= 36; i++) { const a = i/36*6.2832; pts.push([w.x+Math.cos(a)*r, w.y+Math.sin(a)*r*.22, w.z+Math.sin(a)*r*.45]); } }
@@ -1654,6 +1924,7 @@ function render(dt) {
       const blink = f.inv > 0 && f.st !== 'ult' && f.st !== 'dodge' && Math.sin(t*60) > .3;
       rig(list, f.def, f.pose, f.x, f.y, f.facing, { form:f.form, flash:f.flash*.85, scale:1.12, glowEyes: f.st === 'ult' || f.meter >= 100, alpha: blink ? .5 : 1 });
       shadow.push(...list.slice(before));
+      if (f.def.id === 'musashi') musashiTrail(f);
       if (f.meter >= 100 && Math.random() < .5) mote(f.x+rnd(.6,-.6), f.y+rnd(1.6), rnd(.5,-.5), f.def.glow, .13, .6, 0, rnd(2,1));
       if (f.form && Math.random() < .2) mote(f.x+rnd(.7,-.7), f.y+rnd(.6), 0, f.def.glow, .1, .7, 0, 1);
     }
@@ -1670,6 +1941,11 @@ function render(dt) {
     list.push({ g:'cyl', m:M.trs(p.x, p.y+.95, 0, 0, 0, -.25, .08, .4, .08), c:[.3,.18,.08] });
     list.push({ g:'sphere', m:M.trs(p.x+.35, p.y+1.05, 0, 0, 0, .5, .36, .08, .2), c:[.25,.7,.2] });
     shadow.push(...list.slice(before));
+  }
+  if (ult && ult.enso) { // 背後に浮かぶ墨の円
+    const k = clamp((ult.t - ult.enso)/.5, 0, 1), fade = clamp((ult.def.d - ult.t)/.5, 0, 1), R = 4.2*k*(2-k)*fade, x = ult.b.x, y = 2.1;
+    if (R > .05) { list.push({ g:'cyl', m:M.trs(x, y, -3, Math.PI/2, 0, 0, R, .05, R), c:[.012,.012,.02], e:1, a:.82*fade });
+      for (let j = 0; j < 3; j++) { const pts = [], r = R*(1 - j*.035); for (let i = 0; i <= 40; i++) { const an = 1.9 + i/40*(5.7 - j*.5)*k; pts.push([x+Math.cos(an)*r, y+Math.sin(an)*r, -2.8]); } beam(pts, j ? [.16,.2,.4] : [.55,.42,.16], .22 - j*.06, .03); } }
   }
   if (ult) { drawItems(list, ult.items);
     if (ult.coils && ult.t < 3.2) for (const x of ult.coils) { list.push({ g:'cyl', m:M.trs(x, 2, -1.2, 0, 0, 0, .22, 4, .22), c:[.2,.25,.35] }); for (let i = 1; i < 6; i++) list.push({ g:'torus', m:M.trs(x, i*.62, -1.2, 0, 0, 0, .45, .9, .45), c:[.8,.5,.25] }); list.push({ g:'sphere', m:M.trs(x, 4.2, -1.2, 0, 0, 0, .42, .42, .42), c:[.5,.8,1], e:1 }); } }
@@ -1935,7 +2211,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 2, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 3, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
