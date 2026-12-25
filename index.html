@@ -92,6 +92,9 @@ body.editing #touch .acts .j{display:block}body.editing #touch button.cool{opaci
 #netWait{position:fixed;left:50%;top:38%;transform:translateX(-50%);background:#000c;border:1px solid #9bd7ff;padding:10px 18px;font-size:14px;white-space:nowrap;pointer-events:none}
 #title{justify-content:safe flex-end}
 @media (max-height:520px){#title{gap:6px;padding-bottom:8px}#title h1{font-size:13vh}#title .btn{padding:6px 30px}#title .sub,#title .note{font-size:11px}}
+#online #oName{font-size:16px;letter-spacing:normal;text-transform:none}
+#online{justify-content:safe center}
+@media (max-height:520px){#online{gap:7px;padding:8px}#online .btn{padding-top:8px;padding-bottom:8px}}
 </style>
 </head>
 <body>
@@ -750,6 +753,10 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
 let net = null;
 const myIndex = () => net ? net.me : 0;
 const isCpu = f => !net && f.i === 1;
+/* ユーザー名 (端末に保存) */
+let userName = '';
+try { userName = (localStorage.getItem('sc-name') || '').slice(0, 10); } catch (_) {}
+const playerName = i => i === myIndex() ? userName || 'YOU' : net ? net.otherName || 'FRIEND' : 'CPU';
 let fighters = [], state = 'title', paused = false, timer = 99, stageId = 0, hitstop = 0, slow = 0, ult = null, roundNo = 1, wins = [0,0], roundEnd = 0, intro = 0, difficulty = 1, stats;
 /* そのキャラの最速の発生時間(秒) */
 const HIT_EV = ['bolt','orb','zap','burst','fist','strike'];
@@ -1476,7 +1483,7 @@ function startRound() {
   resetFx(); clearInput();
   fighters = [Fighter(CHARS[picks[0]], -3, 1), Fighter(CHARS[picks[1]], 3, -1)];
   fighters[1].i = 1; timer = 99; roundEnd = 0; intro = 1.7; brain = { t:0, held:{}, press:{} };
-  fighters.forEach((f, i) => { const s = $('#s'+i); s.querySelector('b').textContent = (i === myIndex() ? 'YOU ' : net ? 'FRIEND ' : 'CPU ') + f.def.name + ' ' + '●'.repeat(wins[i]); s.querySelector('b').style.color = f.def.col; });
+  fighters.forEach((f, i) => { const s = $('#s'+i); s.querySelector('b').textContent = playerName(i) + ' ' + f.def.name + ' ' + '●'.repeat(wins[i]); s.querySelector('b').style.color = f.def.col; });
   banner('ROUND ' + roundNo, '#fff', 1.1);
 }
 function startMatch() {
@@ -1490,7 +1497,7 @@ function finishRound() {
   if (wins[0] >= 2 || wins[1] >= 2) {
     state = 'result'; const win = wins[myIndex()] >= 2, f = fighters[wins[0] >= 2 ? 0 : 1];
     $('#resHead').innerHTML = '<span>' + (win ? 'VICTORY' : 'DEFEAT') + '</span>';
-    $('#resName').textContent = (win ? '勝利: ' : '敗北… 勝者は') + f.def.full; $('#resName').style.color = f.def.col;
+    $('#resName').textContent = (win ? '勝利: ' : '敗北… 勝者は') + (net ? playerName(f.i) + '（' + f.def.name + '）' : f.def.full); $('#resName').style.color = f.def.col;
     $('#resStats').textContent = 'ラウンド ' + wins[0] + ' - ' + wins[1] + '\n与えたダメージ ' + Math.round(stats[0].dmg) + '　最大コンボ ' + stats[0].max + ' HIT';
     setTimeout(() => { if (state === 'result') show('result'); }, 100);
     sfx(win ? 523 : 200, .9, 'triangle', .2, win ? 2 : .4);
@@ -1876,7 +1883,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 1, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 2, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
@@ -1886,7 +1893,7 @@ if (Engine) {
 
   /* 画面の部品 */
   const box = document.createElement('div'); box.id = 'online'; box.className = 'screen dim hide';
-  box.innerHTML = '<h2>オンライン対戦</h2><button class="btn" id="oHost">部屋を作る</button>'
+  box.innerHTML = '<h2>オンライン対戦</h2><label>ユーザー名 <input id="oName" maxlength="10" placeholder="10文字まで" autocomplete="off" spellcheck="false"></label><button class="btn" id="oHost">部屋を作る</button>'
     + '<div id="oRoom" class="hide"><p>部屋コード</p><b id="oCode"></b><button class="btn small" id="oShare">招待リンクを送る</button></div>'
     + '<div class="row" id="oJoinRow"><input id="oInput" maxlength="5" placeholder="部屋コード" autocomplete="off" autocapitalize="characters" spellcheck="false"><button class="btn small" id="oJoin">部屋に入る</button></div>'
     + '<p id="oMsg"></p><button class="btn small ghost" id="oBack">戻る</button>';
@@ -1897,6 +1904,8 @@ if (Engine) {
   const stat = document.createElement('p'); stat.id = 'netStat'; stat.className = 'hide'; $('#select .row').before(stat);
   const wait = document.createElement('div'); wait.id = 'netWait'; wait.className = 'hide'; wait.textContent = '相手の通信を待っています…'; document.body.appendChild(wait);
 
+  $('#oName').value = userName;
+  $('#oName').oninput = e => { userName = e.target.value.trim().slice(0, 10); try { localStorage.setItem('sc-name', userName); } catch (_) {} };
   const msg = t => { $('#oMsg').textContent = t; };
   const toLobby = text => { box.classList.remove('hide'); $('#title').classList.add('hide'); $('#oHost').classList.remove('hide'); $('#oJoinRow').classList.remove('hide'); $('#oRoom').classList.add('hide'); msg(text || ''); };
   const offlineUI = on => { for (const s of ['#diff']) $(s).parentElement.classList.toggle('hide', on); stat.classList.toggle('hide', !on); };
@@ -1938,13 +1947,13 @@ if (Engine) {
   }
   function setup(c, me) {
     conn = c;
-    c.on('open', () => { lastHeard = Date.now(); send({ t:'hello', v:VER }); });
+    c.on('open', () => { lastHeard = Date.now(); send({ t:'hello', v:VER, n:userName }); });
     c.on('data', d => { if (c !== conn) return; lastHeard = Date.now(); receive(d, me); });
     c.on('close', () => { if (c === conn) leave('相手との接続が切れました'); });
     c.on('error', () => { if (c === conn) leave('通信エラーが起きました'); });
   }
   function begin(me) {
-    net = { me, ready:false, other:false, otherChar:0, otherStick:false, rtt:100, stick:[false,false], inp:[{ held:{}, press:{} }, { held:{}, press:{} }], m:0, tick };
+    net = { me, ready:false, other:false, otherChar:0, otherName:'', otherStick:false, rtt:100, stick:[false,false], inp:[{ held:{}, press:{} }, { held:{}, press:{} }], m:0, tick };
     training = false; picks = [0, 1];
     clearInterval(beat); beat = setInterval(() => { send({ t:'ping', at:performance.now() }); if (Date.now() - lastHeard > 15000) leave('相手からの応答がなくなりました'); }, 2000);
     send({ t:'ping', at:performance.now() });
@@ -1959,7 +1968,8 @@ if (Engine) {
     if (!net || state !== 'select') return;
     $('#selHead').textContent = 'あなたのキャラを選ぶ';
     $('#bOk').textContent = net.ready ? '相手を待っています…' : '準備OK';
-    stat.textContent = '接続中 ✓　' + (net.other ? '相手は準備OK！' : '相手はキャラを選んでいます');
+    const who = net.otherName || '相手';
+    stat.textContent = '接続中 ✓　' + who + (net.other ? ' は準備OK！' : ' はキャラを選んでいます');
   }
   function setReady(v) {
     net.ready = v; send({ t:'ready', v, c:picks[0], stick:stickJump });
@@ -1983,12 +1993,12 @@ if (Engine) {
   function receive(d, me) {
     if (!d || typeof d !== 'object') return;
     if (d.t === 'full') return leave('その部屋はもう2人います');
-    if (d.t === 'hello') { if (d.v !== VER) return leave('ゲームのバージョンが違います。2人ともページを再読み込みしてください'); if (!net) begin(me); return; }
+    if (d.t === 'hello') { if (d.v !== VER) return leave('ゲームのバージョンが違います。2人ともページを再読み込みしてください'); if (!net) { begin(me); net.otherName = String(d.n || '').slice(0, 10); netUI(); } return; }
     if (!net) return;
     if (d.t === 'i') { if (d.m === net.m && net.remote) net.remote.set(d.f, [d.h|0, d.p|0]); }
     else if (d.t === 'ping') send({ t:'pong', at:d.at });
     else if (d.t === 'pong') net.rtt = performance.now() - d.at;
-    else if (d.t === 'ready') { net.other = !!d.v; net.otherChar = clamp(d.c|0, 0, CHARS.length-1); net.otherStick = !!d.stick; if (state === 'select') netUI(); else if (state === 'result' && d.v && !net.ready) $('#bAgain').textContent = 'もう一度戦う(相手は準備OK)'; maybeStart(); }
+    else if (d.t === 'ready') { net.other = !!d.v; net.otherChar = clamp(d.c|0, 0, CHARS.length-1); net.otherStick = !!d.stick; if (state === 'select') netUI(); else if (state === 'result' && d.v && !net.ready) $('#bAgain').textContent = 'もう一度戦う(' + (net.otherName || '相手') + 'は準備OK)'; maybeStart(); }
     else if (d.t === 'start') { if (net.me === 1) start(d); }
     else if (d.t === 'back') back();
     else if (d.t === 'sync' && d.m === net.m && net.me === 1) { net.theirs.set(d.f, d.s); reconcile(d.f); }
