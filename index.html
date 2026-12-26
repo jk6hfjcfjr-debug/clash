@@ -113,7 +113,7 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
   <button class="btn" id="bStart">ゲームスタート</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.11　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.12　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -1155,6 +1155,14 @@ const BGM_DATA = 'AAAAHGZ0eXBNNEEgAAACAE00QSBpc29taXNvMgAAOvNtb292AAAAbG12aGQAAA
 const Sound = (() => {
   const VOL = { light1:.7, light2:.7, heavy:.8, slash:1, zap:.5, ko:.9 }, GAP = { zap:.45 };
   const buf = {}, last = {};
+  // 殴り・斬撃は鳴らすたびに音程を少し変える(±12%)。ゲームの乱数とは別に持つ
+  const PITCHED = ['light1','light2','heavy','slash'];
+  let seed = (Date.now() % 2147483646) + 1, prevRate = 1;
+  function pitch() {
+    let r = 1;
+    for (let i = 0; i < 4; i++) { seed = seed*48271 % 2147483647; r = .88 + .24*seed/2147483647; if (Math.abs(r-prevRate) > .05) break; }
+    return prevRate = r;
+  }
   let loaded = false, bgm = null, bgmGain = null, bgmOn = true, inMatch = false, alt = 0;
   const bytes = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   function load() {
@@ -1178,6 +1186,7 @@ const Sound = (() => {
     last[k] = t;
     const s = ac.createBufferSource(), g = ac.createGain();
     s.buffer = buf[k]; g.gain.value = VOL[k];
+    if (PITCHED.includes(k)) s.playbackRate.value = pitch();
     s.connect(g); g.connect(ac.destination); s.start(t);
     if (k === 'zap') { g.gain.setValueAtTime(VOL[k], t+.4); g.gain.linearRampToValueAtTime(0, t+.65); s.stop(t+.66); }
     return true;
