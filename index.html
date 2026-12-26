@@ -121,7 +121,7 @@ body.editing #touch button.drag,body.editing #stick.drag{z-index:50!important}
   <button class="btn" id="bStart">ゲームスタート</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.16　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.17　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -626,7 +626,7 @@ const STAGES = [
 
   CHARS.push({ id:'musashi', name:'宮本武蔵', full:'宮本武蔵', field:'剣術 / 二天一流 / 五輪書', col:'#d9b45a', glow:[.95,.72,.3],
     coat:0x1e2c57, pants:0x121218, accent:0x8f7430, hair:0x100d0d, style:'ronin', speed:5.45, stage:7,
-    info:['二刀の高速連撃とカウンターの剣豪。射程は短め','岩流し：大上段から二刀を同時に叩き下ろし、衝撃波を起こす','無念無想：構えて待ち、攻撃されたら背後へ回って居合斬り(カウンター)','五輪・空之太刀：地・水・火・風・空の五連撃から、十字の大太刀'],
+    info:['二刀の高速連撃とカウンターの剣豪。射程は短め。二天ゲージ：当たったコマンド技を通常攻撃でキャンセル(1コンボ2回)','岩流し：大上段から二刀を同時に叩き下ろし、衝撃波を起こす','無念無想：構えて待ち、攻撃されたら背後へ回って居合斬り(カウンター)','五輪・空之太刀：地・水・火・風・空の五連撃から、十字の大太刀'],
     ult:{ r:2.8, g:false, h:1.6 },
     light:[
       M_('二天一流・壱', .34, [[0,{}],[.07,{aR:158,eR:28,wR:8,sp:-24,c:4}],[.12,{aR:52,eR:4,wR:-18,sp:24,c:-22,x:.3,lR:46,kR:-36}],[.22,{aR:42,wR:-22,x:.26}]], [[.1,1.75,4.5,.7,0,.05]], [STEP(.04,5,.08), S(.09,1.9,-.5,1.35,1.4,GOLD)]),
@@ -1662,7 +1662,7 @@ function fastest(def) {
   return Math.min(...[...def.light, def.fwd, def.back, def.down, def.up, def.heavy].map(m => Math.min(m.hit.length ? m.hit[0][0] : 9, ...m.ev.filter(e => HIT_EV.includes(e[1])).map(e => e[0]))));
 }
 function Fighter(def, x, facing) {
-  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, accel:0, moons:def.id === 'galileo' ? 1 : 0, moonCd:0, charge:0, code:[], rad:0, armor:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
+  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, accel:0, moons:def.id === 'galileo' ? 1 : 0, moonCd:0, charge:0, code:[], rad:0, armor:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, niten:2, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
 }
 const enemy = f => fighters[1-f.i];
 const chest = f => [f.x, f.y+1.45, 0];
@@ -2101,6 +2101,7 @@ function think(f, dt) {
   brain.react = undefined;
   const pick = a => a[Math.random()*a.length|0];
   if (b.st === 'guard' && dist < 1.5 && f.y <= 0 && Math.random() < [.004,.02,.05][lv]) { brain.press.throw = true; return brain; }
+  if (f.def.id === 'musashi' && f.st === 'attack' && CMD[f.kind] && f.connected && f.niten > 0 && Math.random() < [.03,.1,.25][lv]) { brain.press.light = true; return brain; }
   // 当たった打撃はコンボにつなぐ
   if (f.st === 'attack' && f.connected && Math.random() < [.03,.1,.25][lv]) {
     if (f.meter >= 100 && inUltRange(f, b)) brain.press.ult = true;
@@ -2146,6 +2147,7 @@ function updateFighter(f, dt, inp, press) {
     if (Math.abs(b.x-f.x) < 1.3 && b.st !== 'ko' && b.st !== 'hurt' && !(b.inv > 0)) { bolt(chest(f), chest(b), f.def.glow); damage(f, b, 4, { kb:5, stop:.05, type:'field' }); } }
   const form = FORMS[f.form], base = fullPose(IDLE[f.def.id]);
   const control = !roundEnd && intro <= 0;
+  if (!f.combo) f.niten = 2;
   record(f, inp, dt); if (f.y <= 0) f.airUsed = false;
   if (f.st !== 'idle') f.crouch = false;
   let target = base, snap = 14;
@@ -2218,15 +2220,21 @@ function updateFighter(f, dt, inp, press) {
     if (m.dive && f.diving) { mote(f.x, f.y+1.2, 0, f.def.glow, .9, .2); if (f.y <= 0) { f.diving = false; EV.quake({ x:f.x-f.facing*1.5, facing:f.facing, def:f.def }); EV.slash(f, { a0:2.2, a1:-.6, big:1 }); areaHit(f, f.x+f.facing*.6, 1, 1.4, 18, { kb:5, lift:7, stop:.16, type:'heavy' }); } }
     const last = m.hit.length ? m.hit[m.hit.length-1][0] : m.ev.length ? m.ev[m.ev.length-1][0] : .1;
     const open = f.t > last + .02;
-    if (control) { const want = resolve(f, inp, press); if (want && (!f.buffer || level(want) >= level(f.buffer))) f.buffer = want; }
+    // 技が出たそのコマ(t=0)の入力は、もう使ったので先行入力にしない
+    if (control && f.t > 0) { const want = resolve(f, inp, press); if (want && (!f.buffer || level(want) >= level(f.buffer))) f.buffer = want; }
     // キャンセル: 通常 < コマンド < 強 < 特殊 < 必殺 の上位へはいつでも中断できる
     if (f.buffer && open) {
       const k = f.buffer;
-      const ok = level(k) > level(f.kind)
+      // 宮本武蔵: コマンド技→通常攻撃は、当たったときだけ、二天ゲージを1つ使ってキャンセルできる(1コンボ2回)
+      const niten = f.def.id === 'musashi' && CMD[f.kind] && level(k) === 1;
+      const ok = niten ? f.niten > 0 && f.connected && b.st === 'hurt' : level(k) > level(f.kind)
         || (f.linked && k !== f.kind)
         || (k === 'light' && f.kind === 'light' && f.chain < 2)
         || (level(k) === 1 && level(f.kind) === 1 && k !== 'air' && k !== 'light' && f.connected && !f.used[k]);
-      if (ok && usable(f, k)) { act(f, k, true); if (f.st !== 'attack') return; }
+      if (ok && usable(f, k)) {
+        if (niten) { f.niten--; say('二天 残り' + f.niten, f.x, f.y+3.2, '#ffd36a', 22, .7, .5); }
+        act(f, k, true); if (f.st !== 'attack') return;
+      }
     }
     if (f.st === 'attack' && (f.t >= f.move.d && !f.diving || f.move.air && f.y <= 0 && f.t > .12)) f.st = 'idle';
     if (!f.dash && f.y <= 0) f.vx *= Math.pow(m.dive ? .5 : .002, dt);
@@ -2440,7 +2448,8 @@ function finishRound() {
 function moveList(d) {
   return ['【' + d.name + 'の技表】(→は相手の方向)', '→＋攻撃 ' + d.fwd.name, '←＋攻撃 ' + d.back.name, '↑(斜め上)＋攻撃 ' + d.up.name, '↓＋攻撃 ' + d.down.name, 'ジャンプ中に攻撃 ' + d.air.name,
     ...Object.keys(CMD).map(k => CMD[k] + ' ' + d[k].name), '必殺 ' + ULT[d.id].name + (d.ult.g ? '（射程長・ガード可）' : '（射程短・ガード不能）'),
-    '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ'].join('\n');
+    '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ',
+    ...(d.id === 'musashi' ? ['', '【二天ゲージ】コマンド技が当たったら、通常攻撃でキャンセルできる。1コンボに2回まで。コンボが終わると回復'] : [])].join('\n');
 }
 // オンライン中はメニューを開いてもゲームは止めない
 const menuOpen = () => !$('#pause').classList.contains('hide');
@@ -2457,6 +2466,7 @@ function hud() {
     if (f.cd.special > 0) tags.push('特殊 ' + Math.ceil(f.cd.special) + '秒');
     if (f.def.id === 'darwin') tags.push(FORMS[f.form].name);
     if (f.mark) tags.push('被曝');
+    if (f.def.id === 'musashi') tags.push('二天 ' + '◆'.repeat(f.niten) + '◇'.repeat(2-f.niten));
     s.querySelector('small').textContent = tags.concat(TRAITS.tags(f)).join(' / ');
   });
   $('#timer').textContent = training ? '∞' : Math.ceil(timer);
@@ -2903,7 +2913,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 9, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 10, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
