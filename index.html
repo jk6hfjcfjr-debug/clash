@@ -113,7 +113,7 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
   <button class="btn" id="bStart">ゲームスタート</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.8　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.9　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -1329,7 +1329,7 @@ function fastest(def) {
   return Math.min(...[...def.light, def.fwd, def.back, def.down, def.up, def.heavy].map(m => Math.min(m.hit.length ? m.hit[0][0] : 9, ...m.ev.filter(e => HIT_EV.includes(e[1])).map(e => e[0]))));
 }
 function Fighter(def, x, facing) {
-  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
+  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
 }
 const enemy = f => fighters[1-f.i];
 const chest = f => [f.x, f.y+1.45, 0];
@@ -1416,14 +1416,15 @@ function damage(a, b, dmg, o = {}) {
   if (!o.dot && b.st === 'guard' && front) {
     if (b.guardT < .14 && !o.ult) { // ジャストガード
       say('JUST GUARD', b.x, b.y+2.4, '#7fe8ff', 30); ring(cx, cy, [.5,.9,1], .2, 1.8, .3); spark(cx, cy, .4, [.6,.95,1], 24, 8); sfx(1500, .2, 'sine', .15, 1);
-      b.meter = Math.min(100, b.meter+7); hitstop = .1;
+      b.meter = Math.min(100, b.meter+7); hitstop = .15; b.shk = 0;
       if (Math.abs(a.x-b.x) < 2.6 && a.st === 'attack') { a.st = 'hurt'; a.t = 0; a.stun = .55; a.move = null; a.vx = -a.facing*3; }
       return false;
     }
     b.guard -= d*2.6; d *= .15; spark(cx+b.facing*.45, cy, .3, [.6,.75,1], 10, 5); sfx(200, .12, 'square', .08, .5, .05);
-    b.vx = -b.facing*(o.kb||2)*.7; hitstop = Math.max(hitstop, (o.stop||.05)*.6);
+    b.vx = -b.facing*(o.kb||2)*.7; hitstop = Math.max(hitstop, (o.stop||.05)*.8 + .015); b.shk = .05;
+    blockStun(b, clamp(.2 + dmg*.012, .25, .42));
     b.hp = Math.max(1, b.hp-d); b.meter = Math.min(100, b.meter+2);
-    if (b.guard <= 0) { b.guard = 60; b.st = 'hurt'; b.t = 0; b.stun = 1.1; say('GUARD BREAK', b.x, b.y+2.5, '#ff8a4a', 32); ring(cx, cy, [1,.5,.2], .3, 3, .4); }
+    if (b.guard <= 0) { b.guard = 60; b.st = 'hurt'; b.t = 0; b.stun = 1.1; b.bs = b.bsN = 0; say('GUARD BREAK', b.x, b.y+2.5, '#ff8a4a', 32); ring(cx, cy, [1,.5,.2], .3, 3, .4); }
     return true;
   }
   if (!o.dot) { a.combo++; b.free = 0; if (training && b.i === 1) tr.guardFor = 1.2; }
@@ -1436,7 +1437,7 @@ function damage(a, b, dmg, o = {}) {
   say(String(Math.max(1, Math.round(d))), cx+rnd(.3,-.3), cy+.7, o.dot ? '#8fffd8' : d > 12 ? '#ffcf3a' : '#fff', o.dot ? 18 : 22+Math.min(30, d), .8, 1.4);
   if (o.dot) { spark(cx, cy, .3, col, 5, 2); }
   else {
-    b.flash = 1; b.st = 'hurt'; b.t = 0; b.move = null; b.dash = null;
+    b.flash = 1; b.st = 'hurt'; b.t = 0; b.move = null; b.dash = null; b.bs = b.bsN = 0;
     b.stun = .28 + Math.min(.3, d*.012) + (o.lift ? .25 : 0);
     if (ult && ult.b === b) b.stun = Math.max(b.stun, ult.def.d - ult.t); // 演出中は抜け出せない
     const dir = Math.sign(b.x-a.x) || a.facing;
@@ -1456,7 +1457,8 @@ function damage(a, b, dmg, o = {}) {
       if (!b.launched) { b.vy = o.lift; b.launched = true; }
       else { b.tumble = true; b.inv = 9; b.vy = 3; b.vx = dir*7; say('受け身', b.x, b.y+2.6, '#aee9ff', 26); ring(cx, cy, [.6,.9,1], .2, 1.7, .3); }
     } else if (o.lift && !(o.shock && b.shockT === o.shock)) b.vy = o.lift; else if (b.y > .05) b.vy = 3;
-    hitstop = Math.max(hitstop, o.stop || .06);
+    // ヒットストップ: 当たった瞬間に一拍止めて、食らった側を震わせる
+    hitstop = Math.max(hitstop, o.ult ? o.stop || .06 : (o.stop || .06)*1.25 + .025); b.shk = .1;
     post.shake = Math.max(post.shake, Math.min(.35, d*.014));
     spark(cx-dir*.2, cy, .4, col, 14+d|0, 7+d*.2, .15, .4); spark(cx, cy, .5, [1,1,1], 6, 9, .1, .2);
     ring(cx, cy, col, .1, .8+d*.07, .25);
@@ -1466,6 +1468,12 @@ function damage(a, b, dmg, o = {}) {
   }
   if (b.hp <= 0) { b.hp = 0; b.st = 'ko'; b.t = 0; b.vy = 7; b.vx = (Math.sign(b.x-a.x)||1)*5; roundEnd = .001; slow = 1.3; flash([1,1,1], .7); ripple(cx, cy, .09); banner('K.O.'); sfx(70, 1.1, 'sawtooth', .2, .2, .2); }
   return true;
+}
+/* 連続ガード: ガード硬直中は他の行動ができず、次の攻撃が重なるとそのまま固められる */
+function blockStun(b, t) {
+  if (b.bs > 0) { b.bsN++; say('連続ガード ' + b.bsN, b.x, b.y+2.9, '#9fd0ff', 26, .7, .5); }
+  else b.bsN = 1;
+  b.bs = Math.max(b.bs, t);
 }
 /* 範囲内の相手を打つ */
 function areaHit(a, x, y, r, dmg, o) { const b = enemy(a); if (Math.abs(b.x-x) < r+.35 && Math.abs(b.y+1.1-y) < r+.9) return damage(a, b, dmg, o); return false; }
@@ -1655,8 +1663,8 @@ function judgeUlt(f) {
   if (b.st === 'ko' || b.inv > 0 || !inUltRange(f, b) || roundEnd) { f.st = 'recover'; f.t = 0; f.stun = .85; say('MISS', f.x, f.y+2.7, '#aab4d0', 34); sfx(220, .4, 'triangle', .12, .2); return; }
   const front = (f.x-b.x)*b.facing >= -.2;
   if (u.g && ((b.st === 'guard' && front) || b.field > 0)) {
-    b.hp = Math.max(1, b.hp-9); b.guard = Math.max(1, b.guard-45); b.vx = f.facing*8; b.meter = Math.min(100, b.meter+5);
-    say('GUARD!', b.x, b.y+2.7, '#7fd4ff', 36); ring(b.x, 1.4, [.5,.8,1], .3, 2.4, .35); spark(b.x-f.facing*.5, 1.4, .3, [.6,.85,1], 50, 10); post.shake = .3; hitstop = .15; sfx(300, .5, 'square', .18, .3, .15);
+    if (b.st === 'guard') blockStun(b, .42); b.hp = Math.max(1, b.hp-9); b.guard = Math.max(1, b.guard-45); b.vx = f.facing*8; b.meter = Math.min(100, b.meter+5);
+    say('GUARD!', b.x, b.y+2.7, '#7fd4ff', 36); ring(b.x, 1.4, [.5,.8,1], .3, 2.4, .35); spark(b.x-f.facing*.5, 1.4, .3, [.6,.85,1], 50, 10); post.shake = .3; hitstop = .2; b.shk = .07; sfx(300, .5, 'square', .18, .3, .15);
     f.st = 'recover'; f.t = 0; f.stun = .7; return;
   }
   playUlt(f);
@@ -1790,7 +1798,8 @@ function updateFighter(f, dt, inp, press) {
   // コンボ判定: 動ける状態が自分の最速技の発生時間以上続いたら、相手のコンボは途切れる
   f.free = f.st === 'hurt' || f.st === 'ko' || f.st === 'held' ? 0 : f.free + dt;
   if (f.free >= f.startup && b.combo) { if (training && f.i === 1 && b.combo > 0) say('コンボ切れ', f.x, f.y+2.6, '#aab4d0', 20, .6); b.combo = 0; }
-  if (f.st !== 'guard') f.guard = Math.min(100, f.guard+14*dt);
+  if (f.st !== 'guard') { f.guard = Math.min(100, f.guard+14*dt); f.bs = f.bsN = 0; }
+  else if (f.bs > 0) { f.bs = Math.max(0, f.bs-dt); if (!f.bs) f.bsN = 0; }
   if (!roundEnd) f.meter = Math.min(100, f.meter+.5*dt);
   if (f.mark && !roundEnd) { f.mark.next -= dt; if (f.mark.next <= 0) { damage(f.mark.o, f, f.mark.v, { dot:1 }); if (f.mark) { f.mark.v /= 2; f.mark.next = .7; if (f.mark.v < .9) f.mark = null; } } }
   if (f.warp > 0) { if (Math.random() < .25) ring(f.x, f.y+1.4, f.def.glow, 2.3, .8, .4, 0, .08); if (Math.abs(b.x-f.x) < 1.8 && b.st !== 'ko') b.x += Math.sign(b.x-f.x || 1)*3.5*dt; }
@@ -1804,19 +1813,21 @@ function updateFighter(f, dt, inp, press) {
   if (f.st === 'idle' || f.st === 'guard') {
     f.facing = b.x >= f.x ? 1 : -1;
     const ground = f.y <= 0;
-    const want = control ? resolve(f, inp, press) : null;
+    const locked = f.st === 'guard' && f.bs > 0; // ガード硬直中: 解除も反撃もできない
+    const want = control && !locked ? resolve(f, inp, press) : null;
     // ガード中に後ろ(↖←↙ = テンキー1,4,7)を入れると投げ
-    const grab = control && ground && (press.throw || f.st === 'guard' && inp.guard && numpad(f, inp) % 3 === 1 && !f.backPrev);
+    const grab = control && ground && !locked && (press.throw || f.st === 'guard' && inp.guard && numpad(f, inp) % 3 === 1 && !f.backPrev);
     const fwdHeld = f.facing > 0 ? inp.right : inp.left;
     if (grab) { f.st = 'grab'; f.t = 0; f.vx = 0; f.move = null; if (training && f.i === 0) tr.move = 'ガード中に← 投げ'; sfx(260, .15, 'triangle', .09, .5, .05); }
-    else if (control && press.dodge && f.cd.dodge <= 0 && ground) { f.st = 'dodge'; f.t = 0; f.cd.dodge = 1.1; f.inv = .32; f.dodgeDir = inp.left ? -1 : inp.right ? 1 : -f.facing; f.from = f.pose; sfx(500, .2, 'sine', .08, .3, .04); }
+    else if (control && !locked && press.dodge && f.cd.dodge <= 0 && ground) { f.st = 'dodge'; f.t = 0; f.cd.dodge = 1.1; f.inv = .32; f.dodgeDir = inp.left ? -1 : inp.right ? 1 : -f.facing; f.from = f.pose; sfx(500, .2, 'sine', .08, .3, .04); }
     else if (want && usable(f, want) && !(want === 'ult' && b.st === 'ko')) act(f, want, false);
-    else if (control && inp.guard && ground) {
+    else if (control && (inp.guard || locked) && ground) {
       if (f.st !== 'guard') { f.st = 'guard'; f.guardT = 0; } f.guardT += dt; f.crouch = false;
       target = Object.assign({}, base, { c:8, h:-6, aR:70, eR:115, aL:50, eL:125, y:-.18, lR:35, kR:-50, lL:-20, kL:-30 }); snap = 30;
       // ガード前進
-      if (fwdHeld) { f.vx = f.facing*f.def.speed*form.spd*.32; f.walk += dt*6; const s = Math.sin(f.walk); Object.assign(target, { lR:25+s*22, lL:-10-s*22, kR:-45, kL:-35 }); } else f.vx *= Math.pow(.001, dt);
+      if (fwdHeld && !locked) { f.vx = f.facing*f.def.speed*form.spd*.32; f.walk += dt*6; const s = Math.sin(f.walk); Object.assign(target, { lR:25+s*22, lL:-10-s*22, kR:-45, kL:-35 }); } else f.vx *= Math.pow(.001, dt);
       ring(f.x+f.facing*.65, 1.35, [.3,.55,1], .9, .92, .03, 0, .1);
+      if (locked) ring(f.x+f.facing*.65, 1.35, [.75,.9,1], 1.12, 1.16, .03, 0, .12); // 固められ中は二重の盾
     }
     else {
       f.st = 'idle';
@@ -1897,7 +1908,7 @@ function updateFighter(f, dt, inp, press) {
   } else if (f.st === 'grab') {
     target = Object.assign({}, base, { aR:92, eR:25, aL:86, eL:30, c:-18, x:.35, lR:40, kR:-35, lL:-30 }); snap = 30; f.vx = 0;
     const dx = (b.x-f.x)*f.facing;
-    if (f.t >= .12 && f.t < .2 && dx > -.3 && dx < 1.6 && b.y <= .05 && !(b.inv > 0) && !roundEnd && ['idle','guard','attack','recover','windup','grab'].includes(b.st)) {
+    if (f.t >= .12 && f.t < .2 && dx > -.3 && dx < 1.6 && b.y <= .05 && !(b.inv > 0) && !(b.bs > 0) && !roundEnd && ['idle','guard','attack','recover','windup','grab'].includes(b.st)) {
       f.st = 'hold'; f.t = 0; f.fresh = false; f.throwDir = 0; f.cpuPick = Math.random() < .5 ? 1 : -1;
       b.st = 'held'; b.t = 0; b.move = null; b.dash = null; b.crouch = false; b.field = 0; b.warp = 0; b.vx = b.vy = 0; b.x = clamp(f.x + f.facing*1.05, -8, 8);
       ring(b.x, 1.4, f.def.glow, 1.4, .3, .25); spark(b.x, 1.5, .4, [1,1,1], 14, 5); sfx(150, .2, 'square', .15, .6, .12); hitstop = .08;
@@ -2120,6 +2131,7 @@ function update(dt, real) {
   if (intro > 0) { intro -= real; if (intro <= 0) { banner('FIGHT!', '#ffe24a', .7); sfx(880, .3, 'square', .1, 1); } }
   const [a, b] = fighters;
   if (hitstop > 0) { hitstop -= real; return; }
+  a.shk = b.shk = 0;
   if (slow > 0) { slow -= real; dt *= .3; }
   const ai = net ? null : training ? dummyInput(b, dt) : think(b, dt);
   if (ult) updateUlt(dt);
@@ -2222,7 +2234,8 @@ function render(dt) {
     for (const f of fighters) {
       const before = list.length;
       const blink = f.inv > 0 && f.st !== 'ult' && f.st !== 'dodge' && Math.sin(t*60) > .3;
-      rig(list, f.def, f.pose, f.x, f.y, f.facing, { form:f.form, flash:f.flash*.85, scale:1.12, glowEyes: f.st === 'ult' || f.meter >= 100, alpha: blink ? .5 : 1 });
+      const sx = f.x + (hitstop > 0 && f.shk ? Math.sin(t*105)*f.shk : 0); // 見た目だけ震わせる
+      rig(list, f.def, f.pose, sx, f.y, f.facing, { form:f.form, flash:f.flash*.85, scale:1.12, glowEyes: f.st === 'ult' || f.meter >= 100, alpha: blink ? .5 : 1 });
       shadow.push(...list.slice(before));
       if (f.def.id === 'musashi') musashiTrail(f);
       if (f.meter >= 100 && Math.random() < .5) mote(f.x+rnd(.6,-.6), f.y+rnd(1.6), rnd(.5,-.5), f.def.glow, .13, .6, 0, rnd(2,1));
@@ -2512,7 +2525,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 5, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 6, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
