@@ -82,9 +82,9 @@ body.editing #touch{display:flex}body.editing #touch button,body.editing #stick{
 body.editing #touch button.drag,body.editing #stick.drag{filter:brightness(1.8);z-index:3}
 body.editing #touch .acts .j{display:block}body.editing #touch button.cool{opacity:1}
 @media(max-height:500px){#title{gap:6px;padding:6px 16px 2vh}#title .btn{padding:8px 40px}#title h1{font-size:13vh}}
-#roster{grid-template-columns:repeat(8,minmax(0,104px))}
-@media(max-width:700px){#roster{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-height:500px){#roster{grid-template-columns:repeat(8,minmax(0,74px))}}
+#roster{grid-template-columns:repeat(9,minmax(0,94px))}
+@media(max-width:700px){#roster{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-height:500px){#roster{grid-template-columns:repeat(9,minmax(0,68px))}}
 #online input{font:inherit;font-size:20px;font-weight:800;letter-spacing:.25em;text-transform:uppercase;width:11em;text-align:center;padding:8px;background:#111a36;color:#fff;border:1px solid #9bd7ff;-webkit-user-select:text;user-select:text;touch-action:auto}
 #oRoom{display:flex;flex-direction:column;align-items:center;gap:8px}
 #oCode{font-size:clamp(34px,9vw,60px);letter-spacing:.3em;color:#ffe24a;-webkit-user-select:text;user-select:text}
@@ -113,7 +113,7 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
   <button class="btn" id="bStart">ゲームスタート</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.6　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.8　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -849,6 +849,296 @@ function leafPos(d, t) {
 </script>
 <script>
 'use strict';
+/* ロバート・フック: ゴムのように伸びる手足と鉤(フック)。中〜遠距離型。
+   追加の関節: sR/sL=腕の伸び, sK=手前の脚の伸び (0 で普通の長さ) */
+(() => {
+  const M_ = (name, d, k, hit = [], ev = [], extra = {}) => mv(d, k, hit, ev, Object.assign({ name }, extra));
+  const low = { box:[0,.8] };
+  const B = (t, pitch) => [t, 'boing', { p:pitch }];
+  const W = (t, len, y, w) => [t, 'whip', { len, y, w }];
+
+  STAGES.push({ name:'顕微鏡とばねの工房', sky:0x140d10, key:0xffe2bc, rim:0xd07030, floor:0x3a2a1c, line:[.6,.35,.12] });
+  IDLE.hooke = { c:-10, h:8, aR:38, eR:74, aL:14, eL:92, lR:26, kR:-32, lL:-22, kL:-20, y:-.1 };
+
+  CHARS.push({ id:'hooke', name:'フック', full:'ロバート・フック', field:'弾性の法則 / 顕微鏡観察『ミクログラフィア』', col:'#ff9d3c', glow:[1,.55,.15],
+    coat:0x7a4020, pants:0x2c2420, accent:0xd8c28a, hair:0x5a3418, style:'curls', speed:4.7, stage:8,
+    info:['ゴムのように伸びる手足と鉤で、離れた間合いから攻める','フックの法則 F=kx：腕を引き絞って放つ。遠くで当てるほど威力が上がる','フックショット：遠くの相手に鉤を引っかけて引き寄せる。当たれば好きな技につなげられる','ミクログラフィア：細胞の檻と巨大ノミ、最後はばねで引き伸ばして叩きつける'],
+    ult:{ r:6, g:true, h:1.6 },
+    light:[
+      M_('ゴムパンチ', .38, [[0,{}],[.07,{aR:30,eR:120,sp:-22,x:-.05}],[.12,{aR:92,eR:0,sp:22,c:-16,x:.25,sR:1.05,lR:42,kR:-32}],[.19,{sR:.9}],[.27,{sR:0,eR:60}]], [[.11,2.3,5,.6,0,.05]], [B(.05,1)]),
+      M_('ゴムパンチ・左', .4, [[0,{}],[.07,{aL:30,eL:125,sp:24}],[.12,{aL:94,eL:0,sp:-26,c:-18,x:.28,sL:1.1,lL:26,lR:-12}],[.2,{sL:.95}],[.29,{sL:0,eL:60}]], [[.11,2.35,5,.6,0,.05]], [B(.05,1.15)]),
+      M_('両腕ゴム砲', .6, [[0,{}],[.13,{aR:-20,eR:110,aL:-20,eL:110,c:10,y:-.25,lR:50,kR:-70}],[.21,{aR:94,eR:0,aL:86,eL:0,c:-28,x:.45,sR:1.5,sL:1.5,lR:60,kR:-50,lL:-40}],[.32,{sR:1.3,sL:1.3}],[.45,{sR:0,sL:0}]], [[.2,2.85,8,3,0,.12]], [B(.06,.8), W(.2,2.8,1.4,1.3)]) ],
+    heavy: M_('フックの法則 F=kx', .86, [[0,{}],[.2,{aR:-60,eR:100,sp:-55,c:8,y:-.3,x:-.2,lR:55,kR:-75}],[.27,{aR:-70,eR:110,x:-.28}],[.33,{aR:92,eR:0,sp:42,c:-30,x:.55,y:-.2,sR:3.5,lR:65,kR:-55,lL:-45}],[.46,{sR:3.2}],[.66,{sR:0,x:.3}]], [], [[.02,'charge',{}], B(.04,.5), [.24,'eq',{t:'F = kx'}], [.33,'hookeLaw',{}]]),
+    special: Object.assign(M_('フックショット', .76, [[0,{}],[.14,{aR:150,eR:70,sp:-40,c:8}],[.22,{aR:90,eR:0,sp:30,c:-20,x:.35,sR:5.1,lR:48,kR:-38}],[.32,{sR:4.8}],[.52,{sR:0,x:0,aR:60,eR:60,sp:-25,c:12}]], [[.23,6.4,5,0,0,.11]], [B(.1,.7), W(.22,6.2,1.4,1), [.22,'clank',{}]], { pull:1.3, stun:.95, link:1 }), { cd:4.5 }),
+    fwd: M_('遠当てストレート', .52, [[0,{}],[.1,{aR:10,eR:130,sp:-32,y:-.2}],[.17,{aR:92,eR:0,sp:32,c:-24,x:.4,sR:1.95,lR:55,kR:-45,lL:-40}],[.27,{sR:1.75}],[.38,{sR:0}]], [[.16,3.25,7,1,0,.09]], [B(.07,.9), W(.16,3.2,1.45,1)]),
+    back: M_('退き足ゴム蹴り', .56, [[0,{}],[.11,{c:14,lR:60,kR:-110,y:-.05}],[.21,{c:26,h:-8,lR:92,kR:0,sK:1.3,aR:-20,aL:70,x:-.2}],[.31,{sK:1.15}],[.44,{sK:0,lR:40,kR:-50}]], [[.2,2.75,9,3.5,0,.11]], [[.02,'dash',{v:-6,t:.12,ghost:1}], B(.12,1.1), W(.2,2.7,1.15,1)]),
+    down: M_('地這いフック', .5, [[0,{}],[.1,{y:-.55,c:-28,h:24,aR:20,eR:60,lR:88,kR:-120,lL:-8,kL:-104}],[.17,{y:-.66,c:-44,h:38,aR:56,eR:0,sR:1.65,sp:30}],[.27,{sR:1.4}],[.38,{sR:0}]], [[.16,2.9,6,.8,4,.08]], [B(.08,1.3), W(.16,2.9,.3,1)], low),
+    air: M_('ばね踏みつけ', .52, [[0,{}],[.1,{lR:100,kR:-130,lL:70,kL:-110,aR:150,aL:140,c:8}],[.18,{lR:34,kR:0,sK:.85,lL:10,kL:-60,c:-10,aR:170,aL:160}],[.44,{sK:.5}]], [[.17,1.9,10,2,-6,.11]], [[.11,'hop',{vx:3,vy:-9}], B(.1,1.4)], { box:[-2,1.9], air:1 }),
+    up: M_('対空フック', .56, [[0,{}],[.1,{y:-.45,c:-24,aR:10,eR:100,lR:64,kR:-92}],[.18,{y:.1,c:10,h:-28,aR:168,eR:0,sR:2.1,aL:-25,sp:14}],[.3,{sR:1.8}],[.42,{sR:0}]], [[.17,1.8,8,.6,9,.1]], [B(.08,1.2), [.17,'clank',{}], [.17,'updraft',{}]], { box:[0,4.4] }),
+    cmdA: M_('ばね弾丸', .66, [[0,{}],[.1,{y:-.55,c:-34,h:28,aR:-30,aL:-30,lR:80,kR:-125,lL:0,kL:-100}],[.16,{y:.05,c:-62,h:54,aR:-60,aL:-60,eR:10,eL:10,x:.4,lR:20,kR:-10,lL:-40}],[.34,{c:-58}],[.46,{c:8,h:0,aR:60,eR:60,x:0}]], [[.15,1.6,6,1,0,.06],[.27,1.6,9,4,4,.12]], [B(.02,.6), [.1,'dash',{v:17,t:.24,ghost:1,stop:1}], [.11,'coil',{}], [.25,'coil',{}]]),
+    cmdB: M_('反発の法則', .82, [[0,{}],[.14,{c:24,x:-.3,aR:90,eR:0,aL:86,eL:0,sR:1.7,sL:1.7,lR:40,kR:-20}],[.27,{sR:2.6,sL:2.6,c:28}],[.36,{sR:0,sL:0,aR:-30,eR:110,aL:-30,eL:110,c:-30,x:0}],[.43,{aR:92,eR:0,aL:86,eL:0,c:-30,x:.6,y:-.25,sR:.9,sL:.9,lR:68,kR:-60,lL:-48}],[.6,{sR:.3,sL:.3}]], [[.43,2.7,13,6,4,.16]], [[.03,'dash',{v:-6,t:.14,ghost:1}], B(.04,.55), [.29,'dash',{v:17,t:.2,ghost:1,stop:1}], B(.3,1.6), W(.43,2.6,1.4,1.8)]),
+    cmdC: M_('ばね昇り拳', .72, [[0,{}],[.1,{y:-.55,c:-30,h:24,aR:-20,eR:70,lR:76,kR:-112}],[.19,{y:.3,c:12,h:-24,aR:172,eR:0,aL:-35,sR:1.5,sp:20,lR:30,kR:-30,lL:-10,kL:-30}],[.34,{sR:1.3}],[.52,{sR:0}]], [[.18,2,12,1.2,11,.14]], [B(.04,.7), [.17,'hop',{vx:1.6,vy:9.5}], [.17,'coil',{}], [.18,'updraft',{}]], { box:[0,4] })
+  });
+})();
+
+/* ---------- 伸びる手足の描画 (rig から呼ぶ) ---------- */
+const HK = { rubber:[.95,.62,.36], brass:[.86,.66,.26], steel:[.82,.86,.92] };
+/* 付け根 y0 から len だけ伸びた部分: ゴムの芯に真鍮のばねを巻く */
+function stretchTube(part, m, y0, len, r, core) {
+  if (len < .04) return;
+  part(m, 'cyl', core, 0, y0 - len/2, 0, r*(1 - Math.min(.45, len*.09)), len + .04, r*(1 - Math.min(.45, len*.09)));
+  const n = Math.min(26, Math.ceil(len/.14));
+  for (let i = 0; i < n; i++) part(m, 'torus', HK.brass, 0, y0 - len*(i+.5)/n, 0, r*1.3, r*2.6, r*1.3, i%2 ? .22 : -.22, .2);
+}
+function hookeArm(part, fore, side, pose, coat, skin) {
+  const s = Math.max(0, pose[side > 0 ? 'sR' : 'sL'] || 0);
+  part(fore, 'limb', coat, 0, 0, 0, .095, .3, .095);
+  part(fore, 'cyl', [.95,.93,.86], 0, -.29, 0, .09, .08, .09);
+  stretchTube(part, fore, -.31, s, .058, HK.rubber);
+  const y = -.41 - s;
+  part(fore, 'sphere', skin, .01, y, 0, .092, .1, .085);
+  if (side > 0) { // 右手の鉤
+    part(fore, 'cyl', [.3,.18,.1], .02, y - .02, 0, .04, .18, .04);
+    part(fore, 'cyl', HK.steel, .02, y - .2, 0, .028, .22, .028, 0, .35);
+    for (let i = 0; i < 8; i++) { const a = Math.PI + i/7*4.1; part(fore, 'sphere', HK.steel, .02 + .11 + Math.cos(a)*.11, y - .3 + Math.sin(a)*.11, 0, .033 - i*.0022, .033 - i*.0022, .03, 0, .45); }
+  }
+}
+function hookeLeg(part, up, low, side, pose, pants, shoe) {
+  const s = side > 0 ? Math.max(0, pose.sK || 0) : 0;
+  part(up, 'limb', pants, 0, 0, 0, .14, .5, .14);
+  part(low, 'limb', pants, 0, 0, 0, .11, .3, .11);
+  stretchTube(part, low, -.24, s, .075, HK.rubber);
+  part(low, 'cyl', [.92,.9,.82], 0, -.31 - s, 0, .095, .12, .095);
+  part(low, 'cyl', shoe, 0, -.42 - s, 0, .1, .14, .1);
+  part(low, 'sphere', shoe, .08, -.49 - s, 0, .19, .085, .11);
+}
+/* 髪・片眼のルーペ・懐中時計(ひげぜんまい) */
+function hookeBody(part, chest, head, def) {
+  const hair = hex(def.hair);
+  for (let i = 0; i < 7; i++) for (const z of [-1, 1]) part(head, 'sphere', hair, -.07 - (i%2)*.06, .3 - i*.085, z*(.16 + (i%2)*.035), .085, .085, .085);
+  for (let i = 0; i < 6; i++) part(head, 'sphere', hair, -.17 - (i%2)*.02, .27 - i*.09, (i%3 - 1)*.07, .1, .1, .1);
+  part(head, 'torus', HK.brass, .215, .2, .072, .052, .09, .052, Math.PI/2, .5);
+  part(chest, 'sphere', HK.brass, .26, .22, .1, .035, .07, .07, 0, .35);
+  part(chest, 'torus', HK.brass, .27, .3, .05, .1, .12, .1, Math.PI/2, .2);
+  part(chest, 'box', [.96,.94,.88], .26, .6, 0, .05, .16, .12);
+}
+
+/* ---------- 演出 ---------- */
+function coilBeam(x0, y0, x1, y1, r, turns, col, w, life, z = .45) {
+  const pts = [], n = Math.ceil(turns*9), dx = x1-x0, dy = y1-y0, l = Math.hypot(dx, dy) || 1, nx = -dy/l, ny = dx/l;
+  for (let i = 0; i <= n; i++) { const k = i/n, q = k*turns*6.283; pts.push([x0 + dx*k + nx*Math.sin(q)*r + dx/l*Math.cos(q)*r*.45, y0 + dy*k + ny*Math.sin(q)*r + dy/l*Math.cos(q)*r*.45, z + Math.cos(q)*.2]); }
+  beam(pts, col, w, life);
+}
+const HOOKE_EV = {
+  boing(f, a) { sfx(180*a.p, .22, 'sine', .14, 3.2); sfx(360*a.p, .1, 'triangle', .06, .5, .03); },
+  clank() { sfx(2100, .12, 'square', .08, .6, .06); },
+  whip(f, a) { const y = f.y + a.y, x0 = f.x + f.facing*.7, x1 = f.x + f.facing*a.len;
+    beam([[x0, y+.16, .5], [(x0+x1)/2, y+.22, .5], [x1, y+.04, .5]], [1,.7,.3], .07*a.w, .16); beam([[x0, y-.16, .5], [(x0+x1)/2, y-.22, .5], [x1, y-.04, .5]], [1,.9,.7], .05*a.w, .14);
+    ring(x1, y, [1,.75,.35], .1, .7*a.w, .22, 0, .12); spark(x1, y, .3, [1,.6,.2], 8*a.w, 6); },
+  coil(f) { coilBeam(f.x - f.facing*1.8, f.y+.9, f.x + f.facing*.2, f.y+1.1, .45, 5, [1,.62,.2], .09, .22); ring(f.x, .1, [1,.7,.3], .2, 1.5, .28, 1, .18); },
+  updraft(f) { const x = f.x + f.facing*.9; coilBeam(x, .1, x, 3.9, .42, 6, [1,.66,.22], .11, .3); coilBeam(x, .1, x, 3.9, .42, 6, [1,1,.85], .035, .24); ring(x, .1, [1,.6,.2], .2, 1.5, .3, 1, .2); post.shake = Math.max(post.shake, .12); },
+  /* 伸び(距離)に比例して重くなる一撃 */
+  hookeLaw(f) {
+    const b = enemy(f), dx = (b.x - f.x)*f.facing, y = f.y + 1.42, x1 = f.x + f.facing*4.6;
+    coilBeam(f.x + f.facing*.6, y, x1, y, .3, 9, [1,.6,.18], .1, .28); beam([[f.x+f.facing*.6, y, .5], [x1, y, .5]], [1,.92,.7], .09, .2);
+    sfx(90, .45, 'sawtooth', .2, 3, .14); sfx(900, .3, 'sine', .1, .3);
+    if (dx > -.5 && dx < 4.9 && b.y < f.y + 2.2) {
+      const k = clamp(dx, 0, 4.5);
+      if (damage(f, b, 7 + 2.4*k, { kb:4 + k*.7, lift:3, stop:.1 + k*.018, type:'heavy' })) { f.connected = true; say('x = ' + k.toFixed(1), b.x, b.y+3, '#ffd08a', 26, .8, .5); for (let i = 0; i < 2 + (k|0); i++) ring(b.x, b.y+1.3, [1,.7,.25], .2, 1.2+i*.5, .25+i*.05, 0, .12); }
+    }
+  }
+};
+
+/* ---------- 必殺技: ミクログラフィア ---------- */
+/* コルクの細胞: 相手を囲む六角形の格子 */
+function cellWalls(x, y, k) {
+  const R = .62;
+  for (let i = -2; i <= 2; i++) for (let j = -1; j <= 1; j++) {
+    const cx = x + i*R*1.55, cy = y + j*R*1.75 + (i%2 ? R*.87 : 0), pts = [];
+    if (Math.hypot(cx-x, cy-y) > 2.6*k) continue;
+    for (let v = 0; v <= 6; v++) { const q = v/6*6.283; pts.push([cx+Math.cos(q)*R*.92, cy+Math.sin(q)*R*.92, -.7]); }
+    beam(pts, [.75,.5,.2], .055, .04);
+  }
+}
+/* 『ミクログラフィア』の挿絵で有名なノミ */
+function flea(items, x, y, f, t) {
+  const E = (dx, dy, dz, sx, sy, sz, c) => items.push({ x:x+f*dx, y:y+dy, z:dz, sx, sy, sz, c, glow:.25, ry:0 });
+  const body = [.42,.2,.08], shell = [.58,.3,.12];
+  E(0,0,0,.75,.6,.35,body); for (let i = 0; i < 4; i++) E(-.45+i*.2, .3 - Math.abs(i-1.5)*.08, 0, .16, .34, .37, shell);
+  E(.75,.1,0,.34,.3,.24,shell); E(.95,.18,.2,.07,.07,.05,[.05,.02,.02]); E(1.05,-.1,0,.07,.24,.05,body);
+  for (let i = 0; i < 3; i++) for (const z of [-.25,.3]) { const lx = .35 - i*.38, w = Math.sin(t*22+i*2)*.08; E(lx, -.6, z, .08, .34, .07, body); E(lx + (i === 2 ? -.3 : .2) + w, -.98, z, .26, .07, .07, shell); }
+}
+const HOOKE_ULT = { name:'ミクログラフィア', d:5.2, col:'#ffbf6a', steps:[
+  [.6, u => { say('観察開始', u.a.x, 3.4, '#ffe0b0', 30, .7, .2); sfx(900, .6, 'sine', .1, 2); }],
+  [1.05, u => { u.cells = u.t; say('CELL', u.b.x, 4.5, '#ffd08a', 70, .8, .1); flash([1,.85,.55], .3); sfx(200, .8, 'triangle', .15, 3); }],
+  [1.6, u => { u.hit(6, {}); }],
+  [1.95, u => { u.flea = u.t; say('巨大ノミ', u.b.x, 4.3, '#e8a060', 36, .7, .2); }],
+  [2.3, u => { u.hit(8, {}); post.shake = .3; sfx(120, .3, 'square', .18, .4, .15); }],
+  [2.62, u => { u.hit(8, {}); post.shake = .3; sfx(160, .3, 'square', .18, .4, .15); }],
+  [3.0, u => { u.flea = 0; u.cells = 0; u.spring = u.t; u.from = u.b.x; say('ut tensio, sic vis', 0, 4.5, '#ffe6c0', 54, 1.2, .05); say('(伸びのごとく、力は生ず)', 0, 3.8, '#ffd08a', 24, 1.2, .05); sfx(100, 1.1, 'sawtooth', .14, 7); }],
+  [4.2, u => { u.spring = 0; const x = u.b.x; say('F = kx !!', x, 4.3, '#ffffff', 92, 1, .1); for (let i = 0; i < 5; i++) ring(x, 1.4, i%2 ? [1,1,1] : [1,.6,.2], .2, 3.5+i*1.7, .5+i*.1, i%2, .35); mote(x, 1.4, 0, [1,.85,.6], 7, .5); spark(x, 1.4, .3, [1,.65,.2], 190, 15, .22, 1.1, -7); flash([1,.95,.85], .95); ripple(x, 1.4, .13); post.shake = .65; slow = .5; sfx(55, 1.4, 'sawtooth', .3, .35, .3); u.hit(34, { kb:12, lift:10, stop:.3 }); }] ],
+  tick(u, t) {
+    const a = u.a, b = u.b;
+    if (u.cells) cellWalls(b.x, b.y+1.4, clamp((t-u.cells)/.45, 0, 1));
+    if (u.flea) { const k = t - u.flea, hop = k < .35 ? 1 - k/.35 : Math.abs(Math.sin((k-.35)/.32*Math.PI))*.55; flea(u.items, b.x - a.facing*(k < .35 ? (.35-k)*9 : 0), b.y + 2.55 + hop*2.2, a.facing, t); }
+    if (u.spring) { // 相手をばねで引き伸ばして、戻す
+      const k = t - u.spring, far = clamp(u.from + a.facing*2.4, -7.6, 7.6);
+      b.x = k < .85 ? lerp(u.from, far, 1 - Math.pow(1 - k/.85, 2)) : lerp(far, a.x + a.facing*1.5, Math.pow(clamp((k-.85)/.33, 0, 1), 2));
+      const x0 = a.x + a.facing*.6, col = k > .85 ? [1,1,.85] : [1,.6,.18];
+      coilBeam(x0, 1.45, b.x, b.y+1.4, .34 - Math.min(.2, Math.abs(b.x-x0)*.035), 11, col, .11, .04);
+      a.pose.sR = Math.max(0, Math.abs(b.x-a.x) - 1.3);
+      if (Math.random() < .5) ring(b.x, b.y+1.4, [1,.7,.3], 1.3, .2, .25, 0, .08);
+    }
+  }
+};
+const HOOKE_ULT_POSE = [
+  [0,{aR:70,eR:100,aL:60,eL:100,c:-18,h:22,y:-.25,lR:46,kR:-60}],
+  [1.0,{aR:130,eR:30,aL:40,eL:110,c:-4,h:-8}],
+  [1.6,{aR:88,eR:0,aL:-20,c:-20,sR:1.6,sp:20,x:.2}],
+  [1.95,{sR:0,aR:150,eR:40,aL:150,eL:40,c:8,h:-25,sp:0,x:0}],
+  [2.95,{aR:120,eR:10,aL:110,eL:20}],
+  [3.1,{aR:90,eR:0,aL:80,eL:30,c:14,h:-6,sp:-18,y:-.3,lR:55,kR:-70,lL:-40}],
+  [4.05,{c:26,x:-.3,y:-.4}],
+  [4.2,{aR:96,eR:0,aL:-40,eL:20,c:-36,h:24,x:.45,y:-.3,sp:42,lR:70,kR:-56,lL:-48}],
+  [4.7,{aR:80,x:.3}]
+];
+
+/* ---------- 工房 ---------- */
+function buildWorkshop(add) {
+  const wood = [.2,.12,.065], brass = [.8,.6,.22];
+  for (let i = 0; i < 11; i++) add('box', 0, .001, 2.7 - i*.75, 19, .012, .72, i%2 ? [.3,.2,.11] : [.24,.155,.085]);
+  // 壁と丸窓の向こうのロンドン
+  add('sphere', 0, 6.4, -30, 6.2, 6.2, .3, [.1,.14,.3], { e:1 });
+  add('torus', 0, 6.4, -29.5, 6.4, 5, 6.4, brass, { rx:1.57, e:.35 });
+  for (let i = -5; i <= 5; i++) { const h = 1.2 + ((i*i*7)%5)*.45; add('box', i*1.05, 1.6 + h/2, -29, .9, h, .3, [.035,.03,.05], { e:1 }); }
+  add('sphere', 1.6, 5.1, -28.8, 1.3, 1.5, .2, [.035,.03,.05], { e:1 }); add('box', 1.6, 6.9, -28.8, .14, .9, .14, [.035,.03,.05], { e:1 });
+  // 棚
+  for (const x of [-11.5, 11.5]) for (const y of [1.4, 3, 4.6]) { add('box', x, y, -8, 4.2, .18, 1, wood); for (let k = 0; k < 4; k++) add(k%2 ? 'box' : 'cyl', x - 1.5 + k, y + .42 + (k%3)*.06, -8, .32 + (k%2)*.14, .66 + (k%3)*.12, .3, [[.5,.14,.1],[.16,.3,.24],[.6,.5,.3],[.2,.2,.4]][k]); }
+  // 大きな顕微鏡
+  const mx = -7.6; add('cyl', mx, .15, -5.6, .9, .3, .9, wood); add('cyl', mx-.35, 1.3, -5.6, .12, 2.2, .12, brass);
+  add('cyl', mx+.15, 2.2, -5.6, .36, 1.7, .36, [.45,.14,.1], { rz:.5 }); add('cyl', mx-.27, 2.95, -5.6, .24, .35, .24, brass, { rz:.5 }); add('cyl', mx+.58, 1.4, -5.6, .16, .35, .16, brass, { rz:.5 }); add('sphere', mx+.95, .95, -5.6, .3, .3, .3, [1,.85,.5], { e:.9 });
+  // 吊るしたばねと重り(上下に揺れる)
+  for (let i = 0; i < 5; i++) add('torus', [-9.6,-5,5.2,7.6,9.8][i], 5.4, -6.5 - (i%2), .28, 1.6, .28, brass, { spring:1.6 + (i%3)*.45 });
+  add('box', 0, 7.2, -7, 25, .3, .4, wood);
+  // 歯車
+  for (const [x, y, r, sp] of [[8.2,3.4,1.5,.35],[9.9,2.2,.9,-.6],[-4.6,6.4,.8,.5]]) { add('torus', x, y, -9, r, r*2.2, r, brass, { rx:1.57, e:.2 }); for (let k = 0; k < 10; k++) add('box', x, y, -9, .14, .14, .14, brass, { gear:r, at:k*.628, sp, e:.2 }); add('sphere', x, y, -9, r*.22, r*.22, r*.22, wood); }
+  for (const x of [-9.9, 9.9]) { add('cyl', x, .8, -4.6, .12, 1.6, .12, wood); add('sphere', x, 1.8, -4.6, .22, .3, .22, [1,.68,.28], { e:1 }); }
+}
+function springItems(list, d, t) {
+  const len = d.spring*(1 + Math.sin(t*2.4 + d.x)*.22), top = 7.05;
+  for (let i = 0; i < 12; i++) list.push({ g:'torus', m:M.trs(d.x, top - len*(i+.5)/12, d.z, (i%2 ? .2 : -.2), 0, 0, d.sx, d.sy*.5, d.sz), c:d.c, e:.25 });
+  list.push({ g:'box', m:M.trs(d.x, top - len - .25, d.z, 0, .4, 0, .5, .5, .5), c:[.3,.3,.36], e:0 });
+}
+</script>
+<script>
+'use strict';
+/* コマンド技と似ていた強攻撃・特殊攻撃の差し替え (コマンド技は変更しない) */
+(() => {
+  const M_ = (name, d, k, hit = [], ev = [], extra = {}) => mv(d, k, hit, ev, Object.assign({ name }, extra));
+  const C = id => CHARS.find(c => c.id === id);
+  const info = (id, i, text) => { C(id).info[i] = text; };
+
+  /* アインシュタイン: 拳の一撃(↓↘→と似ていた) → 両手で圧縮して解き放つ */
+  C('einstein').heavy = M_('E=mc² 質量解放', .9, [[0,{}],[.14,{aR:35,eR:105,aL:30,eL:110,c:-28,h:18,y:-.45,lR:62,kR:-88,lL:-30,kL:-50}],[.34,{c:-34,y:-.5}],[.42,{aR:96,eR:0,aL:90,eL:0,c:6,h:-6,x:-.15,y:-.3}],[.64,{aR:92,aL:86,x:-.3}]], [], [[.02,'charge',{}],[.16,'compress',{}],[.24,'eq',{t:'E = mc²'}],[.42,'burst',{off:1.7,r:1.2,d:20,tall:1}]]);
+  info('einstein', 1, 'E=mc² 質量解放：両手の間に質量を圧縮し、エネルギーにして前方で爆発させる');
+
+  /* ニュートン: 引き寄せ(↓↙←と似ていた) → プリズム分光 */
+  C('newton').special = Object.assign(M_('プリズム分光', .72, [[0,{}],[.18,{aR:70,eR:80,aL:60,eL:100,c:8,sp:-20}],[.28,{aR:96,eR:0,aL:40,eL:110,c:-12,sp:18,x:.2,lR:40,kR:-30}],[.5,{aR:92}]], [[.3,5.5,11,4,0,.12]], [[.12,'eq',{t:'光学 — Opticks'}],[.29,'prism',{}]]), { cd:5.5 });
+  info('newton', 2, 'プリズム分光：プリズムから七色の光線を放ち、離れた相手を一瞬で撃ち抜く');
+
+  /* キュリー: 放射の領域(↓↙←と似ていた) → X線照射 */
+  C('curie').heavy = M_('X線照射', .92, [[0,{}],[.2,{aR:100,eR:70,aL:90,eL:85,c:6,y:-.2,lR:35,kR:-45}],[.4,{aR:110,eR:60}],[.46,{aR:92,eR:0,aL:-30,c:-14,x:.2,lR:50,kR:-40,lL:-35}],[.7,{aR:90}]], [], [[.04,'charge',{}],[.18,'eq',{t:'X線'}],[.46,'xray',{}]]);
+  info('curie', 1, 'X線照射：前方を広くX線で撃ち抜く。弾ではないので撃ち返されない');
+  /* 半減期: 光弾(↓↘→と似ていた) → 相手の足元に印を置く */
+  C('curie').special = Object.assign(M_('半減期', .6, [[0,{}],[.16,{aR:175,eR:20,c:8,h:-20}],[.26,{aR:45,eR:0,c:-24,h:12,y:-.3,lR:55,kR:-70}],[.44,{aR:40}]], [], [[.2,'halflife',{}]]), { cd:7 });
+  info('curie', 2, '半減期：相手の足元に印を置き、少し後に発動(歩けば避けられる)。当たると半分ずつ減るダメージ');
+
+  /* ガリレオ: 跳んで急降下(↓↙←と似ていた) → 斜面の実験(加速する鉄球) */
+  C('galileo').heavy = M_('斜面の実験', .84, [[0,{}],[.12,{aR:150,eR:40,c:12,sp:-35,y:-.1}],[.21,{aR:30,eR:0,aL:-40,c:-40,h:28,sp:25,x:.45,y:-.5,lR:80,kR:-95,lL:-40,kL:-50}],[.54,{aR:45,y:-.42}]], [], [[.04,'eq',{t:'s = ½at²'}],[.2,'roll',{}]]);
+  info('galileo', 1, '斜面の実験：鉄球を転がす。だんだん加速し、速いほど威力が上がる(跳べば避けられる)');
+
+  /* ダーウィン: 跳びかかる爪(↓↙←と似ていた) → フィンチの群れ */
+  C('darwin').heavy = M_('フィンチの群れ', .86, [[0,{}],[.2,{aR:60,eR:130,aL:50,eL:135,c:-10,y:-.25,lR:40,kR:-55}],[.3,{aR:110,eR:0,aL:100,eL:0,c:8,h:-12,x:.2}],[.56,{aR:100,aL:90}]], [], [[.04,'charge',{}],[.3,'finches',{}]]);
+  info('darwin', 1, 'フィンチの群れ：ガラパゴスの小鳥が飛んでいき、3回つつく');
+
+  /* ザビエル: 突進パンチ(↓↘→と似ていた) → 水上を滑る足払い蹴り */
+  C('xavier').special = Object.assign(M_('水上の奇跡', .66, [[0,{}],[.12,{y:-.4,c:14,aR:-20,aL:40,lR:60,kR:-80}],[.26,{y:-.66,c:36,h:-26,aR:-55,eR:20,aL:-35,eL:30,lR:96,kR:0,lL:20,kL:-115,x:.4}],[.46,{y:-.64,c:32,lR:92,kR:0,kL:-115}]], [[.28,1.9,13,4,6,.13]], [[.1,'splash',{off:0}],[.12,'dash',{v:14,t:.24,ghost:1,stop:1}],[.14,'halo',{low:1}],[.24,'splash',{off:.8,big:1}],[.3,'splash',{off:1.4}]], { box:[0,1.3] }), { cd:5 });
+  info('xavier', 2, '水上の奇跡：水面を滑るスライディング蹴りで一気に間合いを詰め、相手を浮かせる');
+
+  /* フック: 腕を引いて打つ強(↓↙←と似ていた) → ばねの大回転 */
+  C('hooke').heavy = M_('フックの法則 F=kx', .94, [[0,{}],[.2,{aR:80,eR:20,sp:-70,c:8,y:-.3,sR:.3,lR:55,kR:-75,lL:-35}],[.34,{aR:90,eR:0,sp:180,sR:1.8,c:-6}],[.46,{sp:360,sR:2.5}],[.6,{sp:720,sR:2.3}],[.74,{sp:720,sR:0,aR:60,eR:60}]], [], [[.02,'charge',{}],[.06,'eq',{t:'F = kx'}],[.3,'boing',{p:.6}],[.46,'whirl',{}]]);
+  info('hooke', 1, 'フックの法則 F=kx：伸ばした腕を大回転させて前後をなぎ払う。腕の先(遠く)で当てるほど威力が上がる');
+})();
+
+/* ---------- 演出と飛び道具 ---------- */
+const REWORK_EV = {
+  compress(f) { const x = f.x + f.facing*.6, y = f.y + 1.1; for (let i = 0; i < 36; i++) { const a = rnd(6.283), r = rnd(2.2,.9); mote(x+Math.cos(a)*r, y+Math.sin(a)*r, .3, i%3 ? f.def.glow : [1,1,1], .16, .26, -Math.cos(a)*r*3.8, -Math.sin(a)*r*3.8); } for (let i = 0; i < 3; i++) ring(x, y, [1,.9,.6], 1.8-i*.4, .15, .24+i*.03, 0, .08); },
+  prism(f) {
+    const y = f.y + 1.45, x = f.x + f.facing*1.05, tri = [[x-f.facing*.22, y-.28, .5], [x+f.facing*.22, y-.28, .5], [x, y+.3, .5], [x-f.facing*.22, y-.28, .5]];
+    beam(tri, [.85,.95,1], .07, .4); beam([[f.x+f.facing*.4, y, .5], [x, y, .5]], [1,1,1], .1, .25);
+    [[1,.2,.2],[1,.55,.1],[1,.95,.2],[.25,1,.35],[.2,.8,1],[.3,.4,1],[.75,.3,1]].forEach((c, i) => beam([[x, y, .5], [x+f.facing*2.2, y+(i-3)*.1, .5], [x+f.facing*4.8, y+(i-3)*.19, .5]], c, .085, .3));
+    flash([1,.95,.9], .18); sfx(1200, .35, 'sine', .12, 2); sfx(500, .2, 'triangle', .08, 3);
+  },
+  xray(f) {
+    const b = enemy(f), x = f.x + f.facing*.9, x1 = f.x + f.facing*4.2;
+    for (let i = 0; i < 7; i++) beam([[x, f.y+1.45, .4], [x1, f.y+.15+i*.45, .4]], [.35,.9,1], .1, .26);
+    for (let i = 0; i <= 5; i++) { const sx = x + f.facing*i*.66; beam([[sx, .05, .5], [sx, 3, .5]], [.7,1,.95], .045, .16+i*.04); }
+    flash([.5,1,.9], .35); post.shake = Math.max(post.shake, .2); sfx(1900, .4, 'square', .08, .3, .15); sfx(90, .5, 'sawtooth', .18, 2, .1);
+    const dx = (b.x - f.x)*f.facing;
+    if (dx > -.4 && dx < 4 && b.y < f.y + 2.6 && damage(f, b, 16, { kb:5, lift:3, stop:.16, type:'heavy' })) {
+      f.connected = true; const bone = [.92,1,1], cx = b.x, by = b.y; // 骨が透ける
+      beam([[cx, by+.9, .8], [cx, by+1.9, .8]], bone, .07, .45); for (let i = 0; i < 4; i++) beam([[cx-.3, by+1.3+i*.15, .8], [cx, by+1.4+i*.15, .8], [cx+.3, by+1.3+i*.15, .8]], bone, .035, .45);
+      ring(cx, by+2.2, bone, .2, .28, .45, 0, .07); beam([[cx-.3, by, .8], [cx, by+.9, .8], [cx+.3, by, .8]], bone, .05, .45);
+    }
+  },
+  halflife(f) { props.push({ kind:'halflife', o:f, x:enemy(f).x, t:0, life:.9, done:false }); sfx(800, .5, 'sine', .1, .5); },
+  roll(f) { props.push({ kind:'roll', o:f, x:f.x + f.facing*.9, v:7*f.facing, a:14*f.facing, t:0, life:1.7 }); ring(f.x+f.facing*.9, .1, f.def.glow, .2, 1.3, .3, 1, .2); sfx(75, .9, 'sawtooth', .14, 2.2, .2); },
+  finches(f) { props.push({ kind:'finch', o:f, x:f.x + f.facing*.8, y:f.y + 1.5, v:8.5*f.facing, t:0, life:.85, n:0, next:0 }); for (let i = 0; i < 4; i++) sfx(1900+i*260, .12, 'sine', .07, 1.5); },
+  whirl(f) {
+    const b = enemy(f), y = f.y + 1.45, c = [1,.62,.2];
+    for (let i = 0; i < 3; i++) ring(f.x, y - i*.18, i === 1 ? [1,.95,.75] : c, .5, 3.4 - i*.35, .3 + i*.05, 1, .2);
+    post.shake = Math.max(post.shake, .22); sfx(140, .5, 'sawtooth', .18, 3, .12);
+    const dx = Math.abs(b.x - f.x);
+    if (dx < 3.4 && b.y < f.y + 2.2 && damage(f, b, 8 + 3*dx, { kb:4 + dx*.6, lift:3, stop:.11 + dx*.015, type:'heavy' })) { f.connected = true; say('x = ' + dx.toFixed(1), b.x, b.y+3, '#ffd08a', 26, .8, .5); }
+  }
+};
+const REWORK_PROPS = {
+  halflife(p, dt, b) {
+    const c = p.o.def.glow;
+    if (!p.done) { const k = clamp(p.t/.55, 0, 1); ring(p.x, .07, c, 1.15, 1.2, .03, 1, .1); ring(p.x, .08, [1,1,1], 1.15*(1-k)+.05, 1.15*(1-k)+.1, .03, 1, .08); if (Math.random() < .5) mote(p.x+rnd(.8,-.8), rnd(.4), rnd(.5,-.5), c, .14, .4, 0, rnd(1.6,.4)); }
+    if (!p.done && p.t >= .55) {
+      p.done = true; beam([[p.x, 0, .3], [p.x, 4, .3]], c, .7, .3); ring(p.x, .1, c, .2, 2, .35, 1, .25); spark(p.x, .8, .3, c, 30, 7); sfx(330, .5, 'sine', .2, 3, .08);
+      if (Math.abs(b.x - p.x) < 1.15 && b.y < 2.2 && damage(p.o, b, 3, { kb:.5, stop:.06, type:'energy' })) { b.mark = { o:p.o, v:9, next:.7 }; say('半減期', b.x, b.y+2.8, '#48ffd0', 24); }
+    }
+  },
+  roll(p, dt, b) {
+    p.v += p.a*dt; p.x += p.v*dt;
+    if (Math.random() < .7) spark(p.x - Math.sign(p.v)*.3, .1, .3, [.85,.7,1], 2, 3, .1, .25);
+    // 浮いている相手(のけぞり中)には、球が跳ね上がって追いかける。自分で跳んだ相手は避けられる
+    const air = b.st === 'hurt' && Math.abs(p.x - b.x) < 2.2;
+    p.h = lerp(p.h || 0, air ? Math.min(b.y, 2.6) : 0, .45);
+    if (Math.abs(p.x - b.x) < .8 && b.y < (b.st === 'hurt' ? 3 : 1) && !(b.inv > 0) && b.st !== 'ko') { damage(p.o, b, 7 + Math.abs(p.v)*.7, { kb:5, lift:5, stop:.12, type:'heavy' }); ring(p.x, .7 + (p.h || 0), p.o.def.glow, .3, 2, .3); p.life = 0; }
+    if (Math.abs(p.x) > 9.3) p.life = 0;
+  },
+  finch(p, dt, b) {
+    const near = Math.abs(p.x - b.x) < .9 && Math.abs(b.y + 1.2 - p.y) < 1.4 && !(b.inv > 0) && b.st !== 'ko';
+    if (p.n > 0 && p.n < 3) p.x = lerp(p.x, b.x, .5); else p.x += p.v*dt;
+    p.next -= dt;
+    if (p.n < 3 && p.next <= 0 && near) { const last = p.n === 2; if (damage(p.o, b, 6, { kb:last ? 5 : .5, lift:last ? 4 : 0, stop:.05, type:'energy' })) { p.n++; p.next = .14; } else p.life = 0; }
+    if (Math.random() < .5) mote(p.x+rnd(.5,-.5), p.y+rnd(.4,-.4), 0, p.o.def.glow, .12, .3);
+  }
+};
+/* 3Dで描く飛び道具 */
+function reworkItems(p, list, t) {
+  const add = (g, x, y, z, sx, sy, sz, c, e = .2, rz = 0, ry = 0) => list.push({ g, m:M.trs(x, y, z, 0, ry, rz, sx, sy, sz), c, e });
+  if (p.kind === 'roll') { const spin = -p.x/.55; const h = .55 + (p.h || 0); add('sphere', p.x, h, 0, .55, .55, .55, [.32,.3,.4], .15); for (let i = 0; i < 4; i++) { const q = spin + i*1.571; add('sphere', p.x+Math.cos(q)*.4, h+Math.sin(q)*.4, .38, .1, .1, .1, [.9,.7,.3], .6); } }
+  if (p.kind === 'finch') { const f = Math.sign(p.v); for (let i = 0; i < 6; i++) { const x = p.x - f*(i%3)*.34 + Math.sin(t*9+i*2)*.14, y = p.y + Math.sin(i*2.4)*.45 + Math.sin(t*13+i)*.1, z = Math.cos(i*1.7)*.4, flap = Math.sin(t*34+i)*.6, c = i%2 ? [.45,.33,.2] : [.22,.2,.18];
+      add('sphere', x, y, z, .17, .11, .1, c); add('sphere', x+f*.15, y+.05, z, .08, .08, .08, c); add('cone', x+f*.22, y+.04, z, .035, .11, .035, [1,.65,.15], .4, -f*1.57);
+      add('box', x-f*.02, y+flap*.1, z+.14, .13, .025, .2, [.6,.85,.35], .35); add('box', x-f*.02, y+flap*.1, z-.14, .13, .025, .2, [.6,.85,.35], .35); } }
+}
+</script>
+<script>
+'use strict';
 const $ = s => document.querySelector(s);
 const fail = m => { const e = $('#err'); e.textContent = 'ゲームを起動できませんでした: ' + m; e.classList.remove('hide'); e.style.background = '#05060f'; };
 addEventListener('error', e => fail(e.message));
@@ -902,7 +1192,7 @@ function ripple(x, y, power = .05) {
 function flash(col, v) { post.flashColor = col; post.flash = Math.max(post.flash, v); }
 
 /* ---------- ファイター ---------- */
-const JOINTS = ['c','h','aR','eR','aL','eL','lR','kR','lL','kL','y','x','sp','rot','wR','wL','sheath'];
+const JOINTS = ['c','h','aR','eR','aL','eL','lR','kR','lL','kL','y','x','sp','rot','wR','wL','sheath','sR','sL','sK'];
 const fullPose = p => { const o = {}; for (const k of JOINTS) o[k] = p[k] || 0; return o; };
 function samplePose(keys, t, base, dur) {
   let a = { t:0, p:base }, b = null;
@@ -944,7 +1234,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
   part(chest, 'torus', acc, 0, .08, 0, .22, .7, .27);
   for (const z of [-1, 1]) part(chest, 'box', coat, .23*bulk, .52, z*.11, .045, .36, .08, 0, 0, z*.4);
   }
-  const musashi = def.id === 'musashi';
+  const musashi = def.id === 'musashi', hooke = def.id === 'hooke';
   if (def.skirt) part(root, 'cone', coat, 0, -.82, 0, .42, .88, .46);
   else for (const z of [-1, 1]) part(J(root, -.12, 0, z*.13, 0, 0, Math.min(0, (pose.lR+pose.lL)*RAD*.3) - .08), 'box', coat, -.04, -.32, 0, .07, .64, .22);
   // 頭
@@ -976,12 +1266,14 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
   if (def.id === 'galileo') { part(head, 'cyl', acc, -.04, .38, 0, .17, .08, .17); part(head, 'sphere', coat, -.05, .44, 0, .19, .09, .19); }
   if (def.id === 'tesla') for (const z of [-1, 1]) part(head, 'torus', acc, .19, .2, z*.07, .045, .06, .045, Math.PI/2, .7);
   if (musashi) musashiBody(add, part, chest, root, head, pose, def);
+  if (hooke) hookeBody(part, chest, head, def);
   // 腕
   for (const [side, sh, el] of [[1,'aR','eR'], [-1,'aL','eL']]) {
     const up = J(chest, 0, .58, side*.33*bulk, side*-.1, 0, pose[sh]*RAD);
     const fore = J(up, 0, -.38, 0, 0, 0, pose[el]*RAD);
     part(up, 'sphere', coat, 0, 0, 0, .13*bulk, .13*bulk, .13*bulk);
     part(up, 'limb', coat, 0, 0, 0, .105*bulk, .39, .105*bulk);
+    if (hooke) { hookeArm(part, fore, side, pose, coat, skin); continue; }
     part(fore, 'limb', coat, 0, 0, 0, .095*bulk, .33, .095*bulk);
     part(fore, 'cyl', white, 0, -.3, 0, .085*bulk, .07, .085*bulk);
     const hand = form === 1 ? 1.9 : 1;
@@ -1003,6 +1295,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
   for (const [side, hp, kn] of [[1,'lR','kR'], [-1,'lL','kL']]) {
     const up = J(root, 0, 0, side*.14, 0, 0, pose[hp]*RAD);
     const low = J(up, 0, -.48, 0, 0, 0, pose[kn]*RAD);
+    if (hooke) { hookeLeg(part, up, low, side, pose, pants, shoe); continue; }
     part(up, 'limb', pants, 0, 0, 0, .14*bulk, .5, .14*bulk);
     part(low, 'limb', pants, 0, 0, 0, .11, .45, .11);
     if (musashi) { part(up, 'limb', pants, 0, -.03, side*.025, .2, .5, .19); part(low, 'cone', pants, 0, -.36, 0, .19, .44, .18); }
@@ -1236,7 +1529,8 @@ const EV = {
 function updateProps(dt) {
   for (const p of props) {
     p.t += dt; const b = enemy(p.o);
-    if (p.kind === 'shot') {
+    if (REWORK_PROPS[p.kind]) REWORK_PROPS[p.kind](p, dt, b);
+    else if (p.kind === 'shot') {
       p.x += p.vx*dt; p.y += p.vy*dt; p.vy += p.g*dt;
       // 時空歪曲: 弾道を曲げて撃ち返す
       if (b.warp > 0) { const dx = b.x-p.x, dy = b.y+1.4-p.y, r = Math.hypot(dx, dy); if (r < 2.4) { p.vy += (p.y >= b.y+1.4 ? 38 : -38)*dt; p.vx -= Math.sign(dx)*55*dt; if (p.vx*dx < 0) { p.o = b; p.col = b.def.glow; p.vy *= .2; p.g = 0; p.vx = Math.sign(p.vx)*11; say('反射!', b.x, b.y+2.6, '#ffd45a', 24); ring(p.x, p.y, p.col, .1, 1.2, .25); } } }
@@ -1269,7 +1563,7 @@ function updateProps(dt) {
   props = props.filter(p => p.t < p.life && p.life > 0);
 }
 
-Object.assign(EV, MUSASHI_EV);
+Object.assign(EV, MUSASHI_EV, HOOKE_EV, REWORK_EV);
 
 /* ---------- 必殺技(科学者ごとの多段階演出) ---------- */
 const ULT = {
@@ -1336,6 +1630,7 @@ const ULT = {
       for (const c of u.beasts) { c.t += 1/60; const k = c.t/.5; if (k > 1) continue; const x = u.b.x - u.a.facing*lerp(6, -3, k), y = 1.2 + Math.sin(k*3.14)*.8*(c.type === 1 || c.type === 3 ? 1 : .3); drawBeast(u.items, c.type, x, y, u.a.facing, c.t); mote(x - u.a.facing*.6, y, 0, [.5,1,.3], .7, .25); } } }
 };
 ULT.musashi = MUSASHI_ULT;
+ULT.hooke = HOOKE_ULT;
 function drawBeast(items, type, x, y, f, t) {
   const E = (dx, dy, dz, sx, sy, sz, c) => items.push({ x:x+f*dx, y:y+dy, z:dz, sx, sy, sz, c, glow:.4 });
   if (type === 0) for (let i = 0; i < 5; i++) E(-i*.28+.5, 0, 0, .22, .3-i*.035, .6-i*.07, [.75,.65,.4]);
@@ -1379,6 +1674,7 @@ function playUlt(f) {
 }
 const ULT_POSE = {
   musashi:MUSASHI_ULT_POSE,
+  hooke:HOOKE_ULT_POSE,
   xavier:[[0,{aR:60,eR:125,aL:60,eL:125,c:-8,h:12,y:-.15}],[1.2,{aR:170,eR:5,aL:40,eL:110,h:-20,c:8,y:.1}],[2.1,{aR:-40,eR:110,aL:90,eL:20,c:-18,sp:-30,y:-.3,lR:55,kR:-75}],[2.25,{aR:96,eR:0,aL:20,eL:125,sp:25,c:-24,x:.4}],[2.42,{aL:96,eL:0,aR:20,eR:125,sp:-25,x:.45}],[2.59,{aR:96,eR:0,aL:20,eL:125,sp:25,x:.5}],[2.76,{aL:96,eL:0,aR:20,eR:125,sp:-25,x:.55}],[2.93,{aR:96,eR:0,aL:20,eL:125,sp:25,x:.6}],[3.3,{aR:-60,eR:100,aL:60,eL:60,sp:-55,y:-.4,lR:65,kR:-90}],[3.45,{aR:100,eR:0,aL:-30,sp:45,c:-34,x:.8,y:-.15,lR:72,kR:-55,lL:-45}]],
   einstein:[[0,{aR:30,eR:120,aL:30,eL:120,c:-15,y:-.2}],[1.3,{aR:165,eR:15,aL:-150,c:10,h:-20,y:.35}],[2.6,{aR:175,aL:175,y:.5,c:14}],[2.95,{aR:90,eR:0,aL:90,eL:0,c:-25,x:.4,y:-.2,lR:60,kR:-70}]],
   newton:[[0,{aR:20,eR:130,c:10}],[.9,{aR:120,eR:10,aL:-120,eL:10,y:.25,c:8}],[2.9,{aR:185,eR:0,aL:170,y:.4,c:16,h:-25}],[3.25,{aR:30,eR:0,aL:20,c:-42,y:-.4,lR:70,kR:-90,lL:-35}]],
@@ -1481,6 +1777,7 @@ function think(f, dt) {
   if (f.y > .3) { if (dist < 2.3) brain.press.light = true; }
   else if (b.y > 1 && dist < 2 && r < .6) brain.press.cmd = r < .3 ? 'cmdC' : 'up';
   else if (ranged && dist > 3.5) { if (r < .35) brain.press.light = true; else if (r < .55) brain.press.cmd = 'cmdA'; else if (r < .65) brain.press.heavy = dist < 5; else if (r < .75 && f.def.id === 'curie') brain.press.special = true; else brain.held[toward] = true; }
+  else if (f.def.id === 'hooke' && dist > 2.1 && dist < 6 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (dist < 3.3 && r < .28) brain.press.heavy = true; else if (dist < 3.3) brain.press.cmd = pick(['fwd','fwd','back','down','cmdB']); else brain.press.cmd = pick(['cmdA','cmdB']); }
   else if (dist > 2.2) { if (r < .1) brain.press.heavy = true; else if (r < .22) brain.press.cmd = pick(['cmdA','cmdB']); else { brain.held[toward] = true; if (r > .86) { brain.held.up = true; brain.press.jump = true; } } }
   else { if (r < .22) brain.press.light = true; else if (r < .6) brain.press.cmd = pick(['fwd','back','up','down','cmdB']); else if (r < .7) brain.press.heavy = true; else if (r < .78) brain.press.special = true; else if (r < .9) brain.held.guard = true; else brain.held[away] = true; }
   return brain;
@@ -1632,7 +1929,7 @@ function updateFighter(f, dt, inp, press) {
   } else if (f.st === 'held') {
     target = Object.assign({}, base, { c:20, h:26, aR:-25, eR:40, aL:-35, eL:45, lR:12, kR:-35, lL:-14, kL:-25, rot: b.st === 'toss' && b.throwDir < 0 ? clamp(b.t/.36, 0, 1)*150 : 8 }); snap = 26;
   } else if (f.st === 'win') {
-    const w = { einstein:{aR:140,eR:95,h:-12,c:5}, newton:{aR:115,eR:15,c:10,h:-10,aL:-20}, tesla:{aR:170,eR:0,aL:-170,eL:0}, curie:{aR:100,eR:70,aL:90,eL:90,h:8}, galileo:{aR:160,eR:0,aL:30,eL:120,h:-28}, darwin:{aR:135,eR:40,aL:135,eL:40,c:8}, xavier:{aR:172,eR:5,aL:55,eL:125,h:-18,c:6}, musashi:{sheath:1,aR:14,eR:60,aL:16,eL:66,c:-4,h:8,y:-.06} }[f.def.id];
+    const w = { einstein:{aR:140,eR:95,h:-12,c:5}, newton:{aR:115,eR:15,c:10,h:-10,aL:-20}, tesla:{aR:170,eR:0,aL:-170,eL:0}, curie:{aR:100,eR:70,aL:90,eL:90,h:8}, galileo:{aR:160,eR:0,aL:30,eL:120,h:-28}, darwin:{aR:135,eR:40,aL:135,eL:40,c:8}, xavier:{aR:172,eR:5,aL:55,eL:125,h:-18,c:6}, musashi:{sheath:1,aR:14,eR:60,aL:16,eL:66,c:-4,h:8,y:-.06}, hooke:{aR:165,eR:0,aL:40,eL:110,h:-14,sR:.8} }[f.def.id];
     target = Object.assign({}, base, w, { y:Math.sin(f.t*3)*.04 }); snap = 6; f.vx = 0;
     if (Math.random() < .3) mote(f.x+rnd(1,-1), rnd(.5), rnd(1,-1), f.def.glow, .18, 1.2, 0, rnd(2,.8));
   }
@@ -1686,6 +1983,7 @@ function buildStage(id) {
     for (let i = 0; i < 4; i++) add('sphere', 0, 7, -15, .35+i*.08, .35+i*.08, .35+i*.08, [.5,.6,.9], { orbit:3+i*1.3, speed:.8/(1+i*.5), e:.3 });
     const tx = -11.5; add('cyl', tx, 1, -5, .25, 2.2, .25, [.3,.2,.15]); add('cyl', tx+.4, 2.6, -5, .5, 3.4, .5, [.75,.56,.2], { rz:-.8 }); }
   if (id === 7) buildDojo(add);
+  if (id === 8) buildWorkshop(add);
   if (id === 6) { add('sphere', -9, 10, -36, 2.6, 2.6, 2.6, [1,.93,.75], { e:1 });
     add('box', 0, -1.6, -22, 90, .4, 34, [.05,.13,.28], { e:.5 });
     for (let i = 0; i < 46; i++) add('sphere', rnd(30,-30), -1.35, rnd(-7,-34), rnd(2.2,.8), rnd(.28,.12), rnd(.7,.3), [.12,rnd(.45,.28),rnd(.75,.55)], { bob:rnd(.6,.2), e:.35 });
@@ -1701,6 +1999,8 @@ function buildStage(id) {
 function stageItems(list, t) {
   for (const d of decor) {
     if (d.leaf) { list.push(leafPos(d, t)); continue; }
+    if (d.spring) { springItems(list, d, t); continue; }
+    if (d.gear) { const q = d.at + t*d.sp; list.push({ g:d.g, m:M.trs(d.x+Math.cos(q)*d.gear*1.08, d.y+Math.sin(q)*d.gear*1.08, d.z, 0, 0, q, d.sx, d.sy, d.sz), c:d.c, e:d.e }); continue; }
     let x = d.x, y = d.y + (d.bob ? Math.sin(t*.8+d.x)*d.bob*.4 : 0), z = d.z, rz = d.rz, c = d.c;
     if (d.orbit) { x += Math.cos(t*d.speed+d.orbit)*d.orbit*1.4; z += Math.sin(t*d.speed+d.orbit)*d.orbit*.5; y += Math.sin(t*d.speed+d.orbit)*d.orbit*.35; }
     if (d.sway) rz += Math.sin(t*1.4+d.x)*d.sway;
@@ -1942,6 +2242,7 @@ function render(dt) {
     list.push({ g:'sphere', m:M.trs(p.x+.35, p.y+1.05, 0, 0, 0, .5, .36, .08, .2), c:[.25,.7,.2] });
     shadow.push(...list.slice(before));
   }
+  for (const p of props) reworkItems(p, list, t);
   if (ult && ult.enso) { // 背後に浮かぶ墨の円
     const k = clamp((ult.t - ult.enso)/.5, 0, 1), fade = clamp((ult.def.d - ult.t)/.5, 0, 1), R = 4.2*k*(2-k)*fade, x = ult.b.x, y = 2.1;
     if (R > .05) { list.push({ g:'cyl', m:M.trs(x, y, -3, Math.PI/2, 0, 0, R, .05, R), c:[.012,.012,.02], e:1, a:.82*fade });
@@ -2211,7 +2512,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 3, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 5, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
