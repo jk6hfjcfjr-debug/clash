@@ -102,6 +102,14 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
 #perf{position:fixed;left:8px;bottom:2px;font-size:10px;color:#9fdcff;opacity:.8;pointer-events:none;text-shadow:0 0 4px #000}
 #title .note .gfx{font:inherit;font-size:12px;color:#cfeaff;background:#111a36cc;border:1px solid #9bd7ff88;border-radius:6px;padding:4px 10px}
 #pause{justify-content:safe center;overflow-y:auto}
+
+#editBar div{max-width:min(96vw,560px);gap:6px}#editBar p{flex-basis:100%;margin:0;font-size:12px}#editBar button{padding:6px 10px}
+#editBar input{width:120px}#editBar b{color:#ffe24a}#editBar button.on{background:#b45309}#editPct{min-width:3.5em}
+#editBar.low{top:auto;bottom:calc(8px + env(safe-area-inset-bottom))}
+body.editing #touch button.sel,body.editing #stick.sel{outline:3px solid #fff;box-shadow:0 0 16px #ffe24a}
+
+#touch.custom{z-index:0}
+body.editing #touch button.drag,body.editing #stick.drag{z-index:50!important}
 </style>
 </head>
 <body>
@@ -113,7 +121,7 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
   <button class="btn" id="bStart">ゲームスタート</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.15　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.16　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -190,8 +198,12 @@ button,label,.card,#roster,#info,#moveList{touch-action:manipulation}
 </div>
 
 <div id="editBar" class="hide">
-  <p>ドラッグで移動。ボタン同士を重ねると入れ替え</p>
-  <div><label>大きさ <input type="range" id="btnSize" min="0.7" max="1.4" step="0.05" value="1"></label><button id="editReset">初期配置</button><button id="editDone">完了</button></div>
+  <div>
+    <p>ボタンを触って選び、ドラッグで好きな場所へ。重ねて離すと入れ替え</p>
+    <span>大きさ：<b id="editTarget">全部</b></span>
+    <button id="sizeDown">−</button><input type="range" id="btnSize" min="0.5" max="2.2" step="0.05" value="1"><button id="sizeUp">＋</button><span id="editPct">100%</span>
+    <button id="editAll">全部を選ぶ</button><button id="editMove">この枠を上下に移動</button><button id="editReset">初期配置</button><button id="editDone">完了</button>
+  </div>
 </div>
 
 <div id="err" class="screen hide"></div>
@@ -2761,15 +2773,38 @@ if (Engine) {
   const items = () => [$('#stick'), ...touch.querySelectorAll('.acts button')];
   const idOf = el => el.id || el.dataset.k;
   let layout = store.get('sc-layout'), editing = false, drag = null, hadTouch = false;
+  // 大きさはボタンごと。layout.size は以前の「全体の大きさ」(ない場合の初期値)
+  const sizeOf = el => (layout && layout.sizes && layout.sizes[idOf(el)]) || (layout && layout.size) || 1;
+  let sel = null; // 選んでいる部品(null = 全部)
   function applyLayout() {
     const custom = !!(layout && layout.pos);
     touch.classList.toggle('custom', custom);
     for (const el of items()) {
-      const p = custom && layout.pos[idOf(el)];
-      el.style.left = p ? `clamp(${el.id ? 50 : 26}px, ${p[0]*100}%, calc(100% - ${el.id ? 50 : 26}px))` : '';
-      el.style.top = p ? `clamp(${el.id ? 50 : 24}px, ${p[1]*100}%, calc(100% - ${el.id ? 50 : 24}px))` : '';
-      el.style.scale = layout && layout.size ? layout.size : '';
+      const p = custom && layout.pos[idOf(el)], k = sizeOf(el);
+      el.style.scale = k !== 1 ? k : '';
+      // 画面の外にはみ出さないように、大きさに合わせて端を決める
+      const hw = Math.round((el.offsetWidth || 56)*k/2), hh = Math.round((el.offsetHeight || 54)*k/2);
+      el.style.left = p ? `clamp(${hw}px, ${p[0]*100}%, calc(100% - ${hw}px))` : '';
+      el.style.top = p ? `clamp(${hh}px, ${p[1]*100}%, calc(100% - ${hh}px))` : '';
+      // 重なったときは小さいほうを上にして、大きいボタンの下に隠れないようにする
+      el.style.zIndex = p ? String(Math.max(1, 40 - Math.round(Math.sqrt(hw*hh)/5))) : '';
     }
+  }
+  function select(el) {
+    sel = el;
+    for (const x of items()) x.classList.toggle('sel', x === el);
+    $('#editTarget').textContent = el ? (el.id ? 'スティック' : el.textContent) : '全部';
+    $('#editAll').classList.toggle('on', !el);
+    $('#btnSize').value = sizeOf(el || $('[data-k=light]'));
+    showSize();
+  }
+  const showSize = () => { $('#editPct').textContent = Math.round($('#btnSize').value*100) + '%'; };
+  function setSize(v) {
+    v = Math.round(clamp(v, .5, 2.2)*20)/20;
+    layout.sizes = layout.sizes || {};
+    for (const el of sel ? [sel] : items()) layout.sizes[idOf(el)] = v;
+    if (!sel) layout.size = v;
+    $('#btnSize').value = v; showSize(); applyLayout(); store.set('sc-layout', layout);
   }
   const center = el => { const r = el.getBoundingClientRect(); return [(r.left+r.width/2)/innerWidth, (r.top+r.height/2)/innerHeight]; };
   function startEdit() {
@@ -2778,24 +2813,25 @@ if (Engine) {
     document.body.classList.add('touch', 'editing'); $('#editBar').classList.remove('hide');
     // 今の見た目の位置をそのまま出発点にする
     if (!layout || !layout.pos) { const pos = {}; for (const el of items()) pos[idOf(el)] = center(el); layout = { pos, size: (layout && layout.size) || 1 }; }
-    $('#btnSize').value = layout.size || 1; applyLayout();
+    applyLayout(); select(null); $('#editBar').classList.remove('low');
   }
   function finishEdit() {
     if (!editing) return;
-    editing = false; drag = null; store.set('sc-layout', layout);
+    editing = false; drag = null; select(null); store.set('sc-layout', layout);
     document.body.classList.remove('editing'); document.body.classList.toggle('touch', hadTouch); $('#editBar').classList.add('hide');
     if (state !== 'battle') $('#hud').classList.add('hide');
     $('#config').classList.remove('hide'); clearInput();
   }
   function resetLayout() {
     layout = null; store.set('sc-layout', null); applyLayout();
-    if (editing) { const pos = {}; for (const el of items()) pos[idOf(el)] = center(el); layout = { pos, size:1 }; $('#btnSize').value = 1; applyLayout(); }
+    if (editing) { const pos = {}; for (const el of items()) pos[idOf(el)] = center(el); layout = { pos, size:1 }; applyLayout(); select(null); }
   }
   // 編集中はここで受け止めて、ゲーム側の入力にしない
   touch.addEventListener('pointerdown', e => {
     if (!editing) return;
     e.preventDefault(); e.stopPropagation();
     const el = items().find(x => x === e.target || x.contains(e.target)); if (!el || drag) return;
+    select(el);
     const c = center(el);
     drag = { el, id:e.pointerId, from:c, dx:c[0]-e.clientX/innerWidth, dy:c[1]-e.clientY/innerHeight };
     el.classList.add('drag'); try { el.setPointerCapture(e.pointerId); } catch (_) {}
@@ -2828,8 +2864,16 @@ if (Engine) {
   $('#layoutReset').onclick = e => { e.target.blur(); resetLayout(); };
   $('#editDone').onclick = finishEdit;
   $('#editReset').onclick = resetLayout;
-  $('#btnSize').oninput = e => { layout.size = +e.target.value; applyLayout(); store.set('sc-layout', layout); };
+  $('#btnSize').oninput = e => setSize(+e.target.value);
+  $('#sizeDown').onclick = () => setSize(+$('#btnSize').value - .1);
+  $('#sizeUp').onclick = () => setSize(+$('#btnSize').value + .1);
+  $('#editAll').onclick = () => select(null);
+  $('#editMove').onclick = () => $('#editBar').classList.toggle('low');
+  // 画面の向きや大きさが変わったら、はみ出さないように置き直す
+  addEventListener('resize', applyLayout);
   applyKeys(); applyLayout();
+  // 対戦画面が表示されて大きさが分かった時点でもう一度合わせる
+  new ResizeObserver(applyLayout).observe(touch);
 })();
 
 /* 連打・2本指でのズームを止める(iPhoneのSafariはCSSの指定だけでは止まらない)
