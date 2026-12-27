@@ -110,6 +110,10 @@ body.editing #touch button.sel,body.editing #stick.sel{outline:3px solid #fff;bo
 
 #touch.custom{z-index:0}
 body.editing #touch button.drag,body.editing #stick.drag{z-index:50!important}
+
+/* CPU観戦中は操作ボタンを隠す */
+body.watch #touch,body.watch #keys{display:none!important}
+@media(max-height:460px){#title{gap:5px}#title .sub{margin:0}#title h1{font-size:min(9vw,42px);line-height:1;margin:0}#title .btn{padding-top:6px;padding-bottom:6px;margin:0}#title .note{margin:0}}
 </style>
 </head>
 <body>
@@ -119,9 +123,10 @@ body.editing #touch button.drag,body.editing #stick.drag{z-index:50!important}
   <p class="sub">理論が、拳になる。</p>
   <h1><span>SCIENTIFIC</span><span>CLASH</span></h1>
   <button class="btn" id="bStart">ゲームスタート</button>
+  <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.20　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.21　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -1941,7 +1946,7 @@ const isCpu = f => !net && f.i === 1;
 /* ユーザー名 (端末に保存) */
 let userName = '';
 try { userName = (localStorage.getItem('sc-name') || '').slice(0, 10); } catch (_) {}
-const playerName = i => i === myIndex() ? userName || 'YOU' : net ? net.otherName || 'FRIEND' : 'CPU';
+const playerName = i => watch ? 'CPU' + (i+1) : i === myIndex() ? userName || 'YOU' : net ? net.otherName || 'FRIEND' : 'CPU';
 let fighters = [], state = 'title', paused = false, timer = 99, stageId = 0, hitstop = 0, slow = 0, ult = null, roundNo = 1, wins = [0,0], roundEnd = 0, intro = 0, difficulty = 1, stats;
 /* そのキャラの最速の発生時間(秒) */
 const HIT_EV = ['bolt','orb','zap','burst','fist','strike'];
@@ -2375,8 +2380,9 @@ stick.addEventListener('pointermove', stickMove);
 for (const n of ['pointerup','pointercancel','lostpointercapture']) stick.addEventListener(n, e => { if (e.pointerId === stickId) { stickId = null; setStick(0, 0); } });
 const clearInput = () => { stickId = null; showStick(0, 0); for (const k in held) held[k] = false; for (const k in pressed) delete pressed[k]; };
 
-let brain = { t:0, held:{}, press:{} };
+// CPUの思考は1体ずつ持つ(観戦では2体ともCPU)
 function think(f, dt) {
+  const brain = f.brain || (f.brain = { t:0, held:{}, press:{} });
   const b = enemy(f), dist = Math.abs(b.x-f.x), lv = difficulty;
   brain.press = {};
   // 必殺技への対応
@@ -2679,6 +2685,7 @@ const x0 = () => .6;
 
 /* ---------- トレーニング ---------- */
 let training = false;
+let watch = false; // CPU同士の対戦を観る
 const tr = { dummy:'combo', guardFor:0, gauge:true, last:0, total:0, max:0, move:'', log:[], dir:5, quiet:[0,0], shown:'' };
 const ARROW = { 1:'↙', 2:'↓', 3:'↘', 4:'←', 6:'→', 7:'↖', 8:'↑', 9:'↗' };
 function trainReset() {
@@ -2721,13 +2728,14 @@ function resetFx() { parts = []; beams = []; waves = []; texts = []; swirls = []
 function startRound() {
   resetFx(); clearInput();
   fighters = [Fighter(CHARS[picks[0]], -3, 1), Fighter(CHARS[picks[1]], 3, -1)];
-  fighters[1].i = 1; timer = 99; roundEnd = 0; intro = 1.7; brain = { t:0, held:{}, press:{} };
+  fighters[1].i = 1; timer = 99; roundEnd = 0; intro = 1.7;
   fighters.forEach((f, i) => { const s = $('#s'+i); s.querySelector('b').textContent = playerName(i) + ' ' + f.def.name + ' ' + '●'.repeat(wins[i]); s.querySelector('b').style.color = f.def.col; });
   banner('ROUND ' + roundNo, '#fff', 1.1);
 }
 function startMatch() {
   wins = [0,0]; roundNo = 1; stats = [{dmg:0,max:0},{dmg:0,max:0}]; buildStage(CHARS[picks[1]].stage); state = 'battle'; paused = false; show('hud'); startRound();
   $('#train').classList.toggle('hide', !training);
+  document.body.classList.toggle('watch', watch);
   if (training) { intro = 0; Object.assign(tr, { last:0, total:0, max:0, move:'', log:[], shown:'' }); banner('TRAINING', '#7fe8ff', 1); }
 }
 function finishRound() {
@@ -2735,11 +2743,11 @@ function finishRound() {
   if (w >= 0) wins[w]++;
   if (wins[0] >= 2 || wins[1] >= 2) {
     state = 'result'; const win = wins[myIndex()] >= 2, f = fighters[wins[0] >= 2 ? 0 : 1];
-    $('#resHead').innerHTML = '<span>' + (win ? 'VICTORY' : 'DEFEAT') + '</span>';
-    $('#resName').textContent = (win ? '勝利: ' : '敗北… 勝者は') + (net ? playerName(f.i) + '（' + f.def.name + '）' : f.def.full); $('#resName').style.color = f.def.col;
-    $('#resStats').textContent = 'ラウンド ' + wins[0] + ' - ' + wins[1] + '\n与えたダメージ ' + Math.round(stats[0].dmg) + '　最大コンボ ' + stats[0].max + ' HIT';
+    $('#resHead').innerHTML = '<span>' + (watch ? 'WINNER' : win ? 'VICTORY' : 'DEFEAT') + '</span>';
+    $('#resName').textContent = watch ? '勝者: CPU' + (f.i+1) + '（' + f.def.name + '）' : (win ? '勝利: ' : '敗北… 勝者は') + (net ? playerName(f.i) + '（' + f.def.name + '）' : f.def.full); $('#resName').style.color = f.def.col;
+    $('#resStats').textContent = 'ラウンド ' + wins[0] + ' - ' + wins[1] + '\n' + (watch ? 'CPU1が' : '') + '与えたダメージ ' + Math.round(stats[0].dmg) + '　最大コンボ ' + stats[0].max + ' HIT';
     setTimeout(() => { if (state === 'result') show('result'); }, 100);
-    sfx(win ? 523 : 200, .9, 'triangle', .2, win ? 2 : .4);
+    sfx(win || watch ? 523 : 200, .9, 'triangle', .2, win || watch ? 2 : .4);
   } else { roundNo++; startRound(); }
 }
 function moveList(d) {
@@ -2787,15 +2795,17 @@ function update(dt, real) {
   a.shk = b.shk = 0;
   if (slow > 0) { slow -= real; dt *= .3; }
   const ai = net ? null : training ? dummyInput(b, dt) : think(b, dt);
+  const ai0 = watch && !net ? think(a, dt) : null;
   if (ult) updateUlt(dt);
   let press0, press1;
   if (net) { press0 = net.inp[0].press; press1 = net.inp[1].press; net.inp[0].press = {}; net.inp[1].press = {}; }
-  else { press0 = Object.assign({}, pressed); for (const k in pressed) delete pressed[k]; press1 = ai.press; }
-  const held0 = net ? net.inp[0].held : held, held1 = net ? net.inp[1].held : ai.held;
+  else { press0 = ai0 ? ai0.press : Object.assign({}, pressed); for (const k in pressed) delete pressed[k]; press1 = ai.press; }
+  const held0 = net ? net.inp[0].held : ai0 ? ai0.held : held, held1 = net ? net.inp[1].held : ai.held;
   if (training) trainInput(a, press0);
   if (!ult || ult.a !== a) updateFighter(a, dt, held0, press0);
   if (!ult || ult.a !== b) updateFighter(b, dt, held1, press1);
   if (ai) ai.press = {};
+  if (ai0) ai0.press = {};
   for (const f of fighters) physics(f, dt);
   // 押し合い
   const dx = b.x-a.x;
@@ -2807,7 +2817,7 @@ function update(dt, real) {
     roundEnd += real;
     // トレーニングでK.O.したら、少し待って仕切り直す
     if (training) { if (roundEnd > 2.2) { trainReset(); roundEnd = 0; $('#banner').textContent = ''; } return; }
-    if (roundEnd > 1.4) { const w = a.hp === b.hp ? null : a.hp > b.hp ? a : b; if (w && w.st !== 'win' && w.y <= 0) { w.st = 'win'; w.t = 0; w.move = null; w.dash = null; banner(wins[w.i] >= 1 ? (w.i !== myIndex() ? 'YOU LOSE' : 'YOU WIN') : w.def.name + ' 先取', w.def.col, 2); } }
+    if (roundEnd > 1.4) { const w = a.hp === b.hp ? null : a.hp > b.hp ? a : b; if (w && w.st !== 'win' && w.y <= 0) { w.st = 'win'; w.t = 0; w.move = null; w.dash = null; banner(watch ? w.def.name + (wins[w.i] >= 1 ? ' の勝利！' : ' 先取') : wins[w.i] >= 1 ? (w.i !== myIndex() ? 'YOU LOSE' : 'YOU WIN') : w.def.name + ' 先取', w.def.col, 2); } }
     if (roundEnd > 3.8) finishRound();
   }
 }
@@ -2966,8 +2976,8 @@ function makePortraits() {
   });
 }
 function selectView() {
-  $('#selHead').textContent = picking ? (training ? '練習相手を選ぶ' : '対戦相手を選ぶ') : 'あなたのキャラを選ぶ';
-  $('#bOk').textContent = picking ? (training ? '練習開始' : 'バトル開始') : '決定';
+  $('#selHead').textContent = watch ? (picking ? 'CPU2のキャラを選ぶ' : 'CPU1のキャラを選ぶ') : picking ? (training ? '練習相手を選ぶ' : '対戦相手を選ぶ') : 'あなたのキャラを選ぶ';
+  $('#bOk').textContent = picking ? (watch ? '観戦開始' : training ? '練習開始' : 'バトル開始') : '決定';
   const d = CHARS[picks[picking]];
   document.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('on', i === picks[picking]));
   const labels = ['通常','強','特殊','必殺','固有'];
@@ -2983,8 +2993,9 @@ if (Engine) {
   $('#dummy').onchange = e => { tr.dummy = e.target.value; e.target.blur(); };
   $('#bGauge').onclick = e => { tr.gauge = !tr.gauge; e.target.textContent = '体力・ゲージ∞: ' + (tr.gauge ? 'ON' : 'OFF'); e.target.blur(); };
   $('#bPos').onclick = e => { trainReset(); e.target.blur(); };
-  $('#bTrain').onclick = () => { training = true; initAudio(); sfx(440, .3, 'triangle', .15, 2); toSelect(); };
-  $('#bStart').onclick = () => { training = false; initAudio(); sfx(440, .3, 'triangle', .15, 2); toSelect(); };
+  $('#bWatch').onclick = () => { training = false; watch = true; initAudio(); sfx(440, .3, 'triangle', .15, 2); toSelect(); };
+  $('#bTrain').onclick = () => { watch = false; training = true; initAudio(); sfx(440, .3, 'triangle', .15, 2); toSelect(); };
+  $('#bStart').onclick = () => { watch = false; training = false; initAudio(); sfx(440, .3, 'triangle', .15, 2); toSelect(); };
   $('#bBack').onclick = () => { if (picking) { picking = 0; selectView(); } else { state = 'title'; buildStage(0); show('title'); } };
   $('#bOk').onclick = () => { initAudio(); difficulty = +$('#diff').value; if (!picking) { picking = 1; if (picks[1] === picks[0]) picks[1] = (picks[0]+1)%CHARS.length; selectView(); } else startMatch(); };
   $('#bPause').onclick = () => setPause(true);
@@ -3289,7 +3300,7 @@ if (Engine) {
   }
   function begin(me) {
     net = { me, ready:false, other:false, otherChar:0, otherName:'', otherStick:false, rtt:100, stick:[false,false], inp:[{ held:{}, press:{} }, { held:{}, press:{} }], m:0, tick };
-    training = false; picks = [0, 1];
+    training = false; watch = false; picks = [0, 1];
     clearInterval(beat); beat = setInterval(() => { send({ t:'ping', at:performance.now() }); if (Date.now() - lastHeard > 15000) leave('相手からの応答がなくなりました'); }, 2000);
     send({ t:'ping', at:performance.now() });
     box.classList.add('hide'); lobbySelect();
