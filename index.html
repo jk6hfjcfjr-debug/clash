@@ -121,7 +121,7 @@ body.editing #touch button.drag,body.editing #stick.drag{z-index:50!important}
   <button class="btn" id="bStart">ゲームスタート</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.18　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.20　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -1312,22 +1312,22 @@ const Q_CYAN = [.45,1,.9], Q_VIOLET = [.72,.42,1];
 
   CHARS.push({ id:'schro', name:'シュレディンガー', full:'エルヴィン・シュレディンガー', field:'量子力学 / 波動関数', col:'#8af7e4', glow:[.45,1,.9],
     coat:0x3a4658, pants:0x252a36, accent:0x8a5cff, hair:0x5a4434, style:'schro', speed:4.9, stage:10,
-    info:['分身しながら戦う読み合い型。特性: 当たるたびに「観測」され、威力が強・中・弱に変わる','波束の収縮：前方3か所に同時に存在し、1か所に確定して攻撃(相手に近い所が出やすい)','シュレディンガーの猫：箱を置く。開くと半々で「生きた猫の突進」か「毒ガス」','重ね合わせ：複数の未来が同時に展開し、観測の瞬間にすべてが相手へ収束する'],
+    info:['遅れて攻撃する分身でコンボをつなぐトリッキー型。←＋攻撃で分身を置き、↓↙←で入れ替わる。当たるたびに威力が変わる','波束の収縮：前方3か所に同時に存在し、1か所に確定して攻撃(相手に近い所が出やすい)','シュレディンガーの猫：箱を置く。開くと半々で「生きた猫の突進」か「毒ガス」','重ね合わせ：複数の未来が同時に展開し、観測の瞬間にすべてが相手へ収束する'],
     ult:{ r:6, g:true, h:1.6 },
     light:[
-      M_('干渉掌', .34, [[0,{}],[.07,{aR:10,eR:125,sp:-24}],[.12,{aR:95,eR:3,sp:22,c:-14,x:.28,lR:40,kR:-30}],[.23,{aR:82}]], [[.11,2,6,1,0,.05]], [[.1,'qRipple',{h:1.45}]]),
-      M_('位相ずらし', .38, [[0,{}],[.08,{aL:12,eL:130,sp:30}],[.13,{aL:98,eL:2,sp:-26,c:-16,x:.34,lL:28,lR:-12}],[.26,{aL:90}]], [[.12,2.05,6,1.2,0,.05]], [[.11,'qRipple',{h:1.4}]]),
-      M_('二重スリット蹴り', .58, [[0,{}],[.14,{y:-.12,c:8,lR:30,kR:-100,sp:-30}],[.22,{lR:100,kR:-4,c:20,aR:-20,aL:55,x:.35,sp:25}],[.34,{lR:92,kR:-6,x:.35}]], [[.2,2.2,10,3.5,0,.11]], [[.2,'qSlit',{}]]) ],
+      M_('干渉掌', .34, [[0,{}],[.07,{aR:10,eR:125,sp:-24}],[.12,{aR:95,eR:3,sp:22,c:-14,x:.28,lR:40,kR:-30}],[.23,{aR:82}]], [[.11,2,5,1,0,.05]], [[.1,'qRipple',{h:1.45}]]),
+      M_('位相ずらし', .38, [[0,{}],[.08,{aL:12,eL:130,sp:30}],[.13,{aL:98,eL:2,sp:-26,c:-16,x:.34,lL:28,lR:-12}],[.26,{aL:90}]], [[.12,2.05,5,1.2,0,.05]], [[.11,'qRipple',{h:1.4}]]),
+      M_('二重スリット蹴り', .58, [[0,{}],[.14,{y:-.12,c:8,lR:30,kR:-100,sp:-30}],[.22,{lR:100,kR:-4,c:20,aR:-20,aL:55,x:.35,sp:25}],[.34,{lR:92,kR:-6,x:.35}]], [[.2,2.2,8,3.5,0,.11]], [[.2,'qSlit',{}]]) ],
     heavy: M_('波束の収縮', .9, [[0,{}],[.18,{aR:150,eR:40,aL:150,eL:40,c:8,h:-14,y:-.12}],[.42,{aR:165,aL:165,h:-20}],[.52,{aR:70,eR:5,aL:70,eL:5,c:-30,x:.3,y:-.3,lR:55,kR:-70,lL:-30}],[.72,{aR:66,aL:66,c:-26}]], [], [[.16,'qMark',{}],[.52,'qCollapse',{}]]),
     special: Object.assign(M_('シュレディンガーの猫', .6, [[0,{}],[.16,{aR:40,eR:90,aL:40,eL:90,c:-16,y:-.2}],[.26,{aR:100,eR:5,aL:70,eL:20,c:-20,x:.2}],[.46,{aR:80,aL:50}]], [], [[.22,'qBox',{}]]), { cd:7.5 }),
-    fwd: M_('トンネル効果', .52, [[0,{}],[.07,{c:-30,aR:-30,aL:-30,y:-.25,lR:55,kR:-70}],[.14,{c:-10,aR:30,eR:120}],[.21,{aR:96,eR:0,c:-22,sp:28,x:.3,lR:55,kR:-45,lL:-35}],[.36,{aR:90}]], [[.2,1.9,9,2.5,0,.09]], [[.09,'qTunnel',{}]]),
-    back: M_('不確定性ステップ', .5, [[0,{}],[.1,{c:14,aR:60,eR:90,x:-.2}],[.22,{c:8,aR:40,x:-.3,lR:45,kR:-20}],[.38,{x:-.3}]], [], [[.04,'qDecoy',{}],[.06,'dash',{v:-9.5,t:.14,ghost:1}]]),
-    down: M_('ゼロ点振動', .48, [[0,{}],[.12,{y:-.55,c:-22,lR:80,kR:-120,lL:-10,kL:-100,aR:40}],[.19,{y:-.66,c:-12,lR:92,kR:-4,lL:-24,kL:-122,sp:40,aR:-30,aL:70}],[.34,{y:-.62,lR:88,kR:-4,kL:-122}]], [[.16,2.2,8,1,5,.08]], [[.17,'qLow',{}]], low),
+    fwd: M_('トンネル効果', .52, [[0,{}],[.07,{c:-30,aR:-30,aL:-30,y:-.25,lR:55,kR:-70}],[.14,{c:-10,aR:30,eR:120}],[.21,{aR:96,eR:0,c:-22,sp:28,x:.3,lR:55,kR:-45,lL:-35}],[.36,{aR:90}]], [[.2,1.9,7,2.5,0,.09]], [[.09,'qTunnel',{}]]),
+    back: M_('分身配置', .42, [[0,{}],[.1,{c:14,aR:60,eR:90,x:-.2}],[.2,{c:8,aR:40,x:-.3,lR:45,kR:-20}],[.32,{x:-.3}]], [], [[.04,'qStay',{}],[.06,'dash',{v:-9.5,t:.14,ghost:1}]]),
+    down: M_('ゼロ点振動', .48, [[0,{}],[.12,{y:-.55,c:-22,lR:80,kR:-120,lL:-10,kL:-100,aR:40}],[.19,{y:-.66,c:-12,lR:92,kR:-4,lL:-24,kL:-122,sp:40,aR:-30,aL:70}],[.34,{y:-.62,lR:88,kR:-4,kL:-122}]], [[.16,2.2,6.5,1,5,.08]], [[.17,'qLow',{}]], low),
     air: M_('確率の雨', .5, [[0,{}],[.12,{aR:170,aL:165,c:12,lR:60,kR:-110}],[.2,{aR:45,aL:35,eR:0,eL:0,c:-30,lR:40,kR:-20,lL:-30,kL:-70}],[.44,{aR:30,c:-26}]], [[.19,1.8,9,2,-6,.1]], [[.17,'qRain',{}]], { box:[-1.6,1.9], air:1 }),
-    up: M_('エネルギー準位の励起', .52, [[0,{}],[.12,{y:-.45,c:-22,aR:10,eR:90,lR:55,kR:-80}],[.2,{y:.14,c:10,h:-24,aR:176,eR:0,aL:20,eL:90}],[.38,{aR:166}]], [[.17,1.75,11,.6,9,.1]], [[.18,'qLevels',{}]], { box:[0,3.8] }),
+    up: M_('エネルギー準位の励起', .52, [[0,{}],[.12,{y:-.45,c:-22,aR:10,eR:90,lR:55,kR:-80}],[.2,{y:.14,c:10,h:-24,aR:176,eR:0,aL:20,eL:90}],[.38,{aR:166}]], [[.17,1.75,8,.6,9,.1]], [[.18,'qLevels',{}]], { box:[0,3.8] }),
     cmdA: M_('波動関数 ψ', .66, [[0,{}],[.14,{aR:20,eR:120,aL:20,eL:120,sp:-40,y:-.18}],[.24,{aR:96,eR:0,aL:90,eL:6,sp:14,c:-14,x:.25,lR:45,kR:-35}],[.48,{aR:90,aL:84}]], [], [[.05,'charge',{}],[.23,'qPsi',{}]]),
     cmdB: M_('量子もつれ', .7, [[0,{}],[.14,{aR:96,eR:10,aL:-40,eL:40,sp:20,c:-8}],[.26,{aR:104,eR:0}],[.4,{aR:40,eR:125,c:14,x:-.2,sp:-30}],[.56,{aR:36,eR:128}]], [[.24,4.8,7,0,0,.1]], [[.14,'eq',{t:'|↑↓⟩ − |↓↑⟩'}],[.23,'qTangle',{}]], { pull:1.2, stun:.8 }),
-    cmdC: M_('量子跳躍', .72, [[0,{}],[.11,{y:-.55,c:-28,aR:-20,eR:70,lR:76,kR:-112}],[.2,{y:.25,c:14,h:-20,lR:118,kR:-8,lL:-20,kL:-60,aR:-40,aL:100}],[.34,{sp:360,lR:105,kR:-10}],[.5,{sp:360,lR:40,kR:-50}]], [[.19,1.7,8,.8,11,.11],[.33,1.9,6,1.6,0,.1]], [[.17,'hop',{vx:1.8,vy:9.5}],[.18,'qJump',{}]], { box:[0,4.2] })
+    cmdC: M_('量子跳躍', .72, [[0,{}],[.11,{y:-.55,c:-28,aR:-20,eR:70,lR:76,kR:-112}],[.2,{y:.25,c:14,h:-20,lR:118,kR:-8,lL:-20,kL:-60,aR:-40,aL:100}],[.34,{sp:360,lR:105,kR:-10}],[.5,{sp:360,lR:40,kR:-50}]], [[.19,1.7,6,.8,11,.11],[.33,1.9,4,1.6,0,.1]], [[.17,'hop',{vx:1.8,vy:9.5}],[.18,'qJump',{}]], { box:[0,4.2] })
   });
 })();
 
@@ -1379,10 +1379,11 @@ const SCHRO_EV = {
     let near = 0; for (let i = 1; i < p.length; i++) if (Math.abs(p[i]-b.x) < Math.abs(p[near]-b.x)) near = i;
     const others = [0,1,2].filter(i => i !== near), r = qroll(f), k = r < .7 ? near : others[r < .85 ? 0 : 1], x = p[k];
     f.qpos = null;
+    schroQueue(f, { kind:'collapse', wait:.55, x, y:0, at:.52, tx:x });
     for (let i = 0; i < 3; i++) if (i !== k) beam([[p[i], 1.3, .3], [x, 1.3, .3]], Q_VIOLET, .08, .2);
     beam([[x, 0, .3], [x, 4.5, .3]], Q_CYAN, .55, .22); qBurst(x, 1.2, Q_CYAN, 34); ring(x, .1, [1,1,1], .2, 2.2, .3, 1, .2);
     say('収縮！', x, 3.6, '#ffffff', 34, .7, .5); sfx(180, .3, 'square', .15, .5, .1); post.shake = Math.max(post.shake, .18);
-    if (areaHit(f, x, 1.2, 1.05, 17, { kb:3, lift:6, stop:.14, type:'heavy' })) f.connected = true;
+    if (areaHit(f, x, 1.2, 1.05, 13, { kb:3, lift:6, stop:.14, type:'heavy' })) f.connected = true;
   },
   qBox(f) { const x = clamp(enemy(f).x, -8, 8); props.push({ kind:'qbox', o:f, x, t:0, life:1.6 }); say('箱の中は…？', x, 2.2, '#c8fff4', 24, .9, .3); sfx(420, .3, 'triangle', .1, 1.5); },
   qTunnel(f) {
@@ -1393,9 +1394,19 @@ const SCHRO_EV = {
     } else f.dash = { v:9*f.facing, t:.1, stop:1 };
     sfx(950, .18, 'sine', .1, .3);
   },
-  qDecoy(f) { props.push({ kind:'qdecoy', o:f, x:f.x, t:0, life:.8 }); },
-  qPsi(f) { props.push({ kind:'psi', o:f, x:f.x+f.facing*.8, y:f.y+1.4, dir:f.facing, t:0, life:.85 }); sfx(640, .5, 'sine', .12, 1.8); },
+  qStay(f) { f.stay = { x:f.x, t:5 }; qBlink(f.x, f.y); say('分身', f.x, f.y+3, '#d6b8ff', 26, .6, .5); sfx(520, .25, 'sine', .1, 2); },
+  qPsi(f) {
+    props.push({ kind:'psi', o:f, x:f.x+f.facing*.8, y:f.y+1.4, dir:f.facing, t:0, life:.85 }); sfx(640, .5, 'sine', .12, 1.8);
+    schroQueue(f, { kind:'psi', wait:.45, x:f.x, y:f.y, at:.24 });
+  },
   qTangle(f) {
+    // 待機分身がいれば、引き寄せの代わりに位置を入れ替える
+    if (f.stay) {
+      const x = f.stay.x; beam([[f.x, 1.3, .45], [x, 1.3, .45]], Q_VIOLET, .16, .3); qBlink(f.x, f.y);
+      f.stay.x = f.x; f.x = x; f.y = 0; f.vy = 0; qBlink(f.x, f.y);
+      f.facing = enemy(f).x >= f.x ? 1 : -1; f.inv = .2; f.hits = f.move.hit.length; f.linked = true;
+      say('入れ替え！', f.x, f.y+3, '#c8fff4', 30, .7, .5); sfx(980, .2, 'sine', .13, .4); return;
+    }
     const b = enemy(f), [x0, y0] = chest(f), [x1, y1] = chest(b);
     for (let k = 0; k < 2; k++) { const pts = []; for (let i = 0; i <= 16; i++) { const q = i/16; pts.push([lerp(x0, x1, q), lerp(y0, y1, q) + Math.sin(q*18 + k*3.14)*.28, .45]); } beam(pts, k ? Q_VIOLET : Q_CYAN, .08, .32); }
     ring(x1, y1, Q_VIOLET, 1.2, .2, .3); sfx(520, .45, 'sine', .12, 2.2);
@@ -1411,22 +1422,19 @@ REWORK_PROPS.qbox = (p, dt, b) => {
 };
 REWORK_PROPS.qcat = (p, dt, b) => {
   p.x = clamp(p.x + p.dir*5*dt, -8, 8);
-  if (!p.done && Math.abs(b.x-p.x) < .9 && b.y < 2.2 && qFree(b)) { p.done = true; damage(p.o, b, 14, { kb:2, lift:7, stop:.11, type:'melee', moon:1 }); qBurst(p.x, 1, Q_CYAN, 20); }
+  if (!p.done && Math.abs(b.x-p.x) < .9 && b.y < 2.2 && qFree(b)) { p.done = true; damage(p.o, b, 11, { kb:2, lift:7, stop:.11, type:'melee', moon:1 }); qBurst(p.x, 1, Q_CYAN, 20); }
   if (Math.random() < .5) mote(p.x, rnd(.9,.2), .2, Q_CYAN, .14, .2);
 };
 REWORK_PROPS.qgas = (p, dt, b) => {
   if (Math.random() < .9) mote(p.x+rnd(1.2,-1.2), rnd(1.6,.1), rnd(.6,-.2), Math.random() < .5 ? Q_VIOLET : [.45,.9,.35], rnd(.6,.3), .5, 0, .6);
   if (p.i < 3 && p.t >= p.i*.28) { p.i++; if (Math.abs(b.x-p.x) < 1.35 && b.y < 2 && qFree(b)) damage(p.o, b, 5, { kb:.3, stop:.05, type:'energy', moon:1 }); }
 };
-REWORK_PROPS.qdecoy = (p, dt, b) => {
-  if (p.t >= .45 && !p.done) { p.done = true; p.life = p.t; qBurst(p.x, 1.2, Q_VIOLET, 28); ring(p.x, .1, Q_CYAN, .2, 1.6, .28, 1, .15); sfx(330, .2, 'square', .11, .5); if (Math.abs(b.x-p.x) < 1.25 && b.y < 2.4 && qFree(b)) damage(p.o, b, 8, { kb:4, stop:.09, type:'energy', moon:1 }); }
-};
 REWORK_PROPS.psi = (p, dt, b) => {
   const at = t => p.y + Math.sin(t*17)*.45, x0 = p.x;
   p.x += p.dir*9*dt;
   beam([[x0, at(p.t-dt), .35], [p.x, at(p.t), .35]], Q_CYAN, .16, .24); beam([[x0, 2*p.y-at(p.t-dt), .25], [p.x, 2*p.y-at(p.t), .25]], Q_VIOLET, .1, .2);
   mote(p.x, at(p.t), .3, [1,1,1], .24, .1);
-  if (Math.abs(b.x-p.x) < .6 && Math.abs(b.y+(b.crouch ? .7 : 1.2)-p.y) < .9 && qFree(b)) { damage(p.o, b, 10, { kb:2.5, stop:.07, type:'energy', moon:1 }); qBurst(p.x, p.y, Q_CYAN); p.life = 0; }
+  if (Math.abs(b.x-p.x) < .6 && Math.abs(b.y+(b.crouch ? .7 : 1.2)-p.y) < .9 && qFree(b)) { if (p.echo) { if (p.o.echoN < ECHO_MAX && damage(p.o, b, 2.5, { kb:1, stop:.05, type:'energy', moon:1, echo:true, hold:.46 })) p.o.echoN++; } else damage(p.o, b, 7, { kb:2.5, stop:.07, type:'energy', moon:1 }); qBurst(p.x, p.y, Q_CYAN); p.life = 0; }
 };
 const reworkItemsBeforeQ = reworkItems;
 reworkItems = (p, list, t) => {
@@ -1439,17 +1447,68 @@ reworkItems = (p, list, t) => {
   }
   if (p.kind === 'qcat') { qCatItems(list, p.x, Math.abs(Math.sin(p.t*9))*.55, p.dir, t, .3); return; }
   if (p.kind === 'qgas' || p.kind === 'psi') return;
-  if (p.kind === 'qdecoy') { list.push({ g:'torus', m:M.trs(p.x, 1.2, 0, 1.57, t*6, 0, .55, .8, .55), c:Q_VIOLET, e:1 }); list.push({ g:'torus', m:M.trs(p.x, 1.2, 0, .4, -t*5, 1.2, .45, .7, .45), c:Q_CYAN, e:1 }); return; }
   reworkItemsBeforeQ(p, list, t);
 };
 
+/* ---------- 分身の攻撃 ---------- */
+/* 本体の攻撃を、少し遅れて分身が繰り返す。待機分身がいれば、そこからもう一度(さらに遅れて) */
+const ECHO_MAX = 4;
+function schroQueue(f, e) {
+  const b = enemy(f);
+  if (f.echo.length >= 6) return;
+  f.echo.push(Object.assign({ move:f.move, t:e.wait, facing:f.facing, done:false }, e));
+  if (f.stay) f.echo.push(Object.assign({ move:f.move, done:false }, e, { t:e.wait + .25, wait:e.wait + .25, x:f.stay.x, y:0, facing:b.x >= f.stay.x ? 1 : -1, stay:true }));
+}
+function schroEcho(f, m, at, range, d, kb, lift) {
+  schroQueue(f, { kind:'hit', wait:.4, x:f.x, y:f.y, at, range, d, kb, lift, box:m.box, around:m.around });
+}
+function schroStrike(f, e) {
+  const b = enemy(f), col = e.stay ? Q_VIOLET : Q_CYAN;
+  if (f.echoN >= ECHO_MAX) { say('デコヒーレンス', e.x, 2.8, '#9fb0c8', 20, .5, .4); return; }
+  const o = { echo:true, moon:1, from:e.x, stop:.04, hold:.46, type:'melee' };
+  if (e.kind === 'psi') { props.push({ kind:'psi', o:f, x:e.x+e.facing*.8, y:e.y+1.4, dir:e.facing, t:0, life:.85, echo:true }); sfx(760, .3, 'sine', .1, 1.8); return; }
+  if (e.kind === 'collapse') {
+    beam([[e.tx, 0, .3], [e.tx, 4, .3]], col, .4, .2); qBurst(e.tx, 1.2, col, 22);
+    if (areaHit(f, e.tx, 1.2, 1.05, 5, Object.assign(o, { from:f.x, kb:1, lift:4 }))) f.echoN++;
+    return;
+  }
+  const dx = e.around ? Math.abs(b.x-e.x) : (b.x-e.x)*e.facing, [lo, hi] = e.box || [0, 2.2];
+  const hx = e.x+e.facing*1.2; ring(hx, e.y+1.4, col, .08, .9, .2); spark(hx, e.y+1.4, .3, col, 8, 4); sfx(700, .08, 'sine', .08, 1.5);
+  if (dx > -.5 && dx < e.range + .45 && e.y+lo <= b.y+(b.crouch ? 1.3 : 2.3) && e.y+hi+.4 >= b.y) {
+    // 打ち上げは控えめ(本体の打ち上げと重ねても受け身にならない)
+    if (damage(f, b, e.d*.28, Object.assign(o, { kb:Math.min(1, e.kb*.35), lift:Math.min(5, e.lift) }))) f.echoN++;
+  }
+}
+function schroTick(f, dt) {
+  if (!f.combo) f.echoN = 0;
+  // 本体が攻撃を受けると、分身は消える
+  if (f.st === 'hurt' || f.st === 'held' || f.st === 'ko' || f.st === 'ult' || roundEnd) {
+    if (f.stay) qBlink(f.stay.x, 0);
+    f.echo = []; f.stay = null; return;
+  }
+  if (f.stay && (f.stay.t -= dt) <= 0) { qBlink(f.stay.x, 0); f.stay = null; }
+  for (const e of f.echo) { e.t -= dt; if (e.t <= 0 && !e.done) { e.done = true; schroStrike(f, e); } }
+  f.echo = f.echo.filter(e => e.t > -.16);
+}
+
 /* ---------- 分身の描画 ---------- */
-function schroEchoes(list, f, x, t) {
+function schroClones(list, f, x, t) {
   if (f.st === 'ko' || f.st === 'ult') return;
-  const busy = f.st === 'attack' || f.st === 'dodge', amp = busy ? .72 : .4;
-  for (const s of [-1, 1]) {
-    const dx = s*amp*(.85 + .3*Math.sin(t*3.1 + s*1.7)), pose = Object.assign({}, f.pose, { aR:f.pose.aR + Math.sin(t*5 + s)*9, aL:f.pose.aL - Math.sin(t*4 + s)*9 });
-    rig(list, f.def, pose, x+dx, f.y, f.facing, { scale:1.12, tint:s > 0 ? Q_CYAN : Q_VIOLET, alpha:(busy ? .2 : .09) + .025*Math.sin(t*11 + s*2) });
+  // 本体のゆらぎ(うっすら)
+  for (const s of [-1, 1]) rig(list, f.def, f.pose, x + s*(.1 + .04*Math.sin(t*3 + s)), f.y, f.facing, { scale:1.12, tint:s > 0 ? Q_CYAN : Q_VIOLET, alpha:.08 });
+  const idle = fullPose(IDLE.schro);
+  let stayBusy = false;
+  for (const e of f.echo) {
+    // 攻撃する分身: 本体と同じ構えを、遅れて繰り出す
+    const at = e.at - e.t; if (at < -.05) continue;
+    if (e.stay) stayBusy = true;
+    const pose = samplePose(e.move.k, Math.max(0, at), idle, e.move.d);
+    rig(list, f.def, pose, e.kind === 'collapse' ? e.tx - e.facing*.9 : e.x, e.y, e.facing, { scale:1.12, tint:e.stay ? Q_VIOLET : Q_CYAN, alpha:e.done ? .5 : .24 + .24*clamp(1 - e.t/e.wait, 0, 1) });
+  }
+  if (f.stay && !stayBusy) {
+    const d = enemy(f).x >= f.stay.x ? 1 : -1;
+    rig(list, f.def, idle, f.stay.x, Math.sin(t*3)*.03, d, { scale:1.12, tint:Q_VIOLET, alpha:(f.stay.t < 1 ? .16 : .32) + .06*Math.sin(t*9) });
+    if (Math.random() < .25) mote(f.stay.x+rnd(.5,-.5), rnd(.4), .2, Q_VIOLET, .16, .5, 0, 1.2);
   }
   // 波束の収縮: 候補の3か所にも存在する
   if (f.st === 'attack' && f.kind === 'heavy' && f.qpos) f.qpos.forEach((px, i) => rig(list, f.def, f.pose, px, 0, f.facing, { scale:1.12, tint:i%2 ? Q_VIOLET : Q_CYAN, alpha:.34 + .14*Math.sin(t*16 + i*2.1) }));
@@ -1639,7 +1698,7 @@ const TRAITS = (() => {
       // シュレディンガー: 当たった瞬間に威力が確定する
       if (is(a, 'schro') && !o.moon) {
         const r = qroll(a);
-        if (r < .3) { o = Object.assign({}, o, { mul:1.6, stop:(o.stop||.05)+.06 }); say('観測: 強！', b.x, b.y+3.1, '#ffe24a', 30, .7, .5); ring(b.x, b.y+1.3, a.def.glow, .3, 2.2, .26); }
+        if (r < .22) { o = Object.assign({}, o, { mul:1.6, stop:(o.stop||.05)+.06 }); say('観測: 強！', b.x, b.y+3.1, '#ffe24a', 30, .7, .5); ring(b.x, b.y+1.3, a.def.glow, .3, 2.2, .26); }
         else if (r > .85) { o = Object.assign({}, o, { mul:.75 }); say('観測: 弱', b.x, b.y+3.1, '#9fb0c8', 20, .6, .5); }
       }
       // エイダ: 違う技を3つ当てると、追撃プログラムを実行する
@@ -1890,7 +1949,7 @@ function fastest(def) {
   return Math.min(...[...def.light, def.fwd, def.back, def.down, def.up, def.heavy].map(m => Math.min(m.hit.length ? m.hit[0][0] : 9, ...m.ev.filter(e => HIT_EV.includes(e[1])).map(e => e[0]))));
 }
 function Fighter(def, x, facing) {
-  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, accel:0, moons:def.id === 'galileo' ? 1 : 0, moonCd:0, charge:0, code:[], rad:0, armor:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, niten:2, qn:0, qpos:null, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
+  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, accel:0, moons:def.id === 'galileo' ? 1 : 0, moonCd:0, charge:0, code:[], rad:0, armor:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, niten:2, qn:0, qpos:null, echo:[], stay:null, echoN:0, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
 }
 const enemy = f => fighters[1-f.i];
 const chest = f => [f.x, f.y+1.45, 0];
@@ -1964,14 +2023,15 @@ function startMove(f, kind) {
 /* ダメージ処理。戻り値: 当たったか */
 function damage(a, b, dmg, o = {}) {
   if (roundEnd || b.st === 'ko' || (b.inv > 0 && !o.dot)) return false;
-  if (!o.dot && !o.ult && musashiCounter(a, b)) return false;
+  if (!o.dot && !o.ult && !o.echo && musashiCounter(a, b)) return false;
   const [cx, cy] = chest(b), col = a.def.glow, type = o.type || 'melee';
   if (!o.dot && b.field > 0) { // 電磁フィールドが防ぐ
     ring(cx, cy, b.def.glow, .5, 1.6, .25); spark(cx, cy, 0, b.def.glow, 14, 7); sfx(900, .1, 'square', .06);
     if (Math.abs(a.x-b.x) < 2.6) { bolt(chest(b), chest(a), b.def.glow); a.hp = Math.max(1, a.hp-4); a.st = 'hurt'; a.t = 0; a.stun = .35; a.move = null; }
     return false;
   }
-  const front = (a.x - b.x)*b.facing >= -.2;
+  const from = o.from === undefined ? a.x : o.from;
+  const front = (from - b.x)*b.facing >= -.2;
   let d = dmg*(FORMS[a.form].dmg);
   d *= FORMS[b.form].def;
   if (b.def.id === 'darwin' && !o.dot) { const n = b.adapt[type] = (b.adapt[type]||0)+1; d *= 1 - Math.min(.3, (n-1)*.04); if (n === 4) say('適応!', b.x, b.y+2.5, '#8ee85a', 22); }
@@ -1980,7 +2040,7 @@ function damage(a, b, dmg, o = {}) {
     if (b.guardT < .14 && !o.ult) { // ジャストガード
       say('JUST GUARD', b.x, b.y+2.4, '#7fe8ff', 30); ring(cx, cy, [.5,.9,1], .2, 1.8, .3); spark(cx, cy, .4, [.6,.95,1], 24, 8); sfx(1500, .2, 'sine', .15, 1);
       b.meter = Math.min(100, b.meter+7); hitstop = .15; b.shk = 0;
-      if (Math.abs(a.x-b.x) < 2.6 && a.st === 'attack') { a.st = 'hurt'; a.t = 0; a.stun = .55; a.move = null; a.vx = -a.facing*3; }
+      if (!o.echo && Math.abs(a.x-b.x) < 2.6 && a.st === 'attack') { a.st = 'hurt'; a.t = 0; a.stun = .55; a.move = null; a.vx = -a.facing*3; }
       return false;
     }
     b.guard -= d*1.4*TRAITS.drain(a, b); TRAITS.guarded(a, b); d *= .15; spark(cx+b.facing*.45, cy, .3, [.6,.75,1], 10, 5); sfx(200, .12, 'square', .08, .5, .05);
@@ -1992,6 +2052,7 @@ function damage(a, b, dmg, o = {}) {
   }
   o = TRAITS.hit(a, b, o);
   d *= o.mul || 1; // 観測による威力の変化
+  if (!o.dot && !a.combo) b.lagHp = b.hp; // コンボが始まる前の体力(赤いゲージに残す)
   if (!o.dot) { a.combo++; b.free = 0; if (training && b.i === 1) tr.guardFor = 1.2; }
   d *= Math.max(.45, 1 - Math.max(0, a.combo-2)*.09);
   if (ult && ult.a === a && !o.final) d = Math.min(d, Math.max(0, b.hp-1));
@@ -2005,7 +2066,8 @@ function damage(a, b, dmg, o = {}) {
     b.flash = 1; b.st = 'hurt'; b.t = 0; b.move = null; b.dash = null; b.bs = b.bsN = 0;
     b.stun = .28 + Math.min(.3, d*.012) + (o.lift ? .25 : 0);
     if (ult && ult.b === b) b.stun = Math.max(b.stun, ult.def.d - ult.t); // 演出中は抜け出せない
-    const dir = Math.sign(b.x-a.x) || a.facing;
+    const dir = Math.sign(b.x-from) || a.facing;
+    if (o.hold) b.stun = Math.max(b.stun, o.hold); // 分身の追撃は、次につなげる時間を作る
     b.vx = dir*(o.kb||2); b.crouch = false; b.diving = false;
     // 引き寄せは1コンボに1回。2回目は受け身を取られる
     if (o.pull) {
@@ -2356,7 +2418,7 @@ function think(f, dt) {
   else if (b.y > 1 && dist < 2 && r < .6) brain.press.cmd = r < .3 ? 'cmdC' : 'up';
   else if (ranged && dist > 3.5) { if (r < .35) brain.press.light = true; else if (r < .55) brain.press.cmd = 'cmdA'; else if (r < .65) brain.press.heavy = dist < 5; else if (r < .75 && f.def.id === 'curie') brain.press.special = true; else brain.held[toward] = true; }
   else if (f.def.id === 'ada' && dist > 2.4 && dist < 6.5 && r < .65) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .42) brain.press.heavy = true; else brain.press.cmd = pick(['cmdA','back','cmdB']); }
-  else if (f.def.id === 'schro' && dist > 2.1 && dist < 5 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .4) brain.press.heavy = true; else brain.press.cmd = pick(['cmdA','cmdB','fwd','fwd']); }
+  else if (f.def.id === 'schro' && dist > 2.1 && dist < 5 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .4) brain.press.heavy = true; else brain.press.cmd = pick(f.stay ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','back','fwd','fwd']); }
   else if (f.def.id === 'hooke' && dist > 2.1 && dist < 6 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (dist < 3.3 && r < .28) brain.press.heavy = true; else if (dist < 3.3) brain.press.cmd = pick(['fwd','fwd','back','down','cmdB']); else brain.press.cmd = pick(['cmdA','cmdB']); }
   else if (dist > 2.2) { if (r < .1) brain.press.heavy = true; else if (r < .22) brain.press.cmd = pick(['cmdA','cmdB']); else { brain.held[toward] = true; if (r > .86) { brain.held.up = true; brain.press.jump = true; } } }
   else { if (r < .22) brain.press.light = true; else if (r < .6) brain.press.cmd = pick(['fwd','back','up','down','cmdB']); else if (r < .7) brain.press.heavy = true; else if (r < .78) brain.press.special = true; else if (r < .9) brain.held.guard = true; else brain.held[away] = true; }
@@ -2380,6 +2442,7 @@ function updateFighter(f, dt, inp, press) {
   const form = FORMS[f.form], base = fullPose(IDLE[f.def.id]);
   const control = !roundEnd && intro <= 0;
   if (!f.combo) f.niten = 2;
+  if (f.def.id === 'schro') schroTick(f, dt);
   record(f, inp, dt); if (f.y <= 0) f.airUsed = false;
   if (f.st !== 'idle') f.crouch = false;
   let target = base, snap = 14;
@@ -2443,7 +2506,8 @@ function updateFighter(f, dt, inp, press) {
     if (f.t < .06) f.pose = mix(f.from, f.pose, f.t/.06);
     while (f.fired < m.ev.length) { const ordered = m.sorted || (m.sorted = [...m.ev].sort((p, q) => p[0]-q[0])); const e = ordered[f.fired]; if (f.t < e[0]) break; f.fired++; EV[e[1]](f, e[2]); if (f.st !== 'attack') return; }
     while (f.hits < m.hit.length && f.t >= m.hit[f.hits][0]) {
-      const [, range, d, kb, lift, stop] = m.hit[f.hits++];
+      const [at, range, d, kb, lift, stop] = m.hit[f.hits++];
+      if (f.def.id === 'schro') schroEcho(f, m, at, range, d, kb, lift);
       const dx = m.around ? Math.abs(b.x-f.x) : (b.x-f.x)*f.facing, [lo, hi] = m.box || [0, 2.2];
       if (dx > -.5 && dx < range + .3 && f.y+lo <= b.y+(b.crouch ? 1.3 : 2.3) && f.y+hi >= b.y) f.connected = damage(f, b, d, { kb, lift, stop, type: f.kind === 'heavy' ? 'heavy' : 'melee', pull:m.pull, stun:m.stun, shock:m.shock }) || f.connected;
       if (m.link && b.st === 'hurt' && b.bound) f.linked = true;
@@ -2683,7 +2747,10 @@ function moveList(d) {
     ...Object.keys(CMD).map(k => CMD[k] + ' ' + d[k].name), '必殺 ' + ULT[d.id].name + (d.ult.g ? '（射程長・ガード可）' : '（射程短・ガード不能）'),
     '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ',
     ...(d.id === 'musashi' ? ['', '【二天ゲージ】コマンド技が当たったら、通常攻撃でキャンセルできる。1コンボに2回まで。コンボが終わると回復'] : []),
-    ...(d.id === 'schro' ? ['', '【観測】攻撃が当たるたびに確率で威力が変わる: 強(1.6倍)30% / 中 55% / 弱(0.75倍)15%', '猫の箱: 開くと50%で猫の突進、50%で毒ガス'] : [])].join('\n');
+    ...(d.id === 'schro' ? ['', '【遅延分身】打撃・波束の収縮・波動関数は、少し遅れて分身がもう一度攻撃する(1コンボで分身が当たるのは4回まで)。本体が攻撃を受けると分身は消える',
+    '【待機分身】←＋攻撃でその場に分身を残す(5秒)。以後の攻撃を分身の位置からも繰り出す。挟み撃ちはガードできない',
+    '【入れ替え】待機分身がいるとき ↓↙←：本体と分身の位置を交換し、そのまま次の技を出せる',
+    '【観測】本体の攻撃が当たるたびに確率で威力が変わる: 強(1.6倍)22% / 中 63% / 弱(0.75倍)15%', '猫の箱: 開くと50%で猫の突進、50%で毒ガス'] : [])].join('\n');
 }
 // オンライン中はメニューを開いてもゲームは止めない
 const menuOpen = () => !$('#pause').classList.contains('hide');
@@ -2692,7 +2759,9 @@ function setPause(v) { paused = v && !net; if (v) { $('#moveList').textContent =
 function hud() {
   fighters.forEach((f, i) => {
     const s = $('#s'+i), w = v => clamp(v, 0, 100) + '%';
-    s.querySelector('.cur').style.width = s.querySelector('.lag').style.width = w(f.hp/2);
+    // 赤いゲージは、反撃できないコンボが続く間は始まりの体力のまま残す
+    s.querySelector('.cur').style.width = w(f.hp/2);
+    s.querySelector('.lag').style.width = w((enemy(f).combo > 0 ? Math.max(f.lagHp || 0, f.hp) : f.hp)/2);
     s.querySelector('.ult i').style.width = w(f.meter); s.querySelector('.ult').classList.toggle('full', f.meter >= 100);
     s.querySelector('.grd i').style.width = w(f.guard);
     const tags = [];
@@ -2823,7 +2892,7 @@ function render(dt) {
       const sx = f.x + (hitstop > 0 && f.shk ? Math.sin(t*105)*f.shk : 0); // 見た目だけ震わせる
       rig(list, f.def, f.pose, sx, f.y, f.facing, { form:f.form, flash:f.flash*.85, scale:1.12, glowEyes: f.st === 'ult' || f.meter >= 100, alpha: blink ? .5 : 1 });
       shadow.push(...list.slice(before));
-      if (f.def.id === 'schro') schroEchoes(list, f, sx, t);
+      if (f.def.id === 'schro') schroClones(list, f, sx, t);
       if (f.def.id === 'musashi') musashiTrail(f);
       if (f.meter >= 100 && Math.random() < .5) mote(f.x+rnd(.6,-.6), f.y+rnd(1.6), rnd(.5,-.5), f.def.glow, .13, .6, 0, rnd(2,1));
       if (f.form && Math.random() < .2) mote(f.x+rnd(.7,-.7), f.y+rnd(.6), 0, f.def.glow, .1, .7, 0, 1);
@@ -3149,7 +3218,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 11, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 12, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
