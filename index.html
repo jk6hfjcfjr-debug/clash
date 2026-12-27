@@ -126,7 +126,7 @@ body.watch #touch,body.watch #keys{display:none!important}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.25　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.29　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -273,6 +273,25 @@ const Engine = (() => {
   const glow = prog(`attribute vec3 P;attribute vec2 U;attribute vec4 K;uniform mat4 VP;varying vec2 u;varying vec4 k;
     void main(){u=U;k=K;gl_Position=VP*vec4(P,1.);}`,
   `varying vec2 u;varying vec4 k;void main(){float a=max(0.,1.-length(u));gl_FragColor=vec4(k.rgb*(a*a+pow(a,6.)),1.)*k.a;}`);
+  // 黒い炎: ノイズで形がゆらぐ板。1回目で白い縁、2回目で漆黒の中身を塗る(重なった炎が1つの塊に見える)
+  const flame = prog(`attribute vec3 P;attribute vec2 U;attribute vec4 K;uniform mat4 VP;varying vec2 u;varying vec4 k;
+    void main(){u=U;k=K;gl_Position=VP*vec4(P,1.);}`,
+  `precision highp float;varying vec2 u;varying vec4 k;uniform float t,pass;
+    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+    void main(){
+    float s=k.x,len=k.y,fade=k.z,edge=k.w,T=mod(t,64.);
+    float a=ns(vec2(u.x*1.5+s,u.y*1.2-T*2.8)),b=ns(vec2(u.x*3.4-s,u.y*2.4-T*5.));
+    float lift=smoothstep(-.7,1.3,u.y);
+    float x=u.x+(a-.5)*1.5*lift+sin(u.y*2.3-T*7.+s)*.16*lift;
+    float w=u.y<0.?sqrt(max(1.-u.y*u.y,0.)):1.-u.y/len;
+    float d=w-abs(x)+(b-.5)*1.25*lift+(a-.5)*.3;
+    d-=smoothstep(len*.9,len*1.45,u.y)*1.2+(1.-fade)*1.3;
+    if(u.y<-1.2)d=-1.;
+    float al=pass<.5?smoothstep(-edge-.03,-edge,d):smoothstep(-.02,.02,d);
+    if(al<.01)discard;
+    gl_FragColor=vec4(vec3(pass<.5?.93:0.),al);}`);
+  const fbuf = gl.createBuffer();
   const quadVS = `attribute vec2 P;varying vec2 v;void main(){v=P*.5+.5;gl_Position=vec4(P,0.,1.);}`;
   const blur = prog(quadVS, `varying vec2 v;uniform sampler2D T;uniform vec2 d;uniform float th;
     vec3 s(vec2 o){return max(texture2D(T,v+o).rgb-th,0.);}
@@ -361,13 +380,28 @@ const Engine = (() => {
       gl.uniform1f(lit.u('E'), it.e || 0); gl.uniform1f(lit.u('A'), alpha); gl.uniform1f(lit.u('flat_'), flat);
       gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_SHORT, 0);
     };
-    const clear = [];
-    for (const it of o.list) { if (it.a < 1) clear.push(it); else draw(it, it.m, it.c, 1, 0); }
+    const clear = [], fire = [];
+    for (const it of o.list) { if (it.g === 'flame') fire.push(it); else if (it.a < 1) clear.push(it); else draw(it, it.m, it.c, 1, 0); }
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
     // 床への投影影
     const flat = [1,0,0,0, -.45,0,-.6,0, 0,0,1,0, 0,.02,0,1];
-    for (const it of o.shadow) draw(it, M.mul(flat, it.m), [0,0,0], .42, 1);
+    for (const it of o.shadow) if (it.g !== 'flame') draw(it, M.mul(flat, it.m), [0,0,0], .42, 1);
     for (const it of clear) draw(it, it.m, it.c, it.a, 0);
+    // 黒い炎
+    if (fire.length) {
+      const data = new Float32Array(fire.length*54); let n = 0;
+      for (const f of fire) {
+        const c = Math.cos(f.ang||0), s = Math.sin(f.ang||0), len = f.len || 2.2, edge = Math.min(.24, .052/f.r);
+        for (const [u, v] of [[-1.8,-1.3],[1.8,-1.3],[1.8,len*1.5],[-1.8,-1.3],[1.8,len*1.5],[-1.8,len*1.5]]) {
+          data[n++] = f.x + (u*c - v*s)*f.r; data[n++] = f.y + (u*s + v*c)*f.r; data[n++] = f.z;
+          data[n++] = u; data[n++] = v; data[n++] = f.seed || 0; data[n++] = len; data[n++] = f.fade === undefined ? 1 : f.fade; data[n++] = edge;
+        }
+      }
+      gl.useProgram(flame.p); gl.uniformMatrix4fv(flame.u('VP'), false, VP); gl.uniform1f(flame.u('t'), o.post.time);
+      gl.bindBuffer(gl.ARRAY_BUFFER, fbuf); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW);
+      attribs([[flame.a('P'), 3, 0], [flame.a('U'), 2, 12], [flame.a('K'), 4, 20]], 36);
+      for (const pass of [0, 1]) { gl.uniform1f(flame.u('pass'), pass); gl.drawArrays(gl.TRIANGLES, 0, fire.length*6); }
+    }
     // 発光
     if (o.glows.length) {
       gl.useProgram(glow.p); gl.blendFunc(gl.ONE, gl.ONE);
@@ -1955,41 +1989,41 @@ const CHAR_LOOKS = {
 </script>
 <script>
 'use strict';
-/* ヴェラ・ルービン: 銀河の回転とダークマター。当てるたびに相手へ「暗黒質量」を溜め、崩壊させて大ダメージ */
-const R_VIO = [.62,.3,1], R_PINK = [1,.45,.95], R_ICE = [.55,.8,1], R_STAR = [1,.95,.85], R_VOID = [.015,0,.035];
+/* ヴェラ・ルービン: 銀河の回転とダークマター。黒い重力をまとった拳で戦う近接型。画面の歪みやフラッシュは使わない */
+const R_HOT = [1,1,1], R_AMB = [.82,.84,.9], R_DEEP = [.5,.51,.56], R_VOID = [0,0,0];
 const MASS_MAX = 5;
 
 (() => {
   const M_ = (name, d, k, hit = [], ev = [], extra = {}) => mv(d, k, hit, ev, Object.assign({ name }, extra));
   const low = { box:[0,.8] };
 
-  STAGES.push({ name:'銀河の天文台', sky:0x02030c, key:0xe8ecff, rim:0x9a4cff, floor:0x0c0b1c, line:[.6,.4,1] });
+  STAGES.push({ name:'銀河の天文台', sky:0x25252c, key:0xeeeef4, rim:0x8a90a0, floor:0x222228, line:[.34,.34,.38] });
   IDLE.rubin = { c:-4, h:4, aR:46, eR:70, aL:-14, eL:40, lR:8, kR:-8, lL:-8, kL:-6 };
 
-  CHARS.push({ id:'rubin', name:'ルービン', full:'ヴェラ・ルービン', field:'天文学 / ダークマター', col:'#b58cff', glow:[.68,.42,1],
-    coat:0x2a2160, pants:0x1a1638, accent:0xc9a2ff, hair:0xe6e4ee, style:'rubin', speed:4.8, stage:12, skirt:1,
-    info:['見えない質量を操る。当てるたびに相手へ「暗黒質量」が溜まり、体が重くなる','銀河回転：目の前に渦巻銀河を広げて巻き込み、何度も当たる','暗黒ハロー：相手を黒い球で包み、潰す。溜めた暗黒質量の分だけ威力が上がる','ダークマター・ハロー：宇宙に銀河が広がり、見えない質量が姿を現して超新星爆発'],
+  CHARS.push({ id:'rubin', name:'ルービン', full:'ヴェラ・ルービン', field:'天文学 / ダークマター', col:'#d8d8de', glow:[.48,.49,.55],
+    coat:0x121114, pants:0x0b0a0d, accent:0xd8d8e0, hair:0xe6e4ee, style:'rubin', speed:5.35, stage:12, skirt:1,
+    info:['黒い重力をまとった拳で戦う近接型。当てるたびに相手へ「暗黒質量」が溜まる','超重拳：質量を乗せた重い一撃','暗黒崩壊：踏み込んで相手を黒い球で握り潰す。溜めた暗黒質量の分だけ威力が上がる','事象の地平：巨大なブラックホールに相手を捕らえて押し潰す'],
     ult:{ r:6, g:true, h:1.8 },
     light:[
-      M_('重力の掌', .34, [[0,{}],[.07,{aR:20,eR:125,sp:-22}],[.12,{aR:96,eR:2,sp:22,c:-14,x:.28,lR:38,kR:-28}],[.23,{aR:84}]], [[.11,2.2,5,1,0,.05]], [[.1,'rPalm',{h:1.4}]]),
-      M_('レンズの掌', .36, [[0,{}],[.07,{aL:14,eL:128,sp:26}],[.12,{aL:100,eL:2,sp:-24,c:-16,x:.36,lL:30,lR:-12}],[.24,{aL:90}]], [[.11,2.2,5,1.2,0,.05]], [[.1,'rPalm',{h:1.35}]]),
-      M_('星雲の渦', .58, [[0,{}],[.13,{aR:-40,eR:40,aL:40,eL:100,sp:-50,y:-.18,c:-8}],[.22,{aR:110,eR:0,aL:90,eL:10,c:-24,sp:40,x:.42,lR:50,kR:-44,lL:-32}],[.38,{aR:100,aL:80,x:.4}]], [[.2,2.3,7.5,3.5,1,.12]], [[.19,'rSwirl',{}]]) ],
-    heavy: M_('銀河回転', 1.0, [[0,{}],[.2,{aR:150,eR:40,aL:150,eL:40,c:6,h:-12,y:-.1}],[.34,{aR:96,eR:0,aL:88,eL:6,c:-16,y:-.2,x:.2,lR:48,kR:-46,lL:-34}],[.8,{aR:100,aL:84,c:-14,x:.2,y:-.2}]], [], [[.08,'charge',{}],[.33,'rGalaxy',{}]]),
-    special: Object.assign(M_('暗黒ハロー', .66, [[0,{}],[.16,{aR:160,eR:30,aL:40,eL:90,h:-14,c:6}],[.3,{aR:80,eR:10,aL:70,eL:20,c:-22,y:-.2,x:.2}],[.5,{aR:60,aL:52}]], [], [[.18,'rHalo',{}]]), { cd:8 }),
-    fwd: M_('彗星脚', .52, [[0,{}],[.09,{y:-.3,c:-20,lR:60,kR:-90,aR:-40}],[.19,{y:-.05,c:24,lR:96,kR:-2,lL:-30,kL:-50,aR:-50,aL:60,x:.35}],[.36,{lR:90,x:.3}]], [[.19,2.4,8,3,1,.11]], [[.08,'dash',{v:9.5,t:.13,ghost:1,stop:1}],[.17,'rComet',{}]]),
-    back: M_('重力レンズ', .46, [[0,{}],[.1,{c:10,aR:100,eR:10,aL:90,eL:20,x:-.15}],[.22,{c:12,aR:92,aL:84,x:-.3,lR:40,kR:-20}],[.36,{x:-.3}]], [], [[.1,'rLens',{}],[.12,'dash',{v:-9,t:.14,ghost:1}]]),
-    down: M_('暗黒の潮汐', .5, [[0,{}],[.12,{y:-.55,c:-26,aR:30,eR:20,aL:-40,lR:78,kR:-116,lL:-10,kL:-96}],[.2,{y:-.62,c:-34,aR:70,eR:0,aL:40,eL:20,lR:70,kR:-100,lL:-30,kL:-100}],[.36,{y:-.58,aR:64}]], [[.18,2.35,6.5,1,5,.09]], [[.16,'rTide',{}]], low),
+      M_('重力拳', .32, [[0,{}],[.06,{aR:10,eR:128,sp:-26}],[.11,{aR:96,eR:2,sp:24,c:-16,x:.34,lR:40,kR:-30}],[.21,{aR:82}]], [[.1,2.4,6,1,0,.06]], [[.09,'rPunch',{h:1.45}]]),
+      M_('重力返し', .35, [[0,{}],[.06,{aL:12,eL:130,sp:30}],[.11,{aL:102,eL:2,sp:-28,c:-18,x:.42,lL:32,lR:-12}],[.23,{aL:90}]], [[.1,2.4,6,1.2,0,.06]], [[.09,'rPunch',{h:1.4}]]),
+      M_('黒星の鉤打ち', .56, [[0,{}],[.13,{aR:-40,eR:60,sp:-55,y:-.18,c:-8}],[.21,{aR:104,eR:30,c:-26,sp:52,x:.5,lR:54,kR:-48,lL:-34}],[.38,{aR:96,eR:40,x:.46}]], [[.19,2.5,10,3.2,1,.13]], [[.17,'rHook',{}]]) ],
+    heavy: M_('超重拳', .9, [[0,{}],[.22,{aR:-60,eR:100,aL:80,eL:40,sp:-64,y:-.32,c:-10,lR:40,kR:-60,lL:-40}],[.34,{aR:-66,eR:106,sp:-68,y:-.36}],[.41,{aR:96,eR:0,aL:-40,eL:50,sp:42,c:-28,x:.66,y:-.22,lR:62,kR:-52,lL:-48}],[.66,{aR:92,x:.6,y:-.2}]], [[.4,2.8,17,6,3,.18]], [[.05,'charge',{}],[.14,'rCharge',{}],[.39,'rSmash',{}]]),
+    special: Object.assign(M_('暗黒崩壊', .7, [[0,{}],[.16,{aR:60,eR:40,aL:60,eL:40,y:-.3,c:-20,lR:50,kR:-70}],[.28,{aR:96,eR:10,aL:92,eL:14,c:-14,x:.36,y:-.14,lR:52,kR:-44,lL:-36}],[.5,{aR:70,eR:70,aL:66,eL:74,x:.34}]], [], [[.1,'dash',{v:9,t:.14,ghost:1,stop:1}],[.3,'rCrush',{}]]), { cd:7 }),
+    fwd: M_('彗星脚', .52, [[0,{}],[.09,{y:-.3,c:-20,lR:60,kR:-90,aR:-40}],[.19,{y:-.05,c:24,lR:96,kR:-2,lL:-30,kL:-50,aR:-50,aL:60,x:.35}],[.36,{lR:90,x:.3}]], [[.19,2.5,9.5,2.4,1,.11]], [[.08,'dash',{v:9.5,t:.13,ghost:1,stop:1}],[.17,'rComet',{}]]),
+    back: M_('反重力蹴り', .5, [[0,{}],[.08,{y:-.3,c:-18,lR:40,kR:-90}],[.15,{y:.1,c:26,lR:128,kR:-2,lL:-10,kL:-60,aR:-30,aL:50}],[.3,{y:.05,c:18,lR:90,x:-.2}],[.42,{x:-.3}]], [[.13,2.35,9,2,5,.1]], [[.13,'rKick',{}],[.19,'dash',{v:-8,t:.14,ghost:1}]]),
+    down: M_('暗黒の潮汐', .5, [[0,{}],[.12,{y:-.55,c:-26,aR:30,eR:20,aL:-40,lR:78,kR:-116,lL:-10,kL:-96}],[.2,{y:-.62,c:-34,aR:70,eR:0,aL:40,eL:20,lR:70,kR:-100,lL:-30,kL:-100}],[.36,{y:-.58,aR:64}]], [[.18,2.5,7.5,1,5,.09]], [[.16,'rTide',{}]], low),
     air: M_('流星落下', .5, [[0,{}],[.11,{c:12,aR:170,aL:170,lR:60,kR:-110}],[.2,{c:-38,aR:40,aL:34,eR:0,eL:0,lR:24,kR:-30,lL:-36,kL:-60}],[.44,{aR:30}]], [[.19,2,10,2,-7,.12]], [[.17,'rMeteor',{}]], { box:[-1.8,1.9], air:1 }),
     up: M_('超新星', .56, [[0,{}],[.13,{y:-.5,c:-28,aR:-10,eR:70,aL:-10,eL:70,lR:58,kR:-84}],[.21,{y:.14,c:10,h:-24,aR:174,eR:0,aL:160,eL:10}],[.4,{aR:166,aL:150}]], [[.18,1.9,9,.6,9,.12]], [[.17,'rNova',{}]], { box:[0,4] }),
     cmdA: M_('ダークマター弾', .66, [[0,{}],[.14,{aR:30,eR:120,aL:30,eL:120,sp:-34,y:-.18}],[.24,{aR:100,eR:0,aL:88,eL:8,sp:14,c:-14,x:.24,lR:46,kR:-36}],[.48,{aR:94,aL:80}]], [], [[.05,'charge',{}],[.23,'rOrb',{}]]),
-    cmdB: M_('重力井戸', .74, [[0,{}],[.14,{aR:100,eR:0,aL:90,eL:0,c:-10,x:.2}],[.26,{aR:104,eR:0,aL:96}],[.42,{aR:40,eR:125,aL:30,eL:120,c:16,x:-.25,sp:-20}],[.58,{aR:36,eR:128}]], [[.24,5,7,0,0,.1]], [[.21,'rWell',{}]], { pull:1.2, stun:.8 }),
+    cmdB: M_('引力掌底', .66, [[0,{}],[.13,{aR:-30,eR:90,sp:-44,c:8,y:-.2}],[.25,{aR:92,eR:0,aL:-30,sp:34,c:-22,x:.48,y:-.18,lR:58,kR:-50,lL:-40}],[.44,{aR:88,x:.44}]], [[.24,2.6,11.5,.4,0,.13]], [[.11,'dash',{v:10.5,t:.14,ghost:1,stop:1}],[.22,'rPalm',{}]], { stun:.7 }),
     cmdC: M_('螺旋銀河昇', .74, [[0,{}],[.11,{y:-.55,c:-28,aR:-20,aL:-20,lR:76,kR:-112}],[.2,{y:.24,c:14,h:-20,aR:175,eR:0,aL:-100,eL:10,lR:80,kR:-90,lL:-20}],[.36,{sp:360,aR:172}],[.54,{sp:720,aR:120}]], [[.19,1.9,6,.8,11,.11],[.34,2.1,5,1.6,0,.11]], [[.16,'hop',{vx:1.8,vy:9.5}],[.17,'rHelix',{}]], { box:[0,4.2] })
   });
 })();
 
 /* ---------- 見た目: 短い白髪のおばあちゃん・大きな丸眼鏡・真珠の首飾り・星のブローチのカーディガン ---------- */
 CHAR_LOOKS.rubin = function (part, chest, root, head, def) {
-  const hair = hex(def.hair), coat = hex(def.coat), frame = [.35,.18,.5], lav = [.55,.42,.85], pearl = [.97,.95,.92], gold = [1,.82,.35];
+  const hair = hex(def.hair), coat = hex(def.coat), frame = [.07,.06,.06], lav = [.2,.19,.22], pearl = [.97,.95,.92], gold = [1,.82,.35];
   // ふんわり短い巻き毛
   for (const [x,y,z,r] of [[.06,.39,0,.11],[-.06,.42,.09,.11],[-.06,.42,-.09,.11],[-.17,.34,0,.12],[.02,.34,.16,.09],[.02,.34,-.16,.09],[-.1,.27,.19,.1],[-.1,.27,-.19,.1],[-.2,.22,.09,.1],[-.2,.22,-.09,.1],[-.14,.13,.15,.085],[-.14,.13,-.15,.085]]) part(head, 'sphere', hair, x, y, z, r, r*.9, r);
   for (const z of [-1, 1]) { part(head, 'torus', frame, .212, .2, z*.078, .066, .12, .066, 1.5708, .15); part(head, 'box', frame, .08, .21, z*.165, .24, .014, .014); part(head, 'sphere', gold, -.02, .08, z*.19, .03, .03, .025, 0, .5); }
@@ -2001,14 +2035,23 @@ CHAR_LOOKS.rubin = function (part, chest, root, head, def) {
   for (let i = 0; i < 3; i++) part(chest, 'sphere', gold, .285, .36 - i*.13, .1, .022, .022, .022, 0, .3);
   // 渦巻き銀河のブローチ
   part(chest, 'sphere', gold, .29, .48, -.13, .035, .035, .035, 0, 1);
-  for (let i = 0; i < 8; i++) { const a = i*.75, r = .03 + i*.009; part(chest, 'sphere', i%2 ? R_ICE : R_PINK, .285, .48 + Math.sin(a)*r, -.13 + Math.cos(a)*r, .014, .014, .014, 0, 1); }
+  for (let i = 0; i < 8; i++) { const a = i*.75, r = .03 + i*.009; part(chest, 'sphere', i%2 ? R_HOT : R_AMB, .285, .48 + Math.sin(a)*r, -.13 + Math.cos(a)*r, .014, .014, .014, 0, 1); }
   part(root, 'torus', lav, 0, -.97, 0, .37, .7, .41, 0, .35);
 };
+
+/* 黒い炎をまとった両手 (炎は腕の向きに関係なく上へ立ちのぼる) */
+function rubinArm(out, fore, side, alpha, tint) {
+  if (tint || alpha < 1) return;
+  const h = M.mul(fore, M.trs(.02, -.45, 0, 0, 0, 0, 1, 1, 1)), items = [];
+  rHole(items, h[12], h[13], h[14], .17, performance.now()/1000 + side*1.7, false);
+  for (const it of items) rItem(out, it);
+}
 
 /* ---------- 暗黒質量 ---------- */
 function rubinMassHit(a, b, o) {
   if (o.collapse) return o;
-  if (b.dmass < MASS_MAX) { b.dmass++; say('暗黒質量 ' + b.dmass, b.x, b.y+3.1, '#c9a2ff', 20, .55, .5); }
+  if (!o.moon) o = Object.assign({}, o, { mul:1.15 }); // 拳に質量が乗る
+  if (b.dmass < MASS_MAX) { b.dmass++; say('暗黒質量 ' + b.dmass, b.x, b.y+3.1, '#e8e8ee', 20, .55, .5); }
   b.dmt = 7;
   return o;
 }
@@ -2016,158 +2059,103 @@ function rubinTick(f, dt) {
   if (!f.dmass) return;
   if ((f.dmt -= dt) <= 0 || f.st === 'ko') { f.dmass = 0; return; }
   // 溜まった質量は、体のまわりを回る光で見せる
-  for (let i = 0; i < f.dmass; i++) { const q = f.clock*3.2 + i*6.283/f.dmass; mote(f.x + Math.cos(q)*.95, f.y+1.1 + Math.sin(q)*.34, Math.sin(q)*.7, i%2 ? R_PINK : R_VIO, .19, .08); }
+  for (let i = 0; i < f.dmass; i++) { const q = f.clock*3.2 + i*6.283/f.dmass; mote(f.x + Math.cos(q)*.95, f.y+1.1 + Math.sin(q)*.34, Math.sin(q)*.7, R_AMB, .12, .06); }
 }
 
-/* ---------- 共通の描画: 渦巻銀河と黒い球 ---------- */
-function rGalaxyItems(out, x, y, z, R, spin, tilt, n = 14, arms = 3) {
-  const ct = Math.cos(tilt), st = Math.sin(tilt), C = [R_VIO, R_ICE, R_PINK];
-  for (let a = 0; a < arms; a++) for (let i = 0; i < n; i++) {
-    const u = (i+1)/n, q = spin + a*6.283/arms + u*3.6, r = R*u, s = R*(.052 - u*.03)*(1 + (i%3)*.45);
-    const px = Math.cos(q)*r, pz = Math.sin(q)*r;
-    out.push({ g:'sphere', x:x+px, y:y + pz*st, z:z + pz*ct*.5, sx:s, sy:s, sz:s, c:i%5 === 0 ? R_STAR : C[a%3], glow:1 });
-  }
-}
-const rItem = (list, p) => list.push({ g:p.g, m:M.trs(p.x, p.y, p.z, p.rx||0, p.ry||0, p.rz||0, p.sx, p.sy, p.sz), c:p.c, e:p.glow });
-function rHole(out, x, y, z, r, t) {
-  out.push({ g:'sphere', x, y, z, sx:r, sy:r, sz:r, c:R_VOID, glow:0 });
-  out.push({ g:'torus', x, y, z, rx:1.25, ry:t*2, rz:.3, sx:r*1.75, sy:r*.35, sz:r*1.75, c:[1,.75,.95], glow:1 });
-  out.push({ g:'torus', x, y, z, rx:.5, ry:-t*3, rz:-.5, sx:r*1.4, sy:r*.3, sz:r*1.4, c:R_VIO, glow:1 });
+/* ---------- 共通の描画: 輪郭のはっきりしない黒いもやと、それに絡む白い線 (加算の光は黒にできないので立体で描く) ---------- */
+const rItem = (list, p) => list.push(p.g === 'flame' ? p : { g:p.g, m:M.trs(p.x, p.y, p.z, p.rx||0, p.ry||0, p.rz||0, p.sx, p.sy, p.sz), c:p.c, e:p.glow });
+/* 炎ひとつ。ang は伸びる向き(0=真上)、len は根元の半径に対する長さ */
+const rFire = (out, x, y, z, r, len, ang, seed, fade = 1) => out.push({ g:'flame', x, y, z, r, len, ang, seed, fade });
+/* r: 炎の根元の半径。disk が真なら周りを炎が渦巻く */
+function rHole(out, x, y, z, r, t, disk) {
+  if (r <= .02) return;
+  rFire(out, x, y, z, r*.92, 2.5, Math.sin(t*3 + x)*.1, 1.7);
+  rFire(out, x - r*.55, y - r*.12, z + .02, r*.55, 2.6, .35 + Math.sin(t*5)*.15, 5.3);
+  rFire(out, x + r*.55, y - r*.08, z + .02, r*.55, 2.3, -.35 + Math.sin(t*4 + 2)*.15, 9.1);
+  // ちぎれて昇る煙
+  for (let i = 0; i < 3; i++) { const u = (t*.9 + i*.34) % 1;
+    rFire(out, x + Math.sin(i*4 + t*2.5 + u*4)*r*(.3 + u*.6), y + r*(1.3 + u*2.1), z - .01, r*.34*(1 - u*.5), 1.6, Math.sin(t*3 + i)*.4, i*3.1 + 12, 1 - u*.75); }
+  if (disk) for (let i = 0; i < 16; i++) { const a = i*.3927 + t*2.4, R = r*2 + Math.sin(i*3 + t*5)*r*.15;
+    // 進む向きの後ろへ炎がたなびく
+    rFire(out, x + Math.cos(a)*R, y + Math.sin(a)*R*.22, z + Math.sin(a)*R*.3, r*.2, 3.4, Math.atan2(Math.cos(a)*R, Math.sin(a)*R*.22*4), i*1.7); }
 }
 
-/* ---------- 演出と技 ---------- */
+/* ---------- 演出と技 (画面の歪み・フラッシュは使わない) ---------- */
+/* 黒い軌跡。弧に沿って黒い球を並べ、外側に細い光の縁をつける */
+function rArc(f, ox, oy, R, a0, a1, w = .2, life = .2) { props.push({ kind:'rfx', o:f, type:'arc', x:f.x + f.facing*ox, y:f.y + oy, dir:f.facing, R, a0, a1, w, t:0, life }); }
+function rBlot(f, x, y, r, life = .3) { props.push({ kind:'rfx', o:f, type:'hole', x, y, r, t:0, life }); }
 const rFree = b => !(b.inv > 0) && b.st !== 'ko';
-/* 星がらせんを描いて中心へ吸い込まれる */
-function rImplode(x, y, R, n) { for (let i = 0; i < n; i++) { const a = rnd(6.283), r = rnd(R, R*.5); mote(x+Math.cos(a)*r, y+Math.sin(a)*r, rnd(.6,-.6), i%3 === 0 ? R_STAR : i%2 ? R_PINK : R_VIO, .2, .28, -Math.cos(a)*r*3.2 - Math.sin(a)*r*2, -Math.sin(a)*r*3.2 + Math.cos(a)*r*2); } }
-function rBurst(x, y, n = 20) { ring(x, y, R_VIO, .1, 1.5, .26); ring(x, y, R_PINK, 1.1, .15, .2); spark(x, y, .3, R_VIO, n, 6); spark(x, y, .3, R_STAR, n>>1, 9); }
-function rArc(pts, col, w, l) { beam(pts, col, w, l); beam(pts, [1,1,1], w*.28, l*.8); }
-function rSpiral(x, y, R, dir, turns, col, w = .14) { const pts = []; for (let i = 0; i <= 18; i++) { const u = i/18, a = u*turns*6.283; pts.push([x + Math.cos(a)*R*u*dir, y + Math.sin(a)*R*u*.75, .5]); } rArc(pts, col, w, .2); }
+const rEmber = (x, y, n) => spark(x, y, .3, R_AMB, n, 5);
 const RUBIN_EV = {
-  rPalm(f, a) { const x = f.x+f.facing*1.35, y = f.y+a.h; rSpiral(x, y, .75, f.facing, 1.2, R_VIO); ring(x, y, R_PINK, .08, .9, .2); spark(x, y, .3, R_STAR, 7, 5); ripple(x, y, .025); sfx(320, .14, 'sine', .11, 2.4); },
-  rSwirl(f) { const x = f.x+f.facing*1.6, y = f.y+1.3; rSpiral(x, y, 1.4, f.facing, 1.5, R_VIO, .24); rSpiral(x, y, 1.4, -f.facing, 1.5, R_PINK, .18); rImplode(x, y, 1.6, 20); ripple(x, y, .05); sfx(200, .3, 'sine', .14, 3); },
-  rGalaxy(f) {
-    const x = clamp(f.x + f.facing*2.3, -8.4, 8.4);
-    props.push({ kind:'rgal', o:f, x, y:f.y+1.3, t:0, life:1.0, i:0 });
-    say('銀河回転', x, 3.6, '#d8c0ff', 30, .7, .4); sfx(110, 1, 'sawtooth', .13, 4, .2); ripple(x, 1.3, .08);
+  rPunch(f, a) { const x = f.x+f.facing*1.45, y = f.y+a.h; rBlot(f, x, y, .24, .17); rEmber(x, y, 5); sfx(150, .12, 'sine', .14, .5); },
+  rHook(f) { rArc(f, .35, 1.4, 1.2, -1, 1.3, .2, .2); rEmber(f.x+f.facing*1.6, f.y+1.4, 8); sfx(110, .2, 'sine', .17, .5); },
+  rCharge(f) { rBlot(f, f.x-f.facing*.5, f.y+1.0, .3, .5); sfx(60, .5, 'sine', .15, 2.5); },
+  rSmash(f) { const x = f.x+f.facing*1.85, y = f.y+1.25; rArc(f, .3, 1.25, 1.5, -.5, .5, .3, .2); rBlot(f, x, y, .55, .3); rEmber(x, y, 16); sfx(55, .45, 'sawtooth', .24, .4, .15); post.shake = Math.max(post.shake, .14); },
+  rCrush(f) {
+    const b = enemy(f), x = f.x + f.facing*1.45;
+    rBlot(f, x, f.y+1.25, .62, .45); sfx(50, .6, 'sine', .25, .4);
+    const n = b.dmass;
+    if (areaHit(f, x, f.y+1.2, 1.05, 12 + n*3, { kb:3, lift:6, stop:.17, type:'heavy', hold:.45, collapse:1 })) {
+      f.connected = true; rEmber(x, f.y+1.25, 24); post.shake = Math.max(post.shake, .18);
+      if (n) { b.dmass = 0; say('質量崩壊 ×' + n, b.x, b.y+3.4, '#e8e8ee', 28, .8, .5); }
+    }
   },
-  rHalo(f) {
-    for (const p of props) if (p.kind === 'rhalo' && p.o === f) p.life = 0;
-    const b = enemy(f), x = clamp(b.x, -8, 8);
-    props.push({ kind:'rhalo', o:f, x, t:0, life:1.25 });
-    say('暗黒ハロー', x, 3.5, '#d8c0ff', 28, .8, .3); sfx(55, 1, 'sine', .22, 3);
-  },
-  rComet(f) { const y = f.y+1.05; rArc([[f.x-f.facing*2.4, y+.7, .4], [f.x+f.facing*1.5, y, .4]], R_VIO, .34, .2); rArc([[f.x-f.facing*1.8, y-.2, .5], [f.x+f.facing*1.5, y, .5]], R_ICE, .14, .16); spark(f.x+f.facing*1.6, y, .3, R_STAR, 14, 7); sfx(900, .25, 'sawtooth', .1, .25); },
-  rLens(f) {
-    for (const p of props) if (p.kind === 'rlens' && p.o === f) p.life = 0;
-    props.push({ kind:'rlens', o:f, x:clamp(f.x + f.facing*1.3, -8, 8), t:0, life:2.6 }); sfx(480, .4, 'sine', .11, 1.8);
-  },
-  rTide(f) { for (let i = 1; i < 8; i++) { const x = f.x+f.facing*i*.33; ring(x, .1, i%2 ? R_VIO : R_PINK, .05, .5, .24, 1); beam([[x, 0, .3], [x+f.facing*.2, .25+Math.sin(i*1.3)*.2+.3, .3]], R_VIO, .12, .2); } sfx(90, .4, 'sine', .17, 2); },
-  rMeteor(f) { const x = f.x+f.facing*.8; rArc([[x-f.facing*1.2, f.y+2.8, .4], [x+f.facing*.5, f.y+.2, .4]], R_VIO, .42, .2); spark(x, f.y+.5, .3, R_STAR, 18, 7); ripple(x, f.y+.5, .05); sfx(700, .3, 'sawtooth', .1, .2); },
-  rNova(f) { const x = f.x+f.facing*.8, y = f.y+2.4; for (let i = 0; i < 10; i++) { const a = i*.628; beam([[x, y, .4], [x+Math.cos(a)*1.7, y+Math.sin(a)*1.7, .4]], i%2 ? R_PINK : R_VIO, .12, .2); } mote(x, y, .3, [1,.92,1], 2.4, .2); ring(x, y, R_PINK, .2, 2, .26); beam([[x, f.y+.2, .3], [x, f.y+3.8, .3]], R_VIO, .5, .2); ripple(x, y, .06); sfx(260, .4, 'square', .12, 4); },
+  rComet(f) { for (let i = 0; i < 4; i++) rBlot(f, f.x - f.facing*(i*.45 - 1.3), f.y+1.05 + i*.14, .26 - i*.045, .18); rEmber(f.x+f.facing*1.6, f.y+1.05, 8); sfx(200, .2, 'sawtooth', .1, .4); },
+  rKick(f) { rArc(f, .1, 1.1, 1.35, -.9, 1.5, .2, .2); sfx(160, .2, 'sine', .14, .5); },
+  rPalm(f) { const x = f.x+f.facing*1.5, y = f.y+1.3; rBlot(f, x, y, .42, .3); rEmber(x, y, 10); sfx(90, .3, 'sine', .2, .4); },
+  rTide(f) { for (let i = 1; i < 7; i++) rBlot(f, f.x+f.facing*(.3 + i*.33), .18, .2 + (i%2)*.05, .14 + i*.025); sfx(80, .35, 'sine', .17, 1.6); },
+  rMeteor(f) { rArc(f, -.2, 1.3, 1.3, .7, -1.2, .24, .2); rEmber(f.x+f.facing*1, f.y+.5, 10); sfx(150, .25, 'sawtooth', .1, .4); },
+  rNova(f) { rArc(f, .1, 1.4, 1.4, -.8, 1.8, .24, .24); rBlot(f, f.x+f.facing*.6, f.y+2.7, .4, .26); rEmber(f.x+f.facing*.6, f.y+2.7, 12); sfx(120, .3, 'sine', .18, 2); },
   rOrb(f) {
     const [x, y] = chest(f);
     props.push({ kind:'rorb', o:f, x:x+f.facing*.85, y, dir:f.facing, t:0, life:1.6 });
-    ring(x+f.facing*.85, y, R_VIO, 1.3, .1, .22); ripple(x+f.facing*.9, y, .07); sfx(130, .6, 'sine', .2, 3.5);
+    sfx(100, .5, 'sine', .2, 2.5);
   },
-  rWell(f) {
-    const b = enemy(f), [x0, y0] = chest(f), [x1, y1] = chest(b);
-    for (let k = 0; k < 3; k++) { const pts = []; for (let i = 0; i <= 18; i++) { const u = i/18; pts.push([lerp(x0, x1, u), lerp(y0, y1, u) + Math.sin(u*9 + k*2.1)*.6*Math.sin(u*3.14), .45]); } beam(pts, k === 1 ? R_PINK : R_VIO, .13, .32); }
-    for (let i = 0; i < 3; i++) ring(x1, y1, i%2 ? R_PINK : R_VIO, 2-i*.4, .1, .24+i*.07);
-    rImplode(x1, y1, 1.8, 18); ripple(x1, y1, .08); sfx(400, .5, 'sine', .16, .25);
-  },
-  rHelix(f) { for (const [r, c] of [[1.5,R_VIO],[1.1,R_PINK],[.7,R_ICE]]) ring(f.x, f.y+1.2+r*.6, c, .2, r, .3, 1, .2); for (let k = 0; k < 2; k++) { const pts = []; for (let i = 0; i <= 24; i++) { const u = i/24; pts.push([f.x+f.facing*.5 + Math.cos(u*13 + k*3.14)*(.3+u*.8), f.y + u*4.2, .5]); } rArc(pts, k ? R_PINK : R_VIO, .14, .32); } sfx(500, .4, 'sine', .14, 3); }
+  rHelix(f) { rArc(f, 0, 1.5, 1.2, -1.6, 2.2, .22, .34); rArc(f, 0, 2.2, .95, 1.6, 5.2, .18, .4); rEmber(f.x, f.y+2.2, 10); sfx(130, .4, 'sine', .15, 2.4); }
 };
-
-/* 渦巻銀河: 3回当たる */
-REWORK_PROPS.rgal = (p, dt, b) => {
-  if (Math.random() < .9) { const a = rnd(6.283), r = rnd(2,.7); mote(p.x+Math.cos(a)*r, p.y+Math.sin(a)*r*.6, rnd(.6,-.6), Math.random() < .5 ? R_STAR : R_PINK, .16, .25, -Math.sin(a)*r*5, Math.cos(a)*r*3); }
-  if (p.i < 3 && p.t >= .12 + p.i*.26) {
-    const last = ++p.i === 3;
-    ring(p.x, p.y, last ? R_PINK : R_VIO, .2, last ? 2.6 : 1.8, .25); ripple(p.x, p.y, last ? .09 : .04); sfx(220 + p.i*90, .2, 'square', .1, 1.6);
-    if (Math.abs(b.x-p.x) < 1.75 && b.y < 3 && rFree(b)) { damage(p.o, b, last ? 6 : 4, { kb:last ? 4 : .2, lift:last ? 6 : 1.5, stop:last ? .15 : .06, type:'heavy', hold:.42, from:p.x - p.o.facing*.1 }); rBurst(b.x, b.y+1.2, last ? 34 : 12); }
-  }
-};
-/* 暗黒ハロー: 包んで潰す。暗黒質量を使い切る */
-REWORK_PROPS.rhalo = (p, dt, b) => {
-  if (p.t < .85) { if (Math.random() < .8) rImplode(p.x, 1.3, 2.3, 1); return; }
-  if (p.done) return; p.done = true;
-  rBurst(p.x, 1.3, 46); for (let i = 0; i < 4; i++) ring(p.x, 1.3, i%2 ? R_PINK : R_VIO, 3-i*.3, .1, .2+i*.06); mote(p.x, 1.3, .3, [.95,.85,1], 3.6, .28);
-  ripple(p.x, 1.3, .13); flash([.6,.35,1], .3); post.shake = Math.max(post.shake, .32); sfx(70, .8, 'sawtooth', .28, .3, .3);
-  if (Math.abs(b.x-p.x) < 1.35 && b.y < 2.4 && rFree(b)) {
-    const n = b.dmass; b.dmass = 0;
-    if (n) say('質量崩壊 ×' + n, b.x, b.y+3.4, '#ffd8fa', 30, .9, .5);
-    damage(p.o, b, 9 + n*3, { kb:2, lift:7, stop:.17, type:'heavy', hold:.5, collapse:1, from:p.x - p.o.facing*.1 });
-  }
-};
+REWORK_PROPS.rfx = () => {};
 REWORK_PROPS.rorb = (p, dt, b) => {
-  p.x += p.dir*6.5*dt;
-  p.y += clamp(b.y + 1.2 - p.y, -1.6*dt, 1.6*dt); // 重力で少しだけ相手に曲がる
-  if (Math.random() < .9) mote(p.x - p.dir*rnd(.9,.2), p.y+rnd(.45,-.45), rnd(.4,-.4), Math.random() < .5 ? R_VIO : R_PINK, rnd(.28,.1), .3);
+  p.x += p.dir*7*dt;
   if (Math.abs(p.x) > 9.5) { p.life = 0; return; }
-  if (Math.abs(b.x-p.x) < .75 && Math.abs(b.y+(b.crouch ? .7 : 1.2)-p.y) < 1 && rFree(b)) { damage(p.o, b, 8, { kb:2.5, stop:.1, type:'energy', moon:1, hold:.45 }); rBurst(p.x, p.y, 28); ripple(p.x, p.y, .08); p.life = 0; }
-};
-/* 重力レンズ: 残った歪みに触れると弾ける */
-REWORK_PROPS.rlens = (p, dt, b) => {
-  if (Math.random() < .25) rImplode(p.x, 1.2, 1.2, 1);
-  if (p.t < .15 || Math.abs(b.x-p.x) > .8 || b.y > 1.6 || !rFree(b)) return;
-  damage(p.o, b, 8, { kb:3, lift:5, stop:.11, type:'energy', moon:1, hold:.4, from:p.x - p.o.facing*.1 });
-  rBurst(p.x, 1.2, 26); ripple(p.x, 1.2, .08); sfx(1000, .3, 'sine', .13, .2); p.life = 0;
+  if (Math.abs(b.x-p.x) < .7 && Math.abs(b.y+(b.crouch ? .7 : 1.2)-p.y) < .95 && rFree(b)) { damage(p.o, b, 8, { kb:2.5, stop:.1, type:'energy', moon:1, hold:.45 }); rEmber(p.x, p.y, 16); p.life = 0; }
 };
 const reworkItemsBeforeR = reworkItems;
 reworkItems = (p, list, t) => {
   const out = [];
-  if (p.kind === 'rgal') {
-    const k = Math.min(1, p.t/.2)*Math.min(1, (p.life - p.t)/.2);
-    rGalaxyItems(out, p.x, p.y, .25, 1.9*k, t*9, .75, 13, 3); rHole(out, p.x, p.y, .25, .26*k, t*3);
-  } else if (p.kind === 'rhalo') {
-    const u = Math.min(1, p.t/.85), k = p.t > .85 ? Math.max(0, 1-(p.t-.85)/.18) : 1, r = (1.45 - u*u*.95)*k;
-    if (k > 0) { rHole(out, p.x, 1.3, .1, r*.72, t*2); rGalaxyItems(out, p.x, 1.3, .3, (2.5 - u*1.6)*k, t*(3 + u*9), .5, 7, 4); }
-  } else if (p.kind === 'rorb') {
-    rHole(out, p.x, p.y, .25, .3, t*3); rGalaxyItems(out, p.x, p.y, .3, .72, -t*11*p.dir, .6, 6, 2);
-  } else if (p.kind === 'rlens') {
-    const k = Math.min(1, p.t/.2)*Math.min(1, (p.life - p.t)/.3);
-    for (let i = 0; i < 3; i++) out.push({ g:'torus', x:p.x, y:1.2, z:.15, rx:1.5708, rz:Math.sin(t*2 + i)*.3, sx:(.45+i*.2)*k, sy:.12, sz:(.75+i*.2)*k, c:[R_ICE,R_VIO,R_PINK][i], glow:1 });
-    rHole(out, p.x, 1.2, .1, .16*k, t);
+  if (p.kind === 'rorb') rHole(out, p.x, p.y, .25, .3, t, true);
+  else if (p.kind === 'rfx') {
+    const q = p.t/p.life, k = 1 - q*q;
+    if (p.type === 'hole') rHole(out, p.x, p.y, .3, p.r*k, t, false);
+    else {
+      for (let i = 0; i <= 11; i++) { const u = i/11; if (u < q*.7) continue; // 軌跡は根元から消える
+        const a = p.a0 + (p.a1 - p.a0)*u, th = p.w*Math.sin(Math.PI*(.12 + u*.76))*k, x = p.x + Math.cos(a)*p.R*p.dir, y = p.y + Math.sin(a)*p.R;
+        // 炎は通ってきた方へ、少し外側に流れる
+        const back = Math.sign(p.a1 - p.a0), tx = Math.sin(a)*back*p.dir + Math.cos(a)*p.dir*.5, ty = -Math.cos(a)*back + Math.sin(a)*.5;
+        rFire(out, x, y, .5, th*1.25, 2.6, Math.atan2(-tx, ty), i*2.3, 1 - q*.5); }
+    }
   } else return reworkItemsBeforeR(p, list, t);
   for (const it of out) rItem(list, it);
 };
 
-/* ---------- 必殺技: ダークマター・ハロー ---------- */
-const RUBIN_ULT = { name:'ダークマター・ハロー', d:5.3, col:'#b58cff', steps:[
-  [.55, u => { u.sky = u.t; say('見えないものが、そこにある', u.a.x, 3.9, '#d8c0ff', 30, 1.1, .2); ripple(u.a.x, 1.4, .14); sfx(65, 2.4, 'sine', .25, 5); }],
-  [1.3, u => { u.gal = u.t; const x = u.b.x; say('銀河の回転が、止まらない', x, 4.6, '#c8e4ff', 38, 1.1, .1); flash([.45,.3,.9], .5); ripple(x, 1.5, .12); sfx(180, 1.6, 'sawtooth', .14, 4, .2); }],
-  ...[[1.85,0],[2.2,1],[2.52,2],[2.8,3],[3.05,4]].map(([at, i]) => [at, u => { const x = u.b.x, y = u.b.y+1.2, a = i*1.9 + .4; rArc([[x-Math.cos(a)*6, y-Math.sin(a)*3+1, .45], [x+Math.cos(a)*3, y+Math.sin(a)*1.5-.5, .45]], i%2 ? R_PINK : R_ICE, .3, .26); rBurst(x, y, 22); ripple(x, y, .06); sfx(500+i*140, .2, 'square', .14, .6); post.shake = Math.max(post.shake, .18); u.hit(4, {}); }]),
-  [3.4, u => { u.halo = u.t; const x = u.b.x; say('DARK MATTER', x, 4.7, '#e4ccff', 66, 1.1, .1); ripple(x, 1.5, .18); sfx(40, 1.3, 'sawtooth', .3, 6, .3); post.shake = .3; }],
-  [4.55, u => { const x = u.b.x, y = u.b.y+1.2, n = u.b.dmass; u.boom = 1; u.b.dmass = 0; say('SUPERNOVA!!', x, 4.4, '#ffffff', 88, 1.1, .1);
-    for (let i = 0; i < 7; i++) ring(x, y, i%3 === 0 ? [1,1,1] : i%2 ? R_PINK : R_VIO, .15, 8-i*.5, .36+i*.07, i > 4 ? 1 : 0, .3);
-    for (let i = 0; i < 12; i++) { const a = i*.524; beam([[x, y, .2], [x+Math.cos(a)*11, y+Math.sin(a)*11, .2]], i%2 ? R_PINK : R_VIO, i%2 ? .45 : .8, .45); }
-    mote(x, y, 0, [1,.94,1], 9, .6); spark(x, y, .3, R_VIO, 110, 17, .24, 1.3, -5); spark(x, y, .3, R_STAR, 80, 12, .18, 1.4, -3); spark(x, y, .3, R_PINK, 70, 9, .22, 1.2, -5);
-    flash([.95,.88,1], 1); ripple(x, y, .2); post.shake = .85; slow = .6; sfx(45, 1.8, 'sawtooth', .36, .35, .35);
-    u.hit(34 + n*3, { kb:10, lift:10, stop:.34, collapse:1 }); }]
+/* ---------- 必殺技: 事象の地平。相手の背後にブラックホールが開き、拳で押し込んで潰す ---------- */
+const RUBIN_ULT = { name:'事象の地平', d:5.2, col:'#d8d8de', steps:[
+  [.55, u => { say('見えないものが、そこにある', u.a.x, 3.9, '#e8e8ee', 28, 1.1, .2); sfx(55, 2.4, 'sine', .25, 3); }],
+  [1.3, u => { u.open = u.t; say('事象の地平', u.b.x, 4.7, '#e8e8ee', 52, 1.1, .1); sfx(90, 1.6, 'sawtooth', .13, 3, .2); }],
+  ...[[1.9,0],[2.3,1],[2.65,2],[2.95,3],[3.22,4]].map(([at, i]) => [at, u => { const x = u.b.x, y = u.b.y+1.2, s = i%2 ? -1 : 1;
+    rArc({ x:x-s*1.3, y:0, facing:s }, 0, y, 1.25, -1 + (i%3)*.3, 1.1, .24, .22); rEmber(x, y, 12); sfx(130 - i*14, .2, 'sine', .2, .5); post.shake = Math.max(post.shake, .1); u.hit(4, {}); }]),
+  [3.5, u => { say('逃げられないよ', u.a.x, 3.9, '#ffffff', 34, .8, .1); sfx(40, 1.1, 'sawtooth', .22, 4); }],
+  [4.55, u => { const x = u.b.x, y = u.b.y+1.2, n = u.b.dmass; u.boom = u.t; u.b.dmass = 0; say('崩壊', x, 4.2, '#ffffff', 72, 1, .1);
+    ring(x, y, R_HOT, .2, 4.2, .34); ring(x, y, R_AMB, .2, 5.6, .46); rEmber(x, y, 60); post.shake = .4; sfx(40, 1.6, 'sawtooth', .34, .35, .3);
+    u.hit(42 + n*3, { kb:10, lift:10, stop:.34, collapse:1 }); }]
   ],
   tick(u, t) {
     const b = u.b;
-    if (!u.sky) return;
-    const fade = clamp((u.def.d-.4-t)/.35, 0, 1), y = b.y + 1.2;
-    post.warpTarget = u.halo && !u.boom ? .9 : u.gal && !u.boom ? .35 : 0;
-    // 星空
-    for (let i = 0; i < 2; i++) mote(b.x+rnd(8,-8), rnd(6.5,.2), rnd(-.5,-3), Math.random() < .3 ? R_ICE : R_STAR, rnd(.16,.05), .8);
-    // 相手は宙で捕まる
-    if (u.gal && !u.boom && b.st !== 'ko') { b.y = lerp(b.y, 1.1, .12); b.vy = 0; }
-    if (u.gal) {
-      const grow = clamp((t-u.gal)/.8, 0, 1)*fade, squeeze = u.halo ? clamp((t-4)/.55, 0, 1) : 0;
-      // 時間がたつほど速く回る銀河
-      const spin = (t-u.gal)*(t-u.gal)*1.6 + t*2;
-      if (!u.boom || t < 4.75) rGalaxyItems(u.items, b.x, y, -.2, 4.4*grow*(1 - squeeze*.85), spin, .62, 30, 3);
-      else rGalaxyItems(u.items, b.x, y, -.4, 3 + (t-4.55)*9*fade, spin*.4, .62, 14*fade|0, 3);
-    }
-    if (u.halo && !u.boom) {
-      // 見えなかった質量が姿を現す
-      const k = clamp((t-u.halo)/.5, 0, 1), squeeze = clamp((t-4)/.55, 0, 1), r = (.3 + k*2.1)*(1 - squeeze*.8);
-      u.items.push({ g:'sphere', x:b.x, y, z:-1.6, sx:r*1.25, sy:r*1.25, sz:r*.3, c:R_VOID, glow:0 });
-      for (let i = 0; i < 4; i++) u.items.push({ g:'torus', x:b.x, y, z:-.4, rx:i*.75 + t*(1.5+i*.4), ry:t*2 + i*1.6, sx:r*(1.25+i*.14), sy:.14, sz:r*(1.25+i*.14), c:[R_VIO,R_PINK,R_ICE,[1,.9,1]][i], glow:1 });
-      if (Math.random() < .9) rImplode(b.x, y, 3.6, 2);
-    }
+    if (!u.open) return;
+    // 相手は穴の前で捕まる
+    if (!u.boom && b.st !== 'ko') { b.y = lerp(b.y, .9, .12); b.vy = 0; }
+    const grow = clamp((t-u.open)/.7, 0, 1), squeeze = clamp((t-4.1)/.45, 0, 1), after = u.boom ? clamp((t-u.boom)/.3, 0, 1) : 0;
+    const r = 1.35*grow*(1 - squeeze*.55)*(1 - after);
+    rHole(u.items, b.x, (u.boom ? u.boomY : (u.boomY = b.y + 1.2)), -1.1, r, t*(1 + squeeze*2), true);
   }
 };
 const RUBIN_ULT_POSE = [
@@ -2183,19 +2171,19 @@ const RUBIN_ULT_POSE = [
 
 /* ---------- 銀河の天文台 ---------- */
 function buildGalaxyDome(add) {
-  const vio = [.6,.35,1], ice = [.5,.75,1], pink = [1,.45,.9], metal = [.3,.32,.44];
-  // 夜空の大きな渦巻銀河
-  const gx = 0, gy = 3.9, gz = -22, C = [vio, ice, pink];
-  add('sphere', gx, gy, gz, 1.1, 1.1, 1.1, [1,.93,.85], { e:1 });
-  for (let a = 0; a < 3; a++) for (let i = 2; i < 26; i++) { const u = i/26, q = a*2.094 + u*4.2, r = 11*u, s = .34 - u*.22;
-    add('sphere', gx+Math.cos(q)*r + rnd(.5,-.5), gy+Math.sin(q)*r*.42 + rnd(.4,-.4), gz, s, s, s, i%6 === 0 ? [1,.95,.85] : C[a], { e:1 }); }
-  for (let i = 0; i < 60; i++) { const s = rnd(.09,.03); add('sphere', rnd(30,-30), rnd(16,1), rnd(-18,-32), s, s, s, i%3 ? [1,.95,.9] : ice, { e:1 }); }
-  // 望遠鏡とドームの支柱
+  const metal = [.18,.18,.19], C = [R_HOT, R_AMB, R_DEEP], gx = 0, gy = 2.1, gz = -22;
+  // 夜空のブラックホール: 黒い球・光の輪・横に広がる円盤
+  add('sphere', gx, gy, gz, 2.6, 2.6, 2.6, [0,0,0]);
+  for (let i = 0; i < 46; i++) { const a = i*6.283/46; add('sphere', gx+Math.cos(a)*2.85, gy+Math.sin(a)*2.85, gz, .11, .11, .11, [.9,.9,.95], { e:.8 }); }
+  for (let k = 0; k < 3; k++) { const R = 4.6 + k*1.7, m = 60 + k*14;
+    for (let i = 0; i < m; i++) { const a = i*6.283/m + rnd(.05,-.05); if (Math.sin(a) < -.1 && Math.abs(Math.cos(a))*R < 2.7) continue;
+      add('sphere', gx+Math.cos(a)*R, gy+Math.sin(a)*R*.14, gz+Math.sin(a)*1.5, .2 - k*.04, .07, .1, C[k].map(v => v*.8), { e:.7 }); } }
+  for (let i = 0; i < 60; i++) { const s = rnd(.07,.025); add('sphere', rnd(30,-30), rnd(14,.5), rnd(-24,-32), s, s, s, [.8,.78,.74], { e:.8 }); }
+  // 望遠鏡
   for (const [x, s] of [[-9.8,1],[9.8,-1]]) {
-    add('cyl', x, .9, -6, .35, 2.2, .35, metal); add('cyl', x+s*.6, 2.7, -6, .55, 3.2, .55, [.75,.74,.85], { rz:-s*.75 }); add('torus', x+s*1.65, 3.8, -6, .62, 1, .62, vio, { rz:-s*.75, e:1 });
+    add('cyl', x, .9, -6, .35, 2.2, .35, metal); add('cyl', x+s*.6, 2.7, -6, .55, 3.2, .55, [.33,.33,.35], { rz:-s*.75 }); add('torus', x+s*1.65, 3.8, -6, .62, 1, .62, R_DEEP, { rz:-s*.75, e:.6 });
   }
-  for (const x of [-13,13]) { add('box', x, 3.5, -10, .6, 8, .6, metal); add('sphere', x, 7.8, -10, .4, .4, .4, pink, { e:1, bob:.25 }); }
-  for (const [x, y, z, r] of [[-5.5,3.6,-11,.55],[6,4.4,-12,.8]]) { add('sphere', x, y, z, r, r, r, [.03,0,.07], { bob:.3 }); add('torus', x, y, z, r*1.8, .4, r*1.8, vio, { e:1, rx:.4, spin:.8, bob:.3 }); }
+  for (const x of [-13,13]) add('box', x, 3.5, -10, .6, 8, .6, metal);
 }
 </script>
 <script>
@@ -2290,7 +2278,7 @@ const TRAITS = (() => {
     darwin:'形態ごとの特性・進化で回復',
     schro:'当たるたびに「観測」され、威力が強・中・弱に変わる',
     dirac:'物質と反物質の印をぶつけて「対消滅」させると追加ダメージ',
-    rubin:'当てるほど相手に暗黒質量が溜まり、崩壊させると大ダメージ'
+    rubin:'攻撃中は重力で相手を引き寄せる。当てて溜めた暗黒質量を崩壊させると大ダメージ'
   };
   for (const c of CHARS) if (TEXT[c.id]) c.info[0] = c.info[0].split('。')[0] + '。特性: ' + TEXT[c.id];
 
@@ -2326,7 +2314,7 @@ const TRAITS = (() => {
       if (is(a, 'curie')) b.rad = 3;
       if (o.ult) return o;
       if (is(a, 'dirac')) o = diracMarkHit(a, b, o);
-      if (is(a, 'rubin')) rubinMassHit(a, b, o);
+      if (is(a, 'rubin')) o = rubinMassHit(a, b, o);
       // シュレディンガー: 当たった瞬間に威力が確定する
       if (is(a, 'schro') && !o.moon) {
         const r = qroll(a);
@@ -2359,6 +2347,8 @@ const TRAITS = (() => {
       if (is(f, 'newton') && f.st !== 'ko') { const b = enemy(f), dx = f.x - b.x; if (Math.abs(dx) > 1.2 && Math.abs(dx) < 4.5 && ['idle','attack','hurt'].includes(b.st) && !(b.inv > 0)) b.x += Math.sign(dx)* 1.8*dt; }
       // 長さの収縮: 打撃が出る前は、相手との距離が縮む
       if (is(f, 'einstein') && f.st === 'attack' && f.hits < f.move.hit.length && f.y <= .05) { const b = enemy(f), dx = b.x - f.x; if (Math.abs(dx) > 1.3 && Math.abs(dx) < 3.6 && dx*f.facing > 0) f.x += f.facing*6*dt; }
+      // ルービン: 攻撃を出す間、重力で相手を引き寄せる
+      if (is(f, 'rubin') && f.st === 'attack' && f.hits < f.move.hit.length) { const b = enemy(f), dx = f.x - b.x; if (Math.abs(dx) > 1.3 && Math.abs(dx) < 3.6 && ['idle','attack','hurt'].includes(b.st) && !(b.inv > 0)) b.x += Math.sign(dx)*3*dt; }
       diracTick(f, dt);
       rubinTick(f, dt);
       f.moonCd = Math.max(0, f.moonCd - dt); f.rad = Math.max(0, f.rad - dt);
@@ -2541,6 +2531,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
     if (form === 3) part(up, 'sphere', [.35,.5,.28], 0, .03, side*.05, .2, .15, .18);
     if (musashi) musashiArm(add, fore, side, pose, opt.swords);
     if (def.id === 'dirac') diracArm(part, fore, side);
+    if (def.id === 'rubin') rubinArm(out, fore, side, a, tint);
     if (side === 1) {
       if (def.id === 'galileo') { const tl = J(fore, .02, -.4, 0, 0, 0, Math.PI/2);
         part(tl, 'cyl', acc, 0, -.3, 0, .06, .75, .06); part(tl, 'cyl', [.3,.18,.1], 0, -.05, 0, .075, .3, .075); part(tl, 'cyl', [.6,.9,1], 0, -.69, 0, .085, .06, .085, 0, .8); }
@@ -2729,8 +2720,8 @@ function damage(a, b, dmg, o = {}) {
     post.shake = Math.max(post.shake, Math.min(.35, d*.014));
     spark(cx-dir*.2, cy, .4, col, 14+d|0, 7+d*.2, .15, .4); spark(cx, cy, .5, [1,1,1], 6, 9, .1, .2);
     ring(cx, cy, col, .1, .8+d*.07, .25);
-    mote(cx, cy, .6, col, .8+d*.04, .14);
-    if (d > 11) { ripple(cx, cy, .03+d*.001); flash(col, .18); }
+    if (a.def.id !== 'rubin') mote(cx, cy, .6, col, .8+d*.04, .14);
+    if (d > 11 && a.def.id !== 'rubin') { ripple(cx, cy, .03+d*.001); flash(col, .18); }
     if (!Sound.hit(a, dmg, o)) sfx(130-Math.min(60, d*3), .14+d*.006, 'square', .12, .3, .1+d*.004);
   }
   if (b.hp <= 0) { b.hp = 0; b.st = 'ko'; b.t = 0; b.vy = 7; b.vx = (Math.sign(b.x-a.x)||1)*5; roundEnd = .001; slow = 1.3; flash([1,1,1], .7); ripple(cx, cy, .09); banner('K.O.'); if (!Sound.play('ko')) sfx(70, 1.1, 'sawtooth', .2, .2, .2); }
@@ -3063,7 +3054,7 @@ function think(f, dt) {
   else if (b.y > 1 && dist < 2 && r < .6) brain.press.cmd = r < .3 ? 'cmdC' : 'up';
   else if (ranged && dist > 3.5) { if (r < .35) brain.press.light = true; else if (r < .55) brain.press.cmd = 'cmdA'; else if (r < .65) brain.press.heavy = dist < 5; else if (r < .75 && f.def.id === 'curie') brain.press.special = true; else brain.held[toward] = true; }
   else if (f.def.id === 'ada' && dist > 2.4 && dist < 6.5 && r < .65) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .42) brain.press.heavy = true; else brain.press.cmd = pick(['cmdA','back','cmdB']); }
-  else if (f.def.id === 'rubin' && dist > 2.4 && dist < 7 && r < .7) { if (f.cd.special <= 0 && (r < .15 || (b.dmass >= 3 && r < .4))) brain.press.special = true; else if (r < .34 && dist < 4) brain.press.heavy = true; else brain.press.cmd = pick(dist < 4.6 ? ['cmdA','cmdB','fwd','back'] : ['cmdA']); }
+  else if (f.def.id === 'rubin' && dist > 2.4 && dist < 5.5 && r < .6) { brain.press.cmd = pick(dist < 3.6 ? ['fwd','cmdB','cmdB','cmdA'] : ['cmdA','fwd']); }
   else if (f.def.id === 'dirac' && dist > 2.3 && dist < 7 && r < .7) { if (f.cd.special <= 0 && r < .2 && dist < 5) brain.press.special = true; else if (r < .36) brain.press.heavy = true; else brain.press.cmd = pick(dist < 3.6 ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','fwd']); }
   else if (f.def.id === 'schro' && dist > 2.1 && dist < 5 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .4) brain.press.heavy = true; else brain.press.cmd = pick(f.stay ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','back','fwd','fwd']); }
   else if (f.def.id === 'hooke' && dist > 2.1 && dist < 6 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (dist < 3.3 && r < .28) brain.press.heavy = true; else if (dist < 3.3) brain.press.cmd = pick(['fwd','fwd','back','down','cmdB']); else brain.press.cmd = pick(['cmdA','cmdB']); }
@@ -3399,7 +3390,7 @@ function moveList(d) {
     '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ',
     ...(d.id === 'musashi' ? ['', '【二天ゲージ】コマンド技が当たったら、通常攻撃でキャンセルできる。1コンボに2回まで。コンボが終わると回復'] : []),
     ...(d.id === 'dirac' ? ['', '【印】通常・方向技は物質(e⁻)、強・特殊・コマンド技は反物質(e⁺)の印を相手に5秒つける', '【対消滅】逆の印を持つ攻撃を当てると追加ダメージ(+7、1コンボ3回まで)', 'CPT反転は印を反転させるので、印があれば必ず対消滅する', '対生成弾は物質と反物質の2発。両方当てるとその場で対消滅する', '置き土産: ←＋攻撃で反物質を残す(4秒)。触れると爆発する'] : []),
-    ...(d.id === 'rubin' ? ['', '【暗黒質量】攻撃を当てるたびに相手へ溜まる(最大5)。相手は少しずつ動きが遅くなる。7秒当てないと消える', '【質量崩壊】特殊「暗黒ハロー」と必殺技は、溜めた数×3だけ威力が上がる(溜めは使い切る)', '重力レンズ: ←＋攻撃で歪みを残す。相手が触れると弾ける'] : []),
+    ...(d.id === 'rubin' ? ['', '【暗黒質量】攻撃を当てるたびに相手へ溜まる(最大5)。相手は少しずつ動きが遅くなる。7秒当てないと消える', '【質量崩壊】特殊「暗黒崩壊」と必殺技は、溜めた数×3だけ威力が上がる(溜めは使い切る)'] : []),
     ...(d.id === 'schro' ? ['', '【遅延分身】打撃・波束の収縮・波動関数は、少し遅れて分身がもう一度攻撃する(1コンボで分身が当たるのは4回まで)。本体が攻撃を受けると分身は消える',
     '【待機分身】←＋攻撃でその場に分身を残す(5秒)。以後の攻撃を分身の位置からも繰り出す。挟み撃ちはガードできない',
     '【入れ替え】待機分身がいるとき ↓↙←：本体と分身の位置を交換し、そのまま次の技を出せる',
@@ -3521,7 +3512,8 @@ function buildGlows() {
 }
 function drawItems(list, items) {
   for (const p of items) {
-    list.push({ g:p.g||'sphere', m:M.trs(p.x, p.y, p.z, p.rx||0, p.ry === undefined ? post.time : p.ry, 0, p.sx||p.r, p.sy||p.r, p.sz||p.r), c:p.c, e:p.glow||.25 });
+    if (p.g === 'flame') { list.push(p); continue; }
+    list.push({ g:p.g||'sphere', m:M.trs(p.x, p.y, p.z, p.rx||0, p.ry === undefined ? post.time : p.ry, p.rz||0, p.sx||p.r, p.sy||p.r, p.sz||p.r), c:p.c, e:p.glow||.25, a:p.a });
     if (p.ring) list.push({ g:'torus', m:M.trs(p.x, p.y, p.z, .5, 0, .3, p.r*1.8, p.r, p.r*1.8), c:[.95,.8,.5], e:.6 });
   }
 }
@@ -3874,7 +3866,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 15, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 16, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
