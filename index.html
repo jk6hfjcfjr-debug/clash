@@ -82,9 +82,9 @@ body.editing #touch{display:flex}body.editing #touch button,body.editing #stick{
 body.editing #touch button.drag,body.editing #stick.drag{filter:brightness(1.8);z-index:3}
 body.editing #touch .acts .j{display:block}body.editing #touch button.cool{opacity:1}
 @media(max-height:500px){#title{gap:6px;padding:6px 16px 2vh}#title .btn{padding:8px 40px}#title h1{font-size:13vh}}
-#roster{grid-template-columns:repeat(12,minmax(0,88px))}
+#roster{grid-template-columns:repeat(13,minmax(0,88px))}
 @media(max-width:700px){#roster{grid-template-columns:repeat(6,minmax(0,1fr))}}
-@media(max-height:500px){#roster{grid-template-columns:repeat(12,minmax(0,62px))}}
+@media(max-height:500px){#roster{grid-template-columns:repeat(13,minmax(0,62px))}}
 #online input{font:inherit;font-size:20px;font-weight:800;letter-spacing:.25em;text-transform:uppercase;width:11em;text-align:center;padding:8px;background:#111a36;color:#fff;border:1px solid #9bd7ff;-webkit-user-select:text;user-select:text;touch-action:auto}
 #oRoom{display:flex;flex-direction:column;align-items:center;gap:8px}
 #oCode{font-size:clamp(34px,9vw,60px);letter-spacing:.3em;color:#ffe24a;-webkit-user-select:text;user-select:text}
@@ -126,7 +126,7 @@ body.watch #touch,body.watch #keys{display:none!important}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.23　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.25　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -1610,7 +1610,7 @@ const ANNI_BONUS = 7, ANNI_MAX = 3;
   });
 })();
 
-/* ---------- 見た目: 銀髪・黒いロングコート・両腕の光の刃・背中の反物質コア (描画だけなので実時間で回してよい) ---------- */
+/* ---------- 見た目: 銀髪・黒いロングコート・両腕の光の刃 (描画だけなので実時間で回してよい) ---------- */
 function diracBody(part, chest, head, def, root, pose) {
   const hair = hex(def.hair), coat = hex(def.coat), dark = [.04,.02,.07], t = performance.now()/1000;
   // 逆立てて後ろに流した銀髪
@@ -1633,11 +1633,6 @@ function diracBody(part, chest, head, def, root, pose) {
     part(root, 'box', coat, -.2 + Math.sin(a)*.38, -.38, z, .05, .82, w, a);
     part(root, 'box', k === 1 ? [.5,.2,.8] : k ? D_MAT : D_ANTI, -.2 + Math.sin(a)*.8, -.38 - Math.cos(a)*.42, z, .06, .035, w, a, 1);
   }
-  // 背中の反物質コアと、回る破片の輪
-  part(chest, 'sphere', dark, -.46, .72, 0, .13, .13, .13);
-  part(chest, 'torus', D_ANTI, -.46, .72, 0, .21, .2, .21, 1.5708, 1);
-  for (let i = 0; i < 6; i++) { const q = t*1.6 + i*1.047, y = .72 + Math.sin(q)*.56, z = Math.cos(q)*.56;
-    part(chest, 'cone', i%2 ? D_MAT : D_ANTI, -.46, y, z, .045, .26, .03, 0, 1, 1.5708 - q); }
 }
 function diracArm(part, fore, side) {
   const c = side > 0 ? D_MAT : D_ANTI, dark = [.07,.05,.12];
@@ -1838,6 +1833,372 @@ function buildDiracSea(add) {
 }
 </script>
 <script>
+'use strict';
+/* キャラごとの衣装と目印。描画だけ。座標は x=前, y=上, z=横 (chest は腰が0、首が約.7) */
+(() => {
+  const by = id => CHARS.find(c => c.id === id);
+  Object.assign(by('einstein'), { coat:0xb5852f, pants:0x5c5a60 });
+  Object.assign(by('newton'), { coat:0x9c1f2e, pants:0x2a1c26 });
+  Object.assign(by('tesla'), { coat:0x121a30, pants:0x0e1220 });
+  Object.assign(by('curie'), { coat:0x17181f, skirt:1 });
+  Object.assign(by('galileo'), { coat:0x4a2a86, skirt:1 });
+  Object.assign(by('darwin'), { coat:0x6b4a2a, pants:0x3a3226 });
+  Object.assign(by('schro'), { coat:0x767d8c, pants:0x454957 });
+})();
+
+const LOOK_WHITE = [.95,.94,.9], LOOK_GOLD = [.95,.74,.25], LOOK_BLACK = [.06,.05,.07], LOOK_LEATHER = [.36,.2,.1];
+/* 前開きの上着の裾 */
+function coatTails(part, root, col, len, rz = -.14) {
+  for (const z of [-1, 1]) part(root, 'box', col, -.09, -len/2, z*.17, .1, len, .19, rz);
+  part(root, 'box', col, -.19, -len/2, 0, .07, len, .2, rz*1.4);
+}
+
+const CHAR_LOOKS = {
+  /* 爆発した白髪・大きな口ひげ・からし色のセーター・サスペンダー・パイプ */
+  einstein(part, chest, root, head, def) {
+    const h = [.97,.97,.98], knit = [.55,.38,.12];
+    for (const [x,y,z,r] of [[-.05,.44,0,.13],[-.17,.4,.12,.12],[-.17,.4,-.12,.12],[.06,.42,.12,.09],[.06,.42,-.12,.09],[-.08,.3,.24,.12],[-.08,.3,-.24,.12],[-.2,.24,.2,.11],[-.2,.24,-.2,.11],[-.29,.32,0,.12]]) part(head, 'sphere', h, x, y, z, r, r, r);
+    for (const z of [-1, 1]) { part(head, 'cone', h, -.1, .5, z*.2, .06, .2, .06, .2, 0, z*.7); part(head, 'sphere', [.82,.82,.84], .2, .09, z*.07, .05, .042, .09); }
+    part(head, 'cyl', LOOK_LEATHER, .28, .02, .06, .018, .16, .018, 1.2); part(head, 'cyl', LOOK_LEATHER, .37, .05, .06, .05, .09, .05); part(head, 'sphere', [1,.5,.15], .37, .1, .06, .03, .02, .03, 0, 1);
+    part(chest, 'torus', knit, .01, .67, 0, .15, 1.3, .17);
+    part(chest, 'torus', knit, 0, .08, 0, .23, 1.2, .29);
+    for (const z of [-1, 1]) { part(chest, 'box', LOOK_LEATHER, .26, .36, z*.15, .025, .6, .05); part(chest, 'sphere', LOOK_GOLD, .28, .12, z*.15, .025, .03, .03); }
+  },
+  /* 胸まで垂れる巻き毛のかつら・レースの胸飾り・金ボタンの赤い長上着 */
+  newton(part, chest, root, head, def) {
+    const h = [.9,.89,.95], coat = hex(def.coat);
+    for (let i = 0; i < 6; i++) for (const z of [-1, 1]) part(head, 'sphere', h, -.04 - (i%2)*.05, .24 - i*.11, z*(.2 + Math.sin(i*.8)*.05), .1, .09, .1);
+    for (const z of [-1, 1]) part(head, 'sphere', h, .02, .39, z*.09, .12, .1, .11);
+    for (let i = 0; i < 4; i++) part(chest, 'sphere', LOOK_WHITE, .25 + (i%2)*.025, .62 - i*.085, 0, .06, .06, .12 - i*.016);
+    for (const z of [-1, 1]) { part(chest, 'box', LOOK_GOLD, .24, .34, z*.15, .025, .62, .035); for (let i = 0; i < 5; i++) part(chest, 'sphere', LOOK_GOLD, .27, .56 - i*.11, z*.19, .028, .028, .028, 0, .35); part(chest, 'sphere', LOOK_GOLD, 0, .72, z*.33, .13, .05, .13, 0, .2); }
+    coatTails(part, root, coat, .66);
+    for (const z of [-1, 1]) part(root, 'box', LOOK_GOLD, -.09, -.66, z*.17, .11, .04, .2, -.14);
+  },
+  /* ぴったり分けた黒髪・細い口ひげ・高い立ち襟・蝶ネクタイ・長い燕尾・銅のコイル */
+  tesla(part, chest, root, head, def) {
+    const coat = hex(def.coat), copper = [.85,.45,.2], blue = [.35,.75,1];
+    for (const z of [-1, 1]) { part(head, 'sphere', hex(def.hair), -.02, .34, z*.085, .2, .09, .095); part(head, 'box', LOOK_BLACK, .21, .095, z*.065, .02, .018, .11, 0, 0, z*-.3); part(chest, 'box', LOOK_WHITE, .07, .72, z*.11, .13, .13, .03, 0, 0, z*.3); part(chest, 'box', LOOK_BLACK, .27, .62, z*.07, .035, .075, .1, 0, 0, z*.3); }
+    part(head, 'box', [.95,.82,.7], .06, .425, 0, .22, .012, .016);
+    part(chest, 'sphere', LOOK_BLACK, .28, .62, 0, .035, .04, .04);
+    part(chest, 'box', LOOK_WHITE, .245, .46, 0, .03, .24, .11);
+    for (const z of [-1, 1]) { for (let i = 0; i < 4; i++) part(chest, 'torus', copper, -.02, .7 + i*.055, z*.36, .1 - i*.012, .5, .1 - i*.012, 0, .15); part(chest, 'sphere', blue, -.02, .93, z*.36, .06, .06, .06, 0, 1); }
+    coatTails(part, root, coat, .82, -.2);
+  },
+  /* 大きなおだんご髪・黒いロングドレスと白い実験エプロン・光るラジウムの瓶 */
+  curie(part, chest, root, head, def) {
+    const h = hex(def.hair), apron = [.9,.92,.9], glow = [.35,1,.75];
+    part(head, 'sphere', h, -.2, .42, 0, .17, .15, .17);
+    for (const z of [-1, 1]) { part(head, 'sphere', h, .06, .34, z*.13, .1, .085, .09); part(chest, 'sphere', hex(def.coat), 0, .58, z*.31, .16, .15, .15); }
+    part(chest, 'torus', apron, .01, .68, 0, .11, 1.2, .13);
+    part(chest, 'box', apron, .26, .32, 0, .025, .46, .3);
+    for (const z of [-1, 1]) part(chest, 'box', apron, .24, .62, z*.13, .025, .22, .04, 0, 0, z*-.3);
+    part(chest, 'torus', apron, 0, .09, 0, .22, .7, .28);
+    part(root, 'box', apron, .3, -.42, 0, .02, .84, .34, .19);
+    part(chest, 'cyl', glow, .2, .05, .27, .055, .18, .055, 0, 1); part(chest, 'cyl', [.6,.65,.7], .2, .16, .27, .035, .05, .035);
+  },
+  /* 白いひだ襟・金の鎖・紫のビロードの長衣・とがった灰色ひげ・羽根つきの帽子 */
+  galileo(part, chest, root, head, def) {
+    const beard = [.72,.7,.68], coat = hex(def.coat), trim = [.62,.12,.2];
+    part(head, 'cone', beard, .17, -.09, 0, .085, .26, .12, 3.3);
+    part(head, 'cyl', [.3,.14,.5], -.05, .4, 0, .27, .05, .27, .12);
+    part(head, 'cone', [.95,.85,.4], -.14, .45, .12, .03, .2, .05, .7);
+    for (let i = 0; i < 16; i++) { const a = i*.3927; part(chest, 'sphere', LOOK_WHITE, .03 + Math.cos(a)*.2, .68 + (i%2)*.02, Math.sin(a)*.23, .075, .045, .075); }
+    for (let i = 0; i < 9; i++) { const u = i/8*2 - 1; part(chest, 'sphere', LOOK_GOLD, .26, .34 + u*u*.24, u*.2, .032, .032, .032, 0, .4); }
+    part(chest, 'sphere', LOOK_GOLD, .28, .3, 0, .03, .075, .075, 0, .5);
+    part(chest, 'torus', LOOK_GOLD, 0, .08, 0, .24, .8, .29);
+    part(root, 'box', trim, .31, -.42, 0, .02, .86, .1, .19);
+    part(root, 'torus', trim, 0, -.97, 0, .37, .5, .41);
+  },
+  /* はげ頭に長い白ひげ・太い眉・緑のマフラー・探検かばん・肩のフィンチ */
+  darwin(part, chest, root, head, def) {
+    const white = [.93,.93,.9], scarf = [.3,.62,.2], coat = hex(def.coat);
+    part(head, 'sphere', white, .16, -.05, 0, .09, .2, .13); part(head, 'sphere', white, .13, -.19, 0, .06, .11, .09);
+    for (const z of [-1, 1]) { part(head, 'sphere', white, .18, .27, z*.085, .045, .035, .08); part(head, 'sphere', white, -.08, .14, z*.17, .1, .12, .06); }
+    part(chest, 'torus', scarf, .01, .68, 0, .17, 1.8, .2); part(chest, 'box', scarf, -.1, .5, .25, .06, .36, .11, -.2);
+    part(chest, 'box', LOOK_LEATHER, .255, .38, 0, .025, .78, .065, 0, 0, .8);
+    part(chest, 'box', LOOK_LEATHER, 0, .05, -.37, .3, .25, .14); part(chest, 'box', LOOK_GOLD, .16, .09, -.37, .02, .06, .06);
+    // 肩の小鳥
+    part(chest, 'sphere', [.35,.55,.9], -.02, .77, .4, .1, .085, .08); part(chest, 'sphere', [.35,.55,.9], .07, .87, .4, .065, .06, .06);
+    part(chest, 'cone', [1,.65,.1], .15, .86, .4, .025, .08, .025, -1.57); part(chest, 'cone', [.2,.3,.55], -.14, .77, .4, .035, .15, .03, 1.75);
+    part(chest, 'sphere', LOOK_BLACK, .11, .89, .45, .014, .014, .014);
+    coatTails(part, root, coat, .7);
+  },
+  /* つば広の羽根帽子・革の胸当て・工具ベルト・ばねの肩当て */
+  hooke(part, chest, root, head, def) {
+    const hat = [.24,.13,.07], brass = [.88,.66,.28];
+    part(head, 'cyl', hat, -.03, .39, 0, .36, .035, .36, .1); part(head, 'cyl', hat, -.04, .48, 0, .2, .17, .2, .1); part(head, 'torus', brass, -.04, .43, 0, .21, .5, .21, .1);
+    part(head, 'cone', [1,.55,.15], -.16, .54, -.1, .045, .28, .08, .8);
+    part(chest, 'box', LOOK_LEATHER, .25, .3, 0, .035, .46, .34);
+    for (const z of [-1, 1]) { part(chest, 'box', LOOK_LEATHER, .23, .6, z*.14, .03, .2, .05); for (let i = 0; i < 4; i++) part(chest, 'torus', brass, 0, .66 + i*.045, z*.36, .13, .45, .13, 0, .15); }
+    part(chest, 'torus', hat, 0, .08, 0, .24, 1, .3);
+    part(chest, 'torus', brass, .28, .3, .06, .07, .25, .07, 1.57, .3); part(chest, 'box', [.7,.72,.76], .29, .08, -.14, .03, .2, .045, .25);
+    coatTails(part, root, hex(def.coat), .55);
+  },
+  /* ふくらんだ袖・白いレースの襟・大きなリボン・ドレスの裾飾り */
+  ada(part, chest, root, head, def) {
+    const lace = [.98,.93,.96], coat = hex(def.coat), pink = [1,.45,.74];
+    for (const z of [-1, 1]) { part(chest, 'sphere', coat, 0, .55, z*.34, .21, .19, .18); part(chest, 'box', pink, .27, .08, z*.09, .04, .09, .15, 0, .25, z*.35); }
+    for (let i = 0; i < 11; i++) { const a = -1.9 + i*.38; part(chest, 'sphere', lace, .02 + Math.cos(a)*.23, .6 + Math.abs(a)*.035, Math.sin(a)*.27, .065, .05, .065); }
+    part(chest, 'torus', pink, 0, .1, 0, .22, .9, .28);
+    part(root, 'torus', lace, 0, -.97, 0, .37, .7, .41); part(root, 'torus', pink, 0, -.7, 0, .28, .5, .31);
+  },
+  /* 明るい灰色の背広・濃い色のベスト・白シャツ */
+  schro(part, chest, root, head, def) {
+    const vest = [.22,.18,.34];
+    part(chest, 'box', vest, .24, .26, 0, .035, .42, .24);
+    part(chest, 'box', LOOK_WHITE, .25, .55, 0, .032, .2, .14);
+    for (const z of [-1, 1]) { part(chest, 'box', hex(def.coat), .262, .5, z*.13, .035, .36, .08, 0, 0, z*.42); }
+    for (let i = 0; i < 3; i++) part(chest, 'sphere', LOOK_GOLD, .275, .36 - i*.1, 0, .022, .022, .022, 0, .3);
+    coatTails(part, root, hex(def.coat), .45);
+  }
+};
+</script>
+<script>
+'use strict';
+/* ヴェラ・ルービン: 銀河の回転とダークマター。当てるたびに相手へ「暗黒質量」を溜め、崩壊させて大ダメージ */
+const R_VIO = [.62,.3,1], R_PINK = [1,.45,.95], R_ICE = [.55,.8,1], R_STAR = [1,.95,.85], R_VOID = [.015,0,.035];
+const MASS_MAX = 5;
+
+(() => {
+  const M_ = (name, d, k, hit = [], ev = [], extra = {}) => mv(d, k, hit, ev, Object.assign({ name }, extra));
+  const low = { box:[0,.8] };
+
+  STAGES.push({ name:'銀河の天文台', sky:0x02030c, key:0xe8ecff, rim:0x9a4cff, floor:0x0c0b1c, line:[.6,.4,1] });
+  IDLE.rubin = { c:-4, h:4, aR:46, eR:70, aL:-14, eL:40, lR:8, kR:-8, lL:-8, kL:-6 };
+
+  CHARS.push({ id:'rubin', name:'ルービン', full:'ヴェラ・ルービン', field:'天文学 / ダークマター', col:'#b58cff', glow:[.68,.42,1],
+    coat:0x2a2160, pants:0x1a1638, accent:0xc9a2ff, hair:0xe6e4ee, style:'rubin', speed:4.8, stage:12, skirt:1,
+    info:['見えない質量を操る。当てるたびに相手へ「暗黒質量」が溜まり、体が重くなる','銀河回転：目の前に渦巻銀河を広げて巻き込み、何度も当たる','暗黒ハロー：相手を黒い球で包み、潰す。溜めた暗黒質量の分だけ威力が上がる','ダークマター・ハロー：宇宙に銀河が広がり、見えない質量が姿を現して超新星爆発'],
+    ult:{ r:6, g:true, h:1.8 },
+    light:[
+      M_('重力の掌', .34, [[0,{}],[.07,{aR:20,eR:125,sp:-22}],[.12,{aR:96,eR:2,sp:22,c:-14,x:.28,lR:38,kR:-28}],[.23,{aR:84}]], [[.11,2.2,5,1,0,.05]], [[.1,'rPalm',{h:1.4}]]),
+      M_('レンズの掌', .36, [[0,{}],[.07,{aL:14,eL:128,sp:26}],[.12,{aL:100,eL:2,sp:-24,c:-16,x:.36,lL:30,lR:-12}],[.24,{aL:90}]], [[.11,2.2,5,1.2,0,.05]], [[.1,'rPalm',{h:1.35}]]),
+      M_('星雲の渦', .58, [[0,{}],[.13,{aR:-40,eR:40,aL:40,eL:100,sp:-50,y:-.18,c:-8}],[.22,{aR:110,eR:0,aL:90,eL:10,c:-24,sp:40,x:.42,lR:50,kR:-44,lL:-32}],[.38,{aR:100,aL:80,x:.4}]], [[.2,2.3,7.5,3.5,1,.12]], [[.19,'rSwirl',{}]]) ],
+    heavy: M_('銀河回転', 1.0, [[0,{}],[.2,{aR:150,eR:40,aL:150,eL:40,c:6,h:-12,y:-.1}],[.34,{aR:96,eR:0,aL:88,eL:6,c:-16,y:-.2,x:.2,lR:48,kR:-46,lL:-34}],[.8,{aR:100,aL:84,c:-14,x:.2,y:-.2}]], [], [[.08,'charge',{}],[.33,'rGalaxy',{}]]),
+    special: Object.assign(M_('暗黒ハロー', .66, [[0,{}],[.16,{aR:160,eR:30,aL:40,eL:90,h:-14,c:6}],[.3,{aR:80,eR:10,aL:70,eL:20,c:-22,y:-.2,x:.2}],[.5,{aR:60,aL:52}]], [], [[.18,'rHalo',{}]]), { cd:8 }),
+    fwd: M_('彗星脚', .52, [[0,{}],[.09,{y:-.3,c:-20,lR:60,kR:-90,aR:-40}],[.19,{y:-.05,c:24,lR:96,kR:-2,lL:-30,kL:-50,aR:-50,aL:60,x:.35}],[.36,{lR:90,x:.3}]], [[.19,2.4,8,3,1,.11]], [[.08,'dash',{v:9.5,t:.13,ghost:1,stop:1}],[.17,'rComet',{}]]),
+    back: M_('重力レンズ', .46, [[0,{}],[.1,{c:10,aR:100,eR:10,aL:90,eL:20,x:-.15}],[.22,{c:12,aR:92,aL:84,x:-.3,lR:40,kR:-20}],[.36,{x:-.3}]], [], [[.1,'rLens',{}],[.12,'dash',{v:-9,t:.14,ghost:1}]]),
+    down: M_('暗黒の潮汐', .5, [[0,{}],[.12,{y:-.55,c:-26,aR:30,eR:20,aL:-40,lR:78,kR:-116,lL:-10,kL:-96}],[.2,{y:-.62,c:-34,aR:70,eR:0,aL:40,eL:20,lR:70,kR:-100,lL:-30,kL:-100}],[.36,{y:-.58,aR:64}]], [[.18,2.35,6.5,1,5,.09]], [[.16,'rTide',{}]], low),
+    air: M_('流星落下', .5, [[0,{}],[.11,{c:12,aR:170,aL:170,lR:60,kR:-110}],[.2,{c:-38,aR:40,aL:34,eR:0,eL:0,lR:24,kR:-30,lL:-36,kL:-60}],[.44,{aR:30}]], [[.19,2,10,2,-7,.12]], [[.17,'rMeteor',{}]], { box:[-1.8,1.9], air:1 }),
+    up: M_('超新星', .56, [[0,{}],[.13,{y:-.5,c:-28,aR:-10,eR:70,aL:-10,eL:70,lR:58,kR:-84}],[.21,{y:.14,c:10,h:-24,aR:174,eR:0,aL:160,eL:10}],[.4,{aR:166,aL:150}]], [[.18,1.9,9,.6,9,.12]], [[.17,'rNova',{}]], { box:[0,4] }),
+    cmdA: M_('ダークマター弾', .66, [[0,{}],[.14,{aR:30,eR:120,aL:30,eL:120,sp:-34,y:-.18}],[.24,{aR:100,eR:0,aL:88,eL:8,sp:14,c:-14,x:.24,lR:46,kR:-36}],[.48,{aR:94,aL:80}]], [], [[.05,'charge',{}],[.23,'rOrb',{}]]),
+    cmdB: M_('重力井戸', .74, [[0,{}],[.14,{aR:100,eR:0,aL:90,eL:0,c:-10,x:.2}],[.26,{aR:104,eR:0,aL:96}],[.42,{aR:40,eR:125,aL:30,eL:120,c:16,x:-.25,sp:-20}],[.58,{aR:36,eR:128}]], [[.24,5,7,0,0,.1]], [[.21,'rWell',{}]], { pull:1.2, stun:.8 }),
+    cmdC: M_('螺旋銀河昇', .74, [[0,{}],[.11,{y:-.55,c:-28,aR:-20,aL:-20,lR:76,kR:-112}],[.2,{y:.24,c:14,h:-20,aR:175,eR:0,aL:-100,eL:10,lR:80,kR:-90,lL:-20}],[.36,{sp:360,aR:172}],[.54,{sp:720,aR:120}]], [[.19,1.9,6,.8,11,.11],[.34,2.1,5,1.6,0,.11]], [[.16,'hop',{vx:1.8,vy:9.5}],[.17,'rHelix',{}]], { box:[0,4.2] })
+  });
+})();
+
+/* ---------- 見た目: 短い白髪のおばあちゃん・大きな丸眼鏡・真珠の首飾り・星のブローチのカーディガン ---------- */
+CHAR_LOOKS.rubin = function (part, chest, root, head, def) {
+  const hair = hex(def.hair), coat = hex(def.coat), frame = [.35,.18,.5], lav = [.55,.42,.85], pearl = [.97,.95,.92], gold = [1,.82,.35];
+  // ふんわり短い巻き毛
+  for (const [x,y,z,r] of [[.06,.39,0,.11],[-.06,.42,.09,.11],[-.06,.42,-.09,.11],[-.17,.34,0,.12],[.02,.34,.16,.09],[.02,.34,-.16,.09],[-.1,.27,.19,.1],[-.1,.27,-.19,.1],[-.2,.22,.09,.1],[-.2,.22,-.09,.1],[-.14,.13,.15,.085],[-.14,.13,-.15,.085]]) part(head, 'sphere', hair, x, y, z, r, r*.9, r);
+  for (const z of [-1, 1]) { part(head, 'torus', frame, .212, .2, z*.078, .066, .12, .066, 1.5708, .15); part(head, 'box', frame, .08, .21, z*.165, .24, .014, .014); part(head, 'sphere', gold, -.02, .08, z*.19, .03, .03, .025, 0, .5); }
+  part(head, 'box', frame, .216, .21, 0, .014, .014, .03);
+  // カーディガンと首飾り
+  part(chest, 'box', lav, .235, .42, 0, .04, .46, .16);
+  for (let i = 0; i < 11; i++) { const u = i/10*2 - 1; part(chest, 'sphere', pearl, .25 - u*u*.08, .57 + u*u*.12, u*.19, .032, .032, .032, 0, .25); }
+  for (const z of [-1, 1]) { part(chest, 'box', coat, .262, .34, z*.12, .03, .58, .07); part(chest, 'sphere', coat, 0, .57, z*.3, .15, .14, .14); }
+  for (let i = 0; i < 3; i++) part(chest, 'sphere', gold, .285, .36 - i*.13, .1, .022, .022, .022, 0, .3);
+  // 渦巻き銀河のブローチ
+  part(chest, 'sphere', gold, .29, .48, -.13, .035, .035, .035, 0, 1);
+  for (let i = 0; i < 8; i++) { const a = i*.75, r = .03 + i*.009; part(chest, 'sphere', i%2 ? R_ICE : R_PINK, .285, .48 + Math.sin(a)*r, -.13 + Math.cos(a)*r, .014, .014, .014, 0, 1); }
+  part(root, 'torus', lav, 0, -.97, 0, .37, .7, .41, 0, .35);
+};
+
+/* ---------- 暗黒質量 ---------- */
+function rubinMassHit(a, b, o) {
+  if (o.collapse) return o;
+  if (b.dmass < MASS_MAX) { b.dmass++; say('暗黒質量 ' + b.dmass, b.x, b.y+3.1, '#c9a2ff', 20, .55, .5); }
+  b.dmt = 7;
+  return o;
+}
+function rubinTick(f, dt) {
+  if (!f.dmass) return;
+  if ((f.dmt -= dt) <= 0 || f.st === 'ko') { f.dmass = 0; return; }
+  // 溜まった質量は、体のまわりを回る光で見せる
+  for (let i = 0; i < f.dmass; i++) { const q = f.clock*3.2 + i*6.283/f.dmass; mote(f.x + Math.cos(q)*.95, f.y+1.1 + Math.sin(q)*.34, Math.sin(q)*.7, i%2 ? R_PINK : R_VIO, .19, .08); }
+}
+
+/* ---------- 共通の描画: 渦巻銀河と黒い球 ---------- */
+function rGalaxyItems(out, x, y, z, R, spin, tilt, n = 14, arms = 3) {
+  const ct = Math.cos(tilt), st = Math.sin(tilt), C = [R_VIO, R_ICE, R_PINK];
+  for (let a = 0; a < arms; a++) for (let i = 0; i < n; i++) {
+    const u = (i+1)/n, q = spin + a*6.283/arms + u*3.6, r = R*u, s = R*(.052 - u*.03)*(1 + (i%3)*.45);
+    const px = Math.cos(q)*r, pz = Math.sin(q)*r;
+    out.push({ g:'sphere', x:x+px, y:y + pz*st, z:z + pz*ct*.5, sx:s, sy:s, sz:s, c:i%5 === 0 ? R_STAR : C[a%3], glow:1 });
+  }
+}
+const rItem = (list, p) => list.push({ g:p.g, m:M.trs(p.x, p.y, p.z, p.rx||0, p.ry||0, p.rz||0, p.sx, p.sy, p.sz), c:p.c, e:p.glow });
+function rHole(out, x, y, z, r, t) {
+  out.push({ g:'sphere', x, y, z, sx:r, sy:r, sz:r, c:R_VOID, glow:0 });
+  out.push({ g:'torus', x, y, z, rx:1.25, ry:t*2, rz:.3, sx:r*1.75, sy:r*.35, sz:r*1.75, c:[1,.75,.95], glow:1 });
+  out.push({ g:'torus', x, y, z, rx:.5, ry:-t*3, rz:-.5, sx:r*1.4, sy:r*.3, sz:r*1.4, c:R_VIO, glow:1 });
+}
+
+/* ---------- 演出と技 ---------- */
+const rFree = b => !(b.inv > 0) && b.st !== 'ko';
+/* 星がらせんを描いて中心へ吸い込まれる */
+function rImplode(x, y, R, n) { for (let i = 0; i < n; i++) { const a = rnd(6.283), r = rnd(R, R*.5); mote(x+Math.cos(a)*r, y+Math.sin(a)*r, rnd(.6,-.6), i%3 === 0 ? R_STAR : i%2 ? R_PINK : R_VIO, .2, .28, -Math.cos(a)*r*3.2 - Math.sin(a)*r*2, -Math.sin(a)*r*3.2 + Math.cos(a)*r*2); } }
+function rBurst(x, y, n = 20) { ring(x, y, R_VIO, .1, 1.5, .26); ring(x, y, R_PINK, 1.1, .15, .2); spark(x, y, .3, R_VIO, n, 6); spark(x, y, .3, R_STAR, n>>1, 9); }
+function rArc(pts, col, w, l) { beam(pts, col, w, l); beam(pts, [1,1,1], w*.28, l*.8); }
+function rSpiral(x, y, R, dir, turns, col, w = .14) { const pts = []; for (let i = 0; i <= 18; i++) { const u = i/18, a = u*turns*6.283; pts.push([x + Math.cos(a)*R*u*dir, y + Math.sin(a)*R*u*.75, .5]); } rArc(pts, col, w, .2); }
+const RUBIN_EV = {
+  rPalm(f, a) { const x = f.x+f.facing*1.35, y = f.y+a.h; rSpiral(x, y, .75, f.facing, 1.2, R_VIO); ring(x, y, R_PINK, .08, .9, .2); spark(x, y, .3, R_STAR, 7, 5); ripple(x, y, .025); sfx(320, .14, 'sine', .11, 2.4); },
+  rSwirl(f) { const x = f.x+f.facing*1.6, y = f.y+1.3; rSpiral(x, y, 1.4, f.facing, 1.5, R_VIO, .24); rSpiral(x, y, 1.4, -f.facing, 1.5, R_PINK, .18); rImplode(x, y, 1.6, 20); ripple(x, y, .05); sfx(200, .3, 'sine', .14, 3); },
+  rGalaxy(f) {
+    const x = clamp(f.x + f.facing*2.3, -8.4, 8.4);
+    props.push({ kind:'rgal', o:f, x, y:f.y+1.3, t:0, life:1.0, i:0 });
+    say('銀河回転', x, 3.6, '#d8c0ff', 30, .7, .4); sfx(110, 1, 'sawtooth', .13, 4, .2); ripple(x, 1.3, .08);
+  },
+  rHalo(f) {
+    for (const p of props) if (p.kind === 'rhalo' && p.o === f) p.life = 0;
+    const b = enemy(f), x = clamp(b.x, -8, 8);
+    props.push({ kind:'rhalo', o:f, x, t:0, life:1.25 });
+    say('暗黒ハロー', x, 3.5, '#d8c0ff', 28, .8, .3); sfx(55, 1, 'sine', .22, 3);
+  },
+  rComet(f) { const y = f.y+1.05; rArc([[f.x-f.facing*2.4, y+.7, .4], [f.x+f.facing*1.5, y, .4]], R_VIO, .34, .2); rArc([[f.x-f.facing*1.8, y-.2, .5], [f.x+f.facing*1.5, y, .5]], R_ICE, .14, .16); spark(f.x+f.facing*1.6, y, .3, R_STAR, 14, 7); sfx(900, .25, 'sawtooth', .1, .25); },
+  rLens(f) {
+    for (const p of props) if (p.kind === 'rlens' && p.o === f) p.life = 0;
+    props.push({ kind:'rlens', o:f, x:clamp(f.x + f.facing*1.3, -8, 8), t:0, life:2.6 }); sfx(480, .4, 'sine', .11, 1.8);
+  },
+  rTide(f) { for (let i = 1; i < 8; i++) { const x = f.x+f.facing*i*.33; ring(x, .1, i%2 ? R_VIO : R_PINK, .05, .5, .24, 1); beam([[x, 0, .3], [x+f.facing*.2, .25+Math.sin(i*1.3)*.2+.3, .3]], R_VIO, .12, .2); } sfx(90, .4, 'sine', .17, 2); },
+  rMeteor(f) { const x = f.x+f.facing*.8; rArc([[x-f.facing*1.2, f.y+2.8, .4], [x+f.facing*.5, f.y+.2, .4]], R_VIO, .42, .2); spark(x, f.y+.5, .3, R_STAR, 18, 7); ripple(x, f.y+.5, .05); sfx(700, .3, 'sawtooth', .1, .2); },
+  rNova(f) { const x = f.x+f.facing*.8, y = f.y+2.4; for (let i = 0; i < 10; i++) { const a = i*.628; beam([[x, y, .4], [x+Math.cos(a)*1.7, y+Math.sin(a)*1.7, .4]], i%2 ? R_PINK : R_VIO, .12, .2); } mote(x, y, .3, [1,.92,1], 2.4, .2); ring(x, y, R_PINK, .2, 2, .26); beam([[x, f.y+.2, .3], [x, f.y+3.8, .3]], R_VIO, .5, .2); ripple(x, y, .06); sfx(260, .4, 'square', .12, 4); },
+  rOrb(f) {
+    const [x, y] = chest(f);
+    props.push({ kind:'rorb', o:f, x:x+f.facing*.85, y, dir:f.facing, t:0, life:1.6 });
+    ring(x+f.facing*.85, y, R_VIO, 1.3, .1, .22); ripple(x+f.facing*.9, y, .07); sfx(130, .6, 'sine', .2, 3.5);
+  },
+  rWell(f) {
+    const b = enemy(f), [x0, y0] = chest(f), [x1, y1] = chest(b);
+    for (let k = 0; k < 3; k++) { const pts = []; for (let i = 0; i <= 18; i++) { const u = i/18; pts.push([lerp(x0, x1, u), lerp(y0, y1, u) + Math.sin(u*9 + k*2.1)*.6*Math.sin(u*3.14), .45]); } beam(pts, k === 1 ? R_PINK : R_VIO, .13, .32); }
+    for (let i = 0; i < 3; i++) ring(x1, y1, i%2 ? R_PINK : R_VIO, 2-i*.4, .1, .24+i*.07);
+    rImplode(x1, y1, 1.8, 18); ripple(x1, y1, .08); sfx(400, .5, 'sine', .16, .25);
+  },
+  rHelix(f) { for (const [r, c] of [[1.5,R_VIO],[1.1,R_PINK],[.7,R_ICE]]) ring(f.x, f.y+1.2+r*.6, c, .2, r, .3, 1, .2); for (let k = 0; k < 2; k++) { const pts = []; for (let i = 0; i <= 24; i++) { const u = i/24; pts.push([f.x+f.facing*.5 + Math.cos(u*13 + k*3.14)*(.3+u*.8), f.y + u*4.2, .5]); } rArc(pts, k ? R_PINK : R_VIO, .14, .32); } sfx(500, .4, 'sine', .14, 3); }
+};
+
+/* 渦巻銀河: 3回当たる */
+REWORK_PROPS.rgal = (p, dt, b) => {
+  if (Math.random() < .9) { const a = rnd(6.283), r = rnd(2,.7); mote(p.x+Math.cos(a)*r, p.y+Math.sin(a)*r*.6, rnd(.6,-.6), Math.random() < .5 ? R_STAR : R_PINK, .16, .25, -Math.sin(a)*r*5, Math.cos(a)*r*3); }
+  if (p.i < 3 && p.t >= .12 + p.i*.26) {
+    const last = ++p.i === 3;
+    ring(p.x, p.y, last ? R_PINK : R_VIO, .2, last ? 2.6 : 1.8, .25); ripple(p.x, p.y, last ? .09 : .04); sfx(220 + p.i*90, .2, 'square', .1, 1.6);
+    if (Math.abs(b.x-p.x) < 1.75 && b.y < 3 && rFree(b)) { damage(p.o, b, last ? 6 : 4, { kb:last ? 4 : .2, lift:last ? 6 : 1.5, stop:last ? .15 : .06, type:'heavy', hold:.42, from:p.x - p.o.facing*.1 }); rBurst(b.x, b.y+1.2, last ? 34 : 12); }
+  }
+};
+/* 暗黒ハロー: 包んで潰す。暗黒質量を使い切る */
+REWORK_PROPS.rhalo = (p, dt, b) => {
+  if (p.t < .85) { if (Math.random() < .8) rImplode(p.x, 1.3, 2.3, 1); return; }
+  if (p.done) return; p.done = true;
+  rBurst(p.x, 1.3, 46); for (let i = 0; i < 4; i++) ring(p.x, 1.3, i%2 ? R_PINK : R_VIO, 3-i*.3, .1, .2+i*.06); mote(p.x, 1.3, .3, [.95,.85,1], 3.6, .28);
+  ripple(p.x, 1.3, .13); flash([.6,.35,1], .3); post.shake = Math.max(post.shake, .32); sfx(70, .8, 'sawtooth', .28, .3, .3);
+  if (Math.abs(b.x-p.x) < 1.35 && b.y < 2.4 && rFree(b)) {
+    const n = b.dmass; b.dmass = 0;
+    if (n) say('質量崩壊 ×' + n, b.x, b.y+3.4, '#ffd8fa', 30, .9, .5);
+    damage(p.o, b, 9 + n*3, { kb:2, lift:7, stop:.17, type:'heavy', hold:.5, collapse:1, from:p.x - p.o.facing*.1 });
+  }
+};
+REWORK_PROPS.rorb = (p, dt, b) => {
+  p.x += p.dir*6.5*dt;
+  p.y += clamp(b.y + 1.2 - p.y, -1.6*dt, 1.6*dt); // 重力で少しだけ相手に曲がる
+  if (Math.random() < .9) mote(p.x - p.dir*rnd(.9,.2), p.y+rnd(.45,-.45), rnd(.4,-.4), Math.random() < .5 ? R_VIO : R_PINK, rnd(.28,.1), .3);
+  if (Math.abs(p.x) > 9.5) { p.life = 0; return; }
+  if (Math.abs(b.x-p.x) < .75 && Math.abs(b.y+(b.crouch ? .7 : 1.2)-p.y) < 1 && rFree(b)) { damage(p.o, b, 8, { kb:2.5, stop:.1, type:'energy', moon:1, hold:.45 }); rBurst(p.x, p.y, 28); ripple(p.x, p.y, .08); p.life = 0; }
+};
+/* 重力レンズ: 残った歪みに触れると弾ける */
+REWORK_PROPS.rlens = (p, dt, b) => {
+  if (Math.random() < .25) rImplode(p.x, 1.2, 1.2, 1);
+  if (p.t < .15 || Math.abs(b.x-p.x) > .8 || b.y > 1.6 || !rFree(b)) return;
+  damage(p.o, b, 8, { kb:3, lift:5, stop:.11, type:'energy', moon:1, hold:.4, from:p.x - p.o.facing*.1 });
+  rBurst(p.x, 1.2, 26); ripple(p.x, 1.2, .08); sfx(1000, .3, 'sine', .13, .2); p.life = 0;
+};
+const reworkItemsBeforeR = reworkItems;
+reworkItems = (p, list, t) => {
+  const out = [];
+  if (p.kind === 'rgal') {
+    const k = Math.min(1, p.t/.2)*Math.min(1, (p.life - p.t)/.2);
+    rGalaxyItems(out, p.x, p.y, .25, 1.9*k, t*9, .75, 13, 3); rHole(out, p.x, p.y, .25, .26*k, t*3);
+  } else if (p.kind === 'rhalo') {
+    const u = Math.min(1, p.t/.85), k = p.t > .85 ? Math.max(0, 1-(p.t-.85)/.18) : 1, r = (1.45 - u*u*.95)*k;
+    if (k > 0) { rHole(out, p.x, 1.3, .1, r*.72, t*2); rGalaxyItems(out, p.x, 1.3, .3, (2.5 - u*1.6)*k, t*(3 + u*9), .5, 7, 4); }
+  } else if (p.kind === 'rorb') {
+    rHole(out, p.x, p.y, .25, .3, t*3); rGalaxyItems(out, p.x, p.y, .3, .72, -t*11*p.dir, .6, 6, 2);
+  } else if (p.kind === 'rlens') {
+    const k = Math.min(1, p.t/.2)*Math.min(1, (p.life - p.t)/.3);
+    for (let i = 0; i < 3; i++) out.push({ g:'torus', x:p.x, y:1.2, z:.15, rx:1.5708, rz:Math.sin(t*2 + i)*.3, sx:(.45+i*.2)*k, sy:.12, sz:(.75+i*.2)*k, c:[R_ICE,R_VIO,R_PINK][i], glow:1 });
+    rHole(out, p.x, 1.2, .1, .16*k, t);
+  } else return reworkItemsBeforeR(p, list, t);
+  for (const it of out) rItem(list, it);
+};
+
+/* ---------- 必殺技: ダークマター・ハロー ---------- */
+const RUBIN_ULT = { name:'ダークマター・ハロー', d:5.3, col:'#b58cff', steps:[
+  [.55, u => { u.sky = u.t; say('見えないものが、そこにある', u.a.x, 3.9, '#d8c0ff', 30, 1.1, .2); ripple(u.a.x, 1.4, .14); sfx(65, 2.4, 'sine', .25, 5); }],
+  [1.3, u => { u.gal = u.t; const x = u.b.x; say('銀河の回転が、止まらない', x, 4.6, '#c8e4ff', 38, 1.1, .1); flash([.45,.3,.9], .5); ripple(x, 1.5, .12); sfx(180, 1.6, 'sawtooth', .14, 4, .2); }],
+  ...[[1.85,0],[2.2,1],[2.52,2],[2.8,3],[3.05,4]].map(([at, i]) => [at, u => { const x = u.b.x, y = u.b.y+1.2, a = i*1.9 + .4; rArc([[x-Math.cos(a)*6, y-Math.sin(a)*3+1, .45], [x+Math.cos(a)*3, y+Math.sin(a)*1.5-.5, .45]], i%2 ? R_PINK : R_ICE, .3, .26); rBurst(x, y, 22); ripple(x, y, .06); sfx(500+i*140, .2, 'square', .14, .6); post.shake = Math.max(post.shake, .18); u.hit(4, {}); }]),
+  [3.4, u => { u.halo = u.t; const x = u.b.x; say('DARK MATTER', x, 4.7, '#e4ccff', 66, 1.1, .1); ripple(x, 1.5, .18); sfx(40, 1.3, 'sawtooth', .3, 6, .3); post.shake = .3; }],
+  [4.55, u => { const x = u.b.x, y = u.b.y+1.2, n = u.b.dmass; u.boom = 1; u.b.dmass = 0; say('SUPERNOVA!!', x, 4.4, '#ffffff', 88, 1.1, .1);
+    for (let i = 0; i < 7; i++) ring(x, y, i%3 === 0 ? [1,1,1] : i%2 ? R_PINK : R_VIO, .15, 8-i*.5, .36+i*.07, i > 4 ? 1 : 0, .3);
+    for (let i = 0; i < 12; i++) { const a = i*.524; beam([[x, y, .2], [x+Math.cos(a)*11, y+Math.sin(a)*11, .2]], i%2 ? R_PINK : R_VIO, i%2 ? .45 : .8, .45); }
+    mote(x, y, 0, [1,.94,1], 9, .6); spark(x, y, .3, R_VIO, 110, 17, .24, 1.3, -5); spark(x, y, .3, R_STAR, 80, 12, .18, 1.4, -3); spark(x, y, .3, R_PINK, 70, 9, .22, 1.2, -5);
+    flash([.95,.88,1], 1); ripple(x, y, .2); post.shake = .85; slow = .6; sfx(45, 1.8, 'sawtooth', .36, .35, .35);
+    u.hit(34 + n*3, { kb:10, lift:10, stop:.34, collapse:1 }); }]
+  ],
+  tick(u, t) {
+    const b = u.b;
+    if (!u.sky) return;
+    const fade = clamp((u.def.d-.4-t)/.35, 0, 1), y = b.y + 1.2;
+    post.warpTarget = u.halo && !u.boom ? .9 : u.gal && !u.boom ? .35 : 0;
+    // 星空
+    for (let i = 0; i < 2; i++) mote(b.x+rnd(8,-8), rnd(6.5,.2), rnd(-.5,-3), Math.random() < .3 ? R_ICE : R_STAR, rnd(.16,.05), .8);
+    // 相手は宙で捕まる
+    if (u.gal && !u.boom && b.st !== 'ko') { b.y = lerp(b.y, 1.1, .12); b.vy = 0; }
+    if (u.gal) {
+      const grow = clamp((t-u.gal)/.8, 0, 1)*fade, squeeze = u.halo ? clamp((t-4)/.55, 0, 1) : 0;
+      // 時間がたつほど速く回る銀河
+      const spin = (t-u.gal)*(t-u.gal)*1.6 + t*2;
+      if (!u.boom || t < 4.75) rGalaxyItems(u.items, b.x, y, -.2, 4.4*grow*(1 - squeeze*.85), spin, .62, 30, 3);
+      else rGalaxyItems(u.items, b.x, y, -.4, 3 + (t-4.55)*9*fade, spin*.4, .62, 14*fade|0, 3);
+    }
+    if (u.halo && !u.boom) {
+      // 見えなかった質量が姿を現す
+      const k = clamp((t-u.halo)/.5, 0, 1), squeeze = clamp((t-4)/.55, 0, 1), r = (.3 + k*2.1)*(1 - squeeze*.8);
+      u.items.push({ g:'sphere', x:b.x, y, z:-1.6, sx:r*1.25, sy:r*1.25, sz:r*.3, c:R_VOID, glow:0 });
+      for (let i = 0; i < 4; i++) u.items.push({ g:'torus', x:b.x, y, z:-.4, rx:i*.75 + t*(1.5+i*.4), ry:t*2 + i*1.6, sx:r*(1.25+i*.14), sy:.14, sz:r*(1.25+i*.14), c:[R_VIO,R_PINK,R_ICE,[1,.9,1]][i], glow:1 });
+      if (Math.random() < .9) rImplode(b.x, y, 3.6, 2);
+    }
+  }
+};
+const RUBIN_ULT_POSE = [
+  [0,{aR:46,eR:70,aL:-14,eL:40,h:4}],
+  [.55,{aR:80,eR:100,aL:-10,eL:30,h:-10}],
+  [1.3,{aR:150,eR:10,aL:-150,eL:10,c:8,h:-22}],
+  [3.0,{aR:120,eR:20,aL:-120,eL:20,sp:-20,h:-18}],
+  [3.4,{aR:172,eR:5,aL:168,eL:5,c:12,h:-24,y:.05}],
+  [4.3,{aR:165,eR:20,aL:160,eL:20,c:16}],
+  [4.55,{aR:80,eR:0,aL:74,eL:0,c:-30,x:.3,y:-.2,lR:50,kR:-46,lL:-36}],
+  [4.95,{aR:60,aL:30,c:-10}]
+];
+
+/* ---------- 銀河の天文台 ---------- */
+function buildGalaxyDome(add) {
+  const vio = [.6,.35,1], ice = [.5,.75,1], pink = [1,.45,.9], metal = [.3,.32,.44];
+  // 夜空の大きな渦巻銀河
+  const gx = 0, gy = 3.9, gz = -22, C = [vio, ice, pink];
+  add('sphere', gx, gy, gz, 1.1, 1.1, 1.1, [1,.93,.85], { e:1 });
+  for (let a = 0; a < 3; a++) for (let i = 2; i < 26; i++) { const u = i/26, q = a*2.094 + u*4.2, r = 11*u, s = .34 - u*.22;
+    add('sphere', gx+Math.cos(q)*r + rnd(.5,-.5), gy+Math.sin(q)*r*.42 + rnd(.4,-.4), gz, s, s, s, i%6 === 0 ? [1,.95,.85] : C[a], { e:1 }); }
+  for (let i = 0; i < 60; i++) { const s = rnd(.09,.03); add('sphere', rnd(30,-30), rnd(16,1), rnd(-18,-32), s, s, s, i%3 ? [1,.95,.9] : ice, { e:1 }); }
+  // 望遠鏡とドームの支柱
+  for (const [x, s] of [[-9.8,1],[9.8,-1]]) {
+    add('cyl', x, .9, -6, .35, 2.2, .35, metal); add('cyl', x+s*.6, 2.7, -6, .55, 3.2, .55, [.75,.74,.85], { rz:-s*.75 }); add('torus', x+s*1.65, 3.8, -6, .62, 1, .62, vio, { rz:-s*.75, e:1 });
+  }
+  for (const x of [-13,13]) { add('box', x, 3.5, -10, .6, 8, .6, metal); add('sphere', x, 7.8, -10, .4, .4, .4, pink, { e:1, bob:.25 }); }
+  for (const [x, y, z, r] of [[-5.5,3.6,-11,.55],[6,4.4,-12,.8]]) { add('sphere', x, y, z, r, r, r, [.03,0,.07], { bob:.3 }); add('torus', x, y, z, r*1.8, .4, r*1.8, vio, { e:1, rx:.4, spin:.8, bob:.3 }); }
+}
+</script>
+<script>
 // 音声データ(build.pyで1ファイルに埋め込む)
 const SOUND_DATA = {
   light1:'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hgs44POLO7IV2FSlOIT2UlgSAAJL4AA7QTzlY6GmkChAYIA6xFjQ2yVicry7hv////938fP8bf//////3zt/veu+Y+14S1mcstvh+Y6yLWByGdvsIGDSFJViBo7UuFJRCaVk8EsTq6IshwOdxZ2jBBBpYVW6SRp3ju5TH602rC9N0AT/AAYgA7JjMsBjeSAzIKMaExYBVM/Le39zuv3////8/9t/93//v/+z+2//tvtZvfK3JY6Kwp81IouVyjoi4uHUee5Qd3shDAmC4XIxgYFBX9WpyK4OFgx9kmOJEliDjUkZHKTAjrkrbBSKMsmXp2dHjQ8AA4kIAAAAHQAOPdkz+iR0Aqqp0OUoK3yzGENhh7//nN//9/+33X3r////8Z/rVkvu7/H1nf5Pht9pxhW85OXpZauP8FnnkF27y246KUUwqS5FkT9PRjT1+u1nIYQYkyL1Z81iFTl5XekTbxKA1YkANt8B/wBAAAMbCbQKCZAQCkBgAoxEQ2UbY2CYOpIOk1v7s39m//////u0TEuAE3luTfuAM/Jsbcm9WEauTjXBNa4A1woDsmd1wwqZ/////P//36/Zz1znRWSqqrQSkaKRZE1PTiqt79Hyq1nGlRK2JyRa7DUuuXq9WHo/P0sSNLROdmwmU2EajvV86U3tLwVwArtpdgAAAAYs/RuA2mXgkJBxMFVkVi0Pyd5YXOT85P2Lfed53nedyxyxy3rf/////////fff9+//3e7bRss8dKslip+L+RbnlzSyvM6hT2e6DUmoxHIwjOC0jKxSA29xO7+qkjmry5ZqfJ9mZfxoVoeAFv////+YynhsYRpcpwsJjSsLUhYGIiCQDQMRrS4Umsxb6/GoNXc1znleZ+X6isOw9GQECgwKKEiQIsw8w8w+4Tjc3N2ampZ2ZUVF///////+/7pad9aVRCpZFdHKxWmEsooOzTZiPLM05ArMcURELmKpHViGSFgp6qyYdFVtfBgAA4R3ZgAAGIAPFko9IKTGoVLMK3spYFYac8eW7+eeeefP/X////////////pKf/+91nt/+23Ptt9+HMeCpXtnFu5vnwg+JHSakvd0k2bTsWl00S2BqpFWnPhZbk9weblkdsspjVGYxLcuaxubRsthaAkALO67YAAAAAOVngCOYpBIhAToPqrFN00Q+xqxhScqdz/PPPufcPwQn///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//u0TJYMgxFZv5tjEfBvDhdwdAicTcxY4kwwxQkigxzpvTwA34mSokriT4oWaK//84k///+S3bAZy7jsE12mNNPTtCzNjiUrQ/Vc+paMCoiKrceDQcIlSw8edDpIQlgKMHng0RJSw9x5n/52mot/wqZhRH54JjNWr8VARJ/ra/bVTEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//u0bAAP8AAAaQAAAAgAAA0gAAABAAABpAAAACAAADSAAAAETEFNRTMuMTAwVVVVVVVVVVVVVVVVVVVVVVVVVVVMQU1FMy4xMDBVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV',
@@ -1928,7 +2289,8 @@ const TRAITS = (() => {
     galileo:'衛星が一緒に追撃',
     darwin:'形態ごとの特性・進化で回復',
     schro:'当たるたびに「観測」され、威力が強・中・弱に変わる',
-    dirac:'物質と反物質の印をぶつけて「対消滅」させると追加ダメージ'
+    dirac:'物質と反物質の印をぶつけて「対消滅」させると追加ダメージ',
+    rubin:'当てるほど相手に暗黒質量が溜まり、崩壊させると大ダメージ'
   };
   for (const c of CHARS) if (TEXT[c.id]) c.info[0] = c.info[0].split('。')[0] + '。特性: ' + TEXT[c.id];
 
@@ -1964,6 +2326,7 @@ const TRAITS = (() => {
       if (is(a, 'curie')) b.rad = 3;
       if (o.ult) return o;
       if (is(a, 'dirac')) o = diracMarkHit(a, b, o);
+      if (is(a, 'rubin')) rubinMassHit(a, b, o);
       // シュレディンガー: 当たった瞬間に威力が確定する
       if (is(a, 'schro') && !o.moon) {
         const r = qroll(a);
@@ -1988,7 +2351,7 @@ const TRAITS = (() => {
     },
     drain: (a, b) => (b.rad > 0 || b.mark ? 1.6 : 1) * (is(a, 'darwin') && a.form === 1 ? 2 : 1),
     guarded(a, b) { if (is(a, 'curie')) b.rad = 3; },
-    speed: f => (f.rad > 0 ? .72 : 1) * (1 + .12*f.accel),
+    speed: f => (f.rad > 0 ? .72 : 1) * (1 - .03*(f.dmass||0)) * (1 + .12*f.accel),
     dodgeCd: f => is(f, 'darwin') && f.form === 2 ? .55 : 1.1,
     evolve(f) { const v = Math.min(10, 200 - f.hp); if (v > 0) { f.hp += v; say('+' + Math.round(v), f.x, f.y+2.6, '#8ee85a', 24, .8, 1.2); } },
     tick(f, dt) {
@@ -1997,6 +2360,7 @@ const TRAITS = (() => {
       // 長さの収縮: 打撃が出る前は、相手との距離が縮む
       if (is(f, 'einstein') && f.st === 'attack' && f.hits < f.move.hit.length && f.y <= .05) { const b = enemy(f), dx = b.x - f.x; if (Math.abs(dx) > 1.3 && Math.abs(dx) < 3.6 && dx*f.facing > 0) f.x += f.facing*6*dt; }
       diracTick(f, dt);
+      rubinTick(f, dt);
       f.moonCd = Math.max(0, f.moonCd - dt); f.rad = Math.max(0, f.rad - dt);
       if (f.rad > 0 && Math.floor(f.rad*8) !== Math.floor((f.rad+dt)*8)) mote(f.x, f.y+.4, .3, [.3,1,.8], .12, .5, 0, 1.4);
       // 衛星と加速は、体のまわりの光で見せる
@@ -2009,6 +2373,7 @@ const TRAITS = (() => {
       if (f.code.length) t.push('コード ' + f.code.length + '/3');
       if (f.charge) t.push('帯電 ' + f.charge + '/3');
       if (f.rad > 0) t.push('被曝中');
+      if (f.dmass) t.push('暗黒質量 ' + f.dmass);
       if (f.dmark) t.push(f.dmark.s > 0 ? '物質 e⁻' : '反物質 e⁺');
       return t;
     }
@@ -2117,7 +2482,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
   // 胴: 逆台形に近い胸と腰
   part(chest, 'limb', coat, 0, .66, 0, .25*bulk, .66, .31*bulk);
   part(chest, 'sphere', coat, .01, .5, 0, .25*bulk, .24, .34*bulk);
-  if (def.id !== 'musashi' && def.id !== 'dirac') {
+  if (def.id !== 'musashi' && def.id !== 'dirac' && !CHAR_LOOKS[def.id]) {
   part(chest, 'box', white, .225*bulk, .46, 0, .05, .36, .15);
   part(chest, 'box', acc, .255*bulk, .42, 0, .035, .32, .055, 0, .35);
   part(chest, 'torus', acc, 0, .08, 0, .22, .7, .27);
@@ -2140,7 +2505,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
   }
   const tuft = (px, py, pz, r) => part(head, 'sphere', hair, px, py, pz, r, r, r);
   const st = def.style;
-  if (st !== 'tonsure') part(head, 'sphere', hair, -.04, .25, 0, .2, .17, .19);
+  if (st !== 'tonsure' && def.id !== 'darwin') part(head, 'sphere', hair, -.04, .25, 0, .2, .17, .19);
   if (st === 'wild') { for (let i = 0; i < 16; i++) { const g = i*2.4, u = i/16; tuft(-.07-Math.sin(u*3)*.09, .34-u*.24, Math.sin(g)*.19, .085+(i%3)*.018); }
     part(head, 'sphere', [.85,.85,.85], .19, .095, 0, .045, .032, .12); }
   if (st === 'wig') { for (let i = 0; i < 5; i++) for (const z of [-1, 1]) tuft(-.08-(i%2)*.04, .22-i*.11, z*(.17+(i%2)*.025), .095); tuft(-.17, .1, 0, .13); }
@@ -2158,6 +2523,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
   if (hooke) hookeBody(part, chest, head, def);
   if (def.id === 'ada') adaBody(part, chest, head, def);
   if (def.id === 'schro') schroBody(part, chest, head, def);
+  if (CHAR_LOOKS[def.id]) CHAR_LOOKS[def.id](part, chest, root, head, def);
   if (def.id === 'dirac') diracBody(part, chest, head, def, root, pose);
   // 腕
   for (const [side, sh, el] of [[1,'aR','eR'], [-1,'aL','eL']]) {
@@ -2222,7 +2588,7 @@ function fastest(def) {
   return Math.min(...[...def.light, def.fwd, def.back, def.down, def.up, def.heavy].map(m => Math.min(m.hit.length ? m.hit[0][0] : 9, ...m.ev.filter(e => HIT_EV.includes(e[1])).map(e => e[0]))));
 }
 function Fighter(def, x, facing) {
-  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, accel:0, moons:def.id === 'galileo' ? 1 : 0, moonCd:0, charge:0, code:[], rad:0, armor:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, niten:2, dmark:null, dn:0, qn:0, qpos:null, echo:[], stay:null, echoN:0, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
+  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, accel:0, moons:def.id === 'galileo' ? 1 : 0, moonCd:0, charge:0, code:[], rad:0, armor:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, niten:2, dmark:null, dn:0, dmass:0, dmt:0, qn:0, qpos:null, echo:[], stay:null, echoN:0, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
 }
 const enemy = f => fighters[1-f.i];
 const chest = f => [f.x, f.y+1.45, 0];
@@ -2472,7 +2838,7 @@ function updateProps(dt) {
   props = props.filter(p => p.t < p.life && p.life > 0);
 }
 
-Object.assign(EV, MUSASHI_EV, HOOKE_EV, ADA_EV, SCHRO_EV, DIRAC_EV, REWORK_EV);
+Object.assign(EV, MUSASHI_EV, HOOKE_EV, ADA_EV, SCHRO_EV, DIRAC_EV, RUBIN_EV, REWORK_EV);
 
 /* ---------- 必殺技(科学者ごとの多段階演出) ---------- */
 const ULT = {
@@ -2543,6 +2909,7 @@ ULT.hooke = HOOKE_ULT;
 ULT.ada = ADA_ULT;
 ULT.schro = SCHRO_ULT;
 ULT.dirac = DIRAC_ULT;
+ULT.rubin = RUBIN_ULT;
 function drawBeast(items, type, x, y, f, t) {
   const E = (dx, dy, dz, sx, sy, sz, c) => items.push({ x:x+f*dx, y:y+dy, z:dz, sx, sy, sz, c, glow:.4 });
   if (type === 0) for (let i = 0; i < 5; i++) E(-i*.28+.5, 0, 0, .22, .3-i*.035, .6-i*.07, [.75,.65,.4]);
@@ -2590,6 +2957,7 @@ const ULT_POSE = {
   ada:ADA_ULT_POSE,
   schro:SCHRO_ULT_POSE,
   dirac:DIRAC_ULT_POSE,
+  rubin:RUBIN_ULT_POSE,
   xavier:[[0,{aR:60,eR:125,aL:60,eL:125,c:-8,h:12,y:-.15}],[1.2,{aR:170,eR:5,aL:40,eL:110,h:-20,c:8,y:.1}],[2.1,{aR:-40,eR:110,aL:90,eL:20,c:-18,sp:-30,y:-.3,lR:55,kR:-75}],[2.25,{aR:96,eR:0,aL:20,eL:125,sp:25,c:-24,x:.4}],[2.42,{aL:96,eL:0,aR:20,eR:125,sp:-25,x:.45}],[2.59,{aR:96,eR:0,aL:20,eL:125,sp:25,x:.5}],[2.76,{aL:96,eL:0,aR:20,eR:125,sp:-25,x:.55}],[2.93,{aR:96,eR:0,aL:20,eL:125,sp:25,x:.6}],[3.3,{aR:-60,eR:100,aL:60,eL:60,sp:-55,y:-.4,lR:65,kR:-90}],[3.45,{aR:100,eR:0,aL:-30,sp:45,c:-34,x:.8,y:-.15,lR:72,kR:-55,lL:-45}]],
   einstein:[[0,{aR:30,eR:120,aL:30,eL:120,c:-15,y:-.2}],[1.3,{aR:165,eR:15,aL:-150,c:10,h:-20,y:.35}],[2.6,{aR:175,aL:175,y:.5,c:14}],[2.95,{aR:90,eR:0,aL:90,eL:0,c:-25,x:.4,y:-.2,lR:60,kR:-70}]],
   newton:[[0,{aR:20,eR:130,c:10}],[.9,{aR:120,eR:10,aL:-120,eL:10,y:.25,c:8}],[2.9,{aR:185,eR:0,aL:170,y:.4,c:16,h:-25}],[3.25,{aR:30,eR:0,aL:20,c:-42,y:-.4,lR:70,kR:-90,lL:-35}]],
@@ -2695,6 +3063,7 @@ function think(f, dt) {
   else if (b.y > 1 && dist < 2 && r < .6) brain.press.cmd = r < .3 ? 'cmdC' : 'up';
   else if (ranged && dist > 3.5) { if (r < .35) brain.press.light = true; else if (r < .55) brain.press.cmd = 'cmdA'; else if (r < .65) brain.press.heavy = dist < 5; else if (r < .75 && f.def.id === 'curie') brain.press.special = true; else brain.held[toward] = true; }
   else if (f.def.id === 'ada' && dist > 2.4 && dist < 6.5 && r < .65) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .42) brain.press.heavy = true; else brain.press.cmd = pick(['cmdA','back','cmdB']); }
+  else if (f.def.id === 'rubin' && dist > 2.4 && dist < 7 && r < .7) { if (f.cd.special <= 0 && (r < .15 || (b.dmass >= 3 && r < .4))) brain.press.special = true; else if (r < .34 && dist < 4) brain.press.heavy = true; else brain.press.cmd = pick(dist < 4.6 ? ['cmdA','cmdB','fwd','back'] : ['cmdA']); }
   else if (f.def.id === 'dirac' && dist > 2.3 && dist < 7 && r < .7) { if (f.cd.special <= 0 && r < .2 && dist < 5) brain.press.special = true; else if (r < .36) brain.press.heavy = true; else brain.press.cmd = pick(dist < 3.6 ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','fwd']); }
   else if (f.def.id === 'schro' && dist > 2.1 && dist < 5 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .4) brain.press.heavy = true; else brain.press.cmd = pick(f.stay ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','back','fwd','fwd']); }
   else if (f.def.id === 'hooke' && dist > 2.1 && dist < 6 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (dist < 3.3 && r < .28) brain.press.heavy = true; else if (dist < 3.3) brain.press.cmd = pick(['fwd','fwd','back','down','cmdB']); else brain.press.cmd = pick(['cmdA','cmdB']); }
@@ -2861,7 +3230,7 @@ function updateFighter(f, dt, inp, press) {
   } else if (f.st === 'held') {
     target = Object.assign({}, base, { c:20, h:26, aR:-25, eR:40, aL:-35, eL:45, lR:12, kR:-35, lL:-14, kL:-25, rot: b.st === 'toss' && b.throwDir < 0 ? clamp(b.t/.36, 0, 1)*150 : 8 }); snap = 26;
   } else if (f.st === 'win') {
-    const w = { einstein:{aR:140,eR:95,h:-12,c:5}, newton:{aR:115,eR:15,c:10,h:-10,aL:-20}, tesla:{aR:170,eR:0,aL:-170,eL:0}, curie:{aR:100,eR:70,aL:90,eL:90,h:8}, galileo:{aR:160,eR:0,aL:30,eL:120,h:-28}, darwin:{aR:135,eR:40,aL:135,eL:40,c:8}, xavier:{aR:172,eR:5,aL:55,eL:125,h:-18,c:6}, ada:{aR:150,eR:30,aL:30,eL:110,h:-12,c:6}, dirac:{aR:40,eR:0,aL:-40,eL:0,h:12,c:-6,sp:-20}, schro:{aR:38,eR:128,aL:8,eL:30,h:12,c:-4}, musashi:{sheath:1,aR:14,eR:60,aL:16,eL:66,c:-4,h:8,y:-.06}, hooke:{aR:165,eR:0,aL:40,eL:110,h:-14,sR:.8} }[f.def.id];
+    const w = { einstein:{aR:140,eR:95,h:-12,c:5}, newton:{aR:115,eR:15,c:10,h:-10,aL:-20}, tesla:{aR:170,eR:0,aL:-170,eL:0}, curie:{aR:100,eR:70,aL:90,eL:90,h:8}, galileo:{aR:160,eR:0,aL:30,eL:120,h:-28}, darwin:{aR:135,eR:40,aL:135,eL:40,c:8}, xavier:{aR:172,eR:5,aL:55,eL:125,h:-18,c:6}, ada:{aR:150,eR:30,aL:30,eL:110,h:-12,c:6}, dirac:{aR:40,eR:0,aL:-40,eL:0,h:12,c:-6,sp:-20}, rubin:{aR:60,eR:120,aL:-10,eL:30,h:-6,c:2}, schro:{aR:38,eR:128,aL:8,eL:30,h:12,c:-4}, musashi:{sheath:1,aR:14,eR:60,aL:16,eL:66,c:-4,h:8,y:-.06}, hooke:{aR:165,eR:0,aL:40,eL:110,h:-14,sR:.8} }[f.def.id];
     target = Object.assign({}, base, w, { y:Math.sin(f.t*3)*.04 }); snap = 6; f.vx = 0;
     if (Math.random() < .3) mote(f.x+rnd(1,-1), rnd(.5), rnd(1,-1), f.def.glow, .18, 1.2, 0, rnd(2,.8));
   }
@@ -2919,6 +3288,7 @@ function buildStage(id) {
   if (id === 9) buildEngineRoom(add);
   if (id === 10) buildQuantumLab(add);
   if (id === 11) buildDiracSea(add);
+  if (id === 12) buildGalaxyDome(add);
   if (id === 6) { add('sphere', -9, 10, -36, 2.6, 2.6, 2.6, [1,.93,.75], { e:1 });
     add('box', 0, -1.6, -22, 90, .4, 34, [.05,.13,.28], { e:.5 });
     for (let i = 0; i < 46; i++) add('sphere', rnd(30,-30), -1.35, rnd(-7,-34), rnd(2.2,.8), rnd(.28,.12), rnd(.7,.3), [.12,rnd(.45,.28),rnd(.75,.55)], { bob:rnd(.6,.2), e:.35 });
@@ -3029,6 +3399,7 @@ function moveList(d) {
     '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ',
     ...(d.id === 'musashi' ? ['', '【二天ゲージ】コマンド技が当たったら、通常攻撃でキャンセルできる。1コンボに2回まで。コンボが終わると回復'] : []),
     ...(d.id === 'dirac' ? ['', '【印】通常・方向技は物質(e⁻)、強・特殊・コマンド技は反物質(e⁺)の印を相手に5秒つける', '【対消滅】逆の印を持つ攻撃を当てると追加ダメージ(+7、1コンボ3回まで)', 'CPT反転は印を反転させるので、印があれば必ず対消滅する', '対生成弾は物質と反物質の2発。両方当てるとその場で対消滅する', '置き土産: ←＋攻撃で反物質を残す(4秒)。触れると爆発する'] : []),
+    ...(d.id === 'rubin' ? ['', '【暗黒質量】攻撃を当てるたびに相手へ溜まる(最大5)。相手は少しずつ動きが遅くなる。7秒当てないと消える', '【質量崩壊】特殊「暗黒ハロー」と必殺技は、溜めた数×3だけ威力が上がる(溜めは使い切る)', '重力レンズ: ←＋攻撃で歪みを残す。相手が触れると弾ける'] : []),
     ...(d.id === 'schro' ? ['', '【遅延分身】打撃・波束の収縮・波動関数は、少し遅れて分身がもう一度攻撃する(1コンボで分身が当たるのは4回まで)。本体が攻撃を受けると分身は消える',
     '【待機分身】←＋攻撃でその場に分身を残す(5秒)。以後の攻撃を分身の位置からも繰り出す。挟み撃ちはガードできない',
     '【入れ替え】待機分身がいるとき ↓↙←：本体と分身の位置を交換し、そのまま次の技を出せる',
@@ -3503,7 +3874,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 14, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 15, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
