@@ -126,7 +126,7 @@ body.watch #touch,body.watch #keys{display:none!important}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.30　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.31　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -2670,12 +2670,33 @@ function startMove(f, kind) {
   if (f.st !== 'attack') f.used = {};
   f.used[kind] = true; f.crouch = false; f.diving = false; f.dash = null;
   if (kind === 'special') f.cd.special = m.cd;
-  f.st = 'attack'; f.kind = kind; f.move = m; f.t = 0; f.fired = 0; f.hits = 0; f.swung = 0; f.connected = false; f.buffer = null;
+  f.st = 'attack'; f.kind = kind; f.move = m; f.t = 0; f.fired = 0; f.hits = 0; f.swung = 0; f.seq = (f.seq || 0) + 1; f.connected = false; f.buffer = null;
   TRAITS.start(f, kind);
   if (!m.hit.length) Sound.swing(kind, f.def.id, .12); // 打撃判定がない技(弾など)
   f.from = Object.assign({}, f.pose, { sp: f.pose.sp % 360, rot: f.pose.rot % 360 });
   f.facing = enemy(f).x >= f.x ? 1 : -1;
   sfx(kind === 'light' ? 420 : 180, kind === 'light' ? .09 : .35, 'triangle', .07, kind === 'light' ? .4 : 2.5, .03);
+}
+
+/* コンボの制限: 通常攻撃は1コンボ3発まで(武蔵の二天ゲージ使用分は追加)、他の技は同じものを1回まで。
+   超えた攻撃は当たらず、相手が受け身を取ってコンボが終わる */
+function repeated(a, b, o, from) {
+  if (!a.combo) { b.seen = {}; b.lights = 0; b.cornerN = 0; a.lightBonus = 0; }
+  if (o.dot || o.ult || o.echo || a.st !== 'attack' || (a.kind !== 'light' && (o.moon || o.type === 'energy'))) return false;
+  const k = a.kind, light = k === 'light', s = b.seen[k];
+  if (!s || s === a.seq) { b.seen[k] = a.seq; if (light) b.lights++; return false; }
+  if (light && b.lights < 3 + a.lightBonus) { b.seen[k] = a.seq; b.lights++; return false; }
+  const dir = Math.sign(b.x-from) || a.facing;
+  b.tumble = true; b.inv = 9; b.vy = 4; b.vx = dir*7; b.stun = Math.max(b.stun, .4); a.linked = false;
+  say('受け身', b.x, b.y+2.6, '#aee9ff', 26); ring(b.x, b.y+1.2, [.6,.9,1], .2, 1.7, .3); sfx(600, .12, 'sine', .08, 1.6);
+  return true;
+}
+
+/* 画面端で当て続けると、攻撃した側がだんだん後ろに下がる */
+function cornerPush(a, b, dir, o) {
+  if (o.ult || o.echo || o.moon || o.type === 'energy' || Math.abs(b.x) < 7.6 || b.x*dir < 0 || Math.abs(a.x-b.x) > 3.6) return;
+  b.cornerN = (b.cornerN || 0) + 1;
+  a.push = -dir*Math.min(.8, .15 + .13*b.cornerN);
 }
 
 /* ダメージ処理。戻り値: 当たったか */
@@ -2702,12 +2723,13 @@ function damage(a, b, dmg, o = {}) {
       return false;
     }
     b.guard -= d*1.4*TRAITS.drain(a, b); TRAITS.guarded(a, b); d *= .15; spark(cx+b.facing*.45, cy, .3, [.6,.75,1], 10, 5); sfx(200, .12, 'square', .08, .5, .05);
-    b.vx = -b.facing*(o.kb||2)*.7; hitstop = Math.max(hitstop, (o.stop||.05)*.8 + .015); b.shk = .05;
+    b.vx = -b.facing*(o.kb||2)*.7; cornerPush(a, b, -b.facing, o); hitstop = Math.max(hitstop, (o.stop||.05)*.8 + .015); b.shk = .05;
     blockStun(b, clamp(.2 + dmg*.012, .25, .42));
     b.hp = Math.max(1, b.hp-d); b.meter = Math.min(100, b.meter+2);
     if (b.guard <= 0) { b.guard = 60; b.st = 'hurt'; b.t = 0; b.stun = 1.1; b.bs = b.bsN = 0; say('GUARD BREAK', b.x, b.y+2.5, '#ff8a4a', 32); ring(cx, cy, [1,.5,.2], .3, 3, .4); }
     return true;
   }
+  if (repeated(a, b, o, from)) return false;
   o = TRAITS.hit(a, b, o);
   d *= o.mul || 1; // 観測による威力の変化
   d += o.add || 0; // 対消滅の追加ダメージ
@@ -2728,6 +2750,7 @@ function damage(a, b, dmg, o = {}) {
     const dir = Math.sign(b.x-from) || a.facing;
     if (o.hold) b.stun = Math.max(b.stun, o.hold); // 分身の追撃は、次につなげる時間を作る
     b.vx = dir*(o.kb||2); b.crouch = false; b.diving = false;
+    cornerPush(a, b, dir, o);
     // 引き寄せは1コンボに1回。2回目は受け身を取られる
     if (o.pull) {
       if (!b.bound) { b.bound = true; b.stun = o.stun; b.pull = clamp(a.x + a.facing*o.pull, -8, 8); b.vx = 0; if (b.y > .05) b.vy = 4; }
@@ -3195,7 +3218,7 @@ function updateFighter(f, dt, inp, press) {
         || (k === 'light' && f.kind === 'light' && f.chain < 2)
         || (level(k) === 1 && level(f.kind) === 1 && k !== 'air' && k !== 'light' && f.connected && !f.used[k]);
       if (ok && usable(f, k)) {
-        if (niten) { f.niten--; say('二天 残り' + f.niten, f.x, f.y+3.2, '#ffd36a', 22, .7, .5); }
+        if (niten) { f.niten--; f.lightBonus = (f.lightBonus || 0) + 1; say('二天 残り' + f.niten, f.x, f.y+3.2, '#ffd36a', 22, .7, .5); }
         act(f, k, true); if (f.st !== 'attack') return;
       }
     }
@@ -3265,6 +3288,7 @@ function physics(f, dt) {
   if (f.st === 'ult' || f.st === 'held') return;
   const held_ = ult && ult.b === f && ult.t < ult.def.d-.8;
   f.x += f.vx*dt;
+  if (f.push) { const s = f.push*Math.min(1, dt*14); f.x += s; f.push -= s; if (Math.abs(f.push) < .005) f.push = 0; }
   if (!held_ || f.vy !== 0) { f.vy -= (f.st === 'hurt' ? 19 : 28)*dt; f.y += f.vy*dt; }
   if (f.y <= 0) { if (f.vy < -9) { spark(f.x, .1, 0, [.6,.6,.7], 10, 3, .14, .35); if (f.st === 'ko' || f.st === 'hurt') { post.shake = Math.max(post.shake, .18); ring(f.x, .08, [.8,.8,.9], .2, 1.6, .3, 1); } } f.y = 0; f.vy = 0; f.air = 0; if (f.tumble) { f.tumble = false; f.inv = .5; f.stun = Math.min(f.stun, f.t+.2); } }
   if (f.y <= 0 && f.st !== 'hurt') f.launched = false;
@@ -3895,7 +3919,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 17, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 18, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
