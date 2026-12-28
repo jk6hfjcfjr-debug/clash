@@ -126,7 +126,7 @@ body.watch #touch,body.watch #keys{display:none!important}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.31　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.32　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -590,7 +590,7 @@ const STAGES = [
   CHARS[0].up = M_('光円錐', .5, [[0,{}],[.12,{y:-.25,c:-14,aR:30,eR:130,aL:30,eL:130}],[.2,{y:.12,c:10,h:-22,aR:172,eR:5,aL:160,eL:10}],[.36,{aR:168,aL:156,h:-20}]], [[.19,1.4,9,1,7,.09]], [[.18,'rise',{}]], up);
   CHARS[1].up = M_('天頂掌', .46, [[0,{}],[.11,{y:-.35,c:-18,aR:-20,eR:90,lR:45,kR:-70}],[.19,{y:.1,c:14,h:-25,aR:180,eR:0,aL:-35}],[.33,{aR:176,c:10}]], [[.18,1.4,9,1,8,.1]], [[.17,'grav',{h:2.7}]], up);
   CHARS[2].up = M_('避雷針', .44, [[0,{}],[.09,{c:8,aL:40,eL:120,lR:30,kR:-60}],[.15,{c:26,h:10,lR:165,kR:0,aR:-40,aL:-60,x:.1}],[.3,{c:18,lR:140,kR:-10}]], [[.14,1.5,8,1,8,.07]], [[.14,'slash',{a0:-.5,a1:1.7}],[.15,'zap',{h:2.4}]], up);
-  CHARS[3].up = M_('蒸留噴出', .54, [[0,{}],[.14,{y:-.45,c:-22,aR:45,eR:20,aL:45,eL:20,lR:65,kR:-95}],[.24,{y:.1,c:6,aR:150,eR:20,aL:140,eL:25,h:-18}],[.4,{aR:145,aL:135}]], [[.23,1.5,9,1,7,.08]], [[.22,'rise',{}],[.24,'orb',{d:3,s:.22,v:1.5,vy:9,g:-6}]], up);
+  CHARS[3].up = M_('蒸留噴出', .54, [[0,{}],[.14,{y:-.45,c:-22,aR:45,eR:20,aL:45,eL:20,lR:65,kR:-95}],[.16,{y:.1,c:6,aR:150,eR:20,aL:140,eL:25,h:-18}],[.4,{aR:145,aL:135}]], [[.11,1.8,9,1,7,.08]], [[.1,'rise',{}],[.24,'orb',{d:3,s:.22,v:1.5,vy:9,g:-6}]], up);
   CHARS[4].up = M_('天体観測突き', .5, [[0,{}],[.13,{aR:40,eR:110,c:-14,y:-.3,lR:55,kR:-80}],[.22,{aR:168,eR:0,c:8,h:-28,y:.08,aL:-45}],[.36,{aR:165,h:-25}]], [[.21,1.6,10,1,7,.1]], [[.2,'slash',{a0:.6,a1:1.9,big:1}]], up);
   CHARS[5].up = M_('若木の角', .52, [[0,{}],[.14,{y:-.5,c:-48,h:45,aR:-30,aL:-30,lR:75,kR:-115,kL:-90}],[.23,{y:.15,c:22,h:-35,aR:-60,aL:-60,x:.2}],[.38,{c:16,h:-28}]], [[.22,1.6,10,1.5,8,.11]], [[.21,'claw',{a0:-.3,a1:1.9}]], up);
 
@@ -2678,14 +2678,23 @@ function startMove(f, kind) {
   sfx(kind === 'light' ? 420 : 180, kind === 'light' ? .09 : .35, 'triangle', .07, kind === 'light' ? .4 : 2.5, .03);
 }
 
-/* コンボの制限: 通常攻撃は1コンボ3発まで(武蔵の二天ゲージ使用分は追加)、他の技は同じものを1回まで。
-   超えた攻撃は当たらず、相手が受け身を取ってコンボが終わる */
+/* コンボの制限: 通常攻撃は3発で1セット(武蔵は二天ゲージ使用分を追加)。他の技を挟めば2セット目まで入る。
+   通常以外の技は同じものを1回まで。超えた攻撃は当たらず、相手が受け身を取ってコンボが終わる */
 function repeated(a, b, o, from) {
-  if (!a.combo) { b.seen = {}; b.lights = 0; b.cornerN = 0; a.lightBonus = 0; }
-  if (o.dot || o.ult || o.echo || a.st !== 'attack' || (a.kind !== 'light' && (o.moon || o.type === 'energy'))) return false;
-  const k = a.kind, light = k === 'light', s = b.seen[k];
-  if (!s || s === a.seq) { b.seen[k] = a.seq; if (light) b.lights++; return false; }
-  if (light && b.lights < 3 + a.lightBonus) { b.seen[k] = a.seq; b.lights++; return false; }
+  if (!a.combo) { b.seen = {}; b.lights = 0; b.sets = 0; b.mid = false; b.lseq = 0; b.cornerN = 0; a.lightBonus = 0; }
+  if (o.dot || o.ult || o.echo || a.st !== 'attack') return false;
+  const k = a.kind;
+  if (k === 'light') {
+    if (b.lseq === a.seq) return false; // 1回の攻撃が複数回当たる分
+    const full = b.lights >= 3 + a.lightBonus;
+    if (!full || (b.mid && !b.sets)) {
+      if (full) { b.sets = 1; b.lights = 0; }
+      b.lseq = a.seq; b.lights++; b.mid = false; return false;
+    }
+  } else {
+    b.mid = true;
+    if (o.moon || o.type === 'energy' || !b.seen[k] || b.seen[k] === a.seq) { b.seen[k] = a.seq; return false; }
+  }
   const dir = Math.sign(b.x-from) || a.facing;
   b.tumble = true; b.inv = 9; b.vy = 4; b.vx = dir*7; b.stun = Math.max(b.stun, .4); a.linked = false;
   say('受け身', b.x, b.y+2.6, '#aee9ff', 26); ring(b.x, b.y+1.2, [.6,.9,1], .2, 1.7, .3); sfx(600, .12, 'sine', .08, 1.6);
@@ -2748,6 +2757,7 @@ function damage(a, b, dmg, o = {}) {
     b.stun = .28 + Math.min(.3, d*.012) + (o.lift ? .25 : 0);
     if (ult && ult.b === b) b.stun = Math.max(b.stun, ult.def.d - ult.t); // 演出中は抜け出せない
     const dir = Math.sign(b.x-from) || a.facing;
+    if (a.kind === 'light' && a.st === 'attack' && a.chain === 2) b.stun = Math.max(b.stun, .6); // 3段目のあとは↑攻撃がつながる
     if (o.hold) b.stun = Math.max(b.stun, o.hold); // 分身の追撃は、次につなげる時間を作る
     b.vx = dir*(o.kb||2); b.crouch = false; b.diving = false;
     cornerPush(a, b, dir, o);
@@ -2763,9 +2773,13 @@ function damage(a, b, dmg, o = {}) {
     }
     // 浮かせ制限は大きく打ち上げる技(打ち上げ力7以上)だけ: 高さはそのまま、着地して立て直すまで2回目は浮かない
     if (o.lift >= 7 && !o.ult) {
-      if (!b.launched) { b.vy = o.lift; b.launched = true; }
+      // 通常3段目の打ち上げは別枠(このあと↑攻撃でもう一度浮かせられる)
+      const lit = a.kind === 'light' && a.st === 'attack', key = lit ? 'lightUp' : 'launched';
+      if (!b[key]) { b.vy = a.kind === 'up' ? Math.max(o.lift, 9) : o.lift; b[key] = true; if (a.kind === 'up') b.stun = Math.max(b.stun, .95); }
+      else if (lit) { if (b.y > .05) b.vy = 3; }
       else { b.tumble = true; b.inv = 9; b.vy = 3; b.vx = dir*7; say('受け身', b.x, b.y+2.6, '#aee9ff', 26); ring(cx, cy, [.6,.9,1], .2, 1.7, .3); }
-    } else if (o.lift && !(o.shock && b.shockT === o.shock)) b.vy = o.lift; else if (b.y > .05) b.vy = 3;
+    } else if (o.lift && !(o.shock && b.shockT === o.shock)) b.vy = o.lift; else if (b.y > .05) b.vy = b.launched ? Math.max(b.vy, 3) : 3;
+    if (a.kind === 'up' && a.st === 'attack' && !o.ult) b.vx *= .25; // ↑攻撃で浮かせた相手は、追いかけられる位置に残す
     // ヒットストップ: 当たった瞬間に一拍止めて、食らった側を震わせる
     hitstop = Math.max(hitstop, o.ult ? o.stop || .06 : (o.stop || .06)*1.25 + .025); b.shk = .1;
     post.shake = Math.max(post.shake, Math.min(.35, d*.014));
@@ -3194,6 +3208,15 @@ function updateFighter(f, dt, inp, press) {
     f.pose = samplePose(m.k, f.t, Object.assign({}, base), m.d);
     if (f.t < .06) f.pose = mix(f.from, f.pose, f.t/.06);
     while (f.fired < m.ev.length) { const ordered = m.sorted || (m.sorted = [...m.ev].sort((p, q) => p[0]-q[0])); const e = ordered[f.fired]; if (f.t < e[0]) break; f.fired++; EV[e[1]](f, e[2]); if (f.st !== 'attack') return; }
+    // コンボ中の↑攻撃・ジャンプ攻撃と、その着地後の通常攻撃は、相手へ寄っていく(空中コンボにつなげるため)
+    if ((f.kind === 'up' || f.kind === 'air' || f.kind === 'light' && b.seen && b.seen.air) && f.combo && b.st === 'hurt' && f.t < .24) {
+      const gap = (b.x-f.x)*f.facing - 1.2;
+      if (gap > 0 && gap < 4.5) f.x = clamp(f.x + f.facing*Math.min(gap, 18*dt), -8, 8);
+      // 跳び越しそうなときは手前で止まる
+      if (f.kind === 'air' && gap > -2 && gap <= .3) { f.vx = 0; if (gap < 0) f.x = clamp(f.x + f.facing*Math.max(gap, -18*dt), -8, 8); }
+      // ジャンプ攻撃は、浮いている相手の高さにも合わせる
+      if (f.kind === 'air' && b.y > .1 && f.y > .05) { const dy = b.y + .2 - f.y; f.y = Math.max(.06, f.y + clamp(dy, -12*dt, 12*dt)); f.vy = Math.max(f.vy, 0); }
+    }
     while (f.swung < m.hit.length && f.t >= m.hit[f.swung][0] - .06) { f.swung++; Sound.swing(f.kind, f.def.id); }
     while (f.hits < m.hit.length && f.t >= m.hit[f.hits][0]) {
       const [at, range, d, kb, lift, stop] = m.hit[f.hits++];
@@ -3291,7 +3314,7 @@ function physics(f, dt) {
   if (f.push) { const s = f.push*Math.min(1, dt*14); f.x += s; f.push -= s; if (Math.abs(f.push) < .005) f.push = 0; }
   if (!held_ || f.vy !== 0) { f.vy -= (f.st === 'hurt' ? 19 : 28)*dt; f.y += f.vy*dt; }
   if (f.y <= 0) { if (f.vy < -9) { spark(f.x, .1, 0, [.6,.6,.7], 10, 3, .14, .35); if (f.st === 'ko' || f.st === 'hurt') { post.shake = Math.max(post.shake, .18); ring(f.x, .08, [.8,.8,.9], .2, 1.6, .3, 1); } } f.y = 0; f.vy = 0; f.air = 0; if (f.tumble) { f.tumble = false; f.inv = .5; f.stun = Math.min(f.stun, f.t+.2); } }
-  if (f.y <= 0 && f.st !== 'hurt') f.launched = false;
+  if (f.y <= 0 && f.st !== 'hurt') f.launched = f.lightUp = false;
   if (f.st !== 'hurt') { f.bound = false; f.pull = null; f.shocked = false; f.shockT = 0; }
   // 感電中は体が痙攣して電気が走る
   if (f.shockT > 0) { f.shockT -= dt; f.flash = Math.max(f.flash, Math.random() < .35 ? .7 : 0); f.pose = mix(f.pose, Object.assign({}, f.pose, { c:rnd(25,-25), h:rnd(30,-30), aR:rnd(70,-30), aL:rnd(70,-30), eR:rnd(120,20), eL:rnd(120,20) }), .6);
@@ -3919,7 +3942,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 18, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 19, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
