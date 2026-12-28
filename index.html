@@ -114,6 +114,15 @@ body.editing #touch button.drag,body.editing #stick.drag{z-index:50!important}
 /* CPU観戦中は操作ボタンを隠す */
 body.watch #touch,body.watch #keys{display:none!important}
 @media(max-height:460px){#title{gap:5px}#title .sub{margin:0}#title h1{font-size:min(9vw,42px);line-height:1;margin:0}#title .btn{padding-top:6px;padding-bottom:6px;margin:0}#title .note{margin:0}}
+
+/* 必殺技・勝利の演出中はゲージ類を隠して画面を広く使う */
+.bars,#train{transition:opacity .18s}
+body.cine .bars,body.cine #train{opacity:0;pointer-events:none}
+body.cine #touch{opacity:.22}
+#result.dim{justify-content:safe flex-end;background:linear-gradient(rgba(2,3,10,0) 25%,rgba(2,3,10,.55) 55%,rgba(2,3,10,.92));padding-bottom:4vh}
+#resHead{margin:0}
+
+body.cine #keys{display:none}
 </style>
 </head>
 <body>
@@ -126,7 +135,7 @@ body.watch #touch,body.watch #keys{display:none!important}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.35　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.36　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -227,10 +236,11 @@ const M = {
       x, y, z, 1];
   },
   persp(fov, asp, n, f) { const t = 1/Math.tan(fov/2); return [t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0]; },
-  look(e, t) {
+  look(e, t, roll = 0) {
     let z = [e[0]-t[0], e[1]-t[1], e[2]-t[2]]; let l = Math.hypot(...z); z = z.map(v => v/l);
     let x = [z[2], 0, -z[0]]; l = Math.hypot(...x); x = x.map(v => v/l);
     const y = [z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0]];
+    if (roll) { const c = Math.cos(roll), s = Math.sin(roll); for (let i = 0; i < 3; i++) { const a = x[i], b = y[i]; x[i] = a*c + b*s; y[i] = b*c - a*s; } }
     const d = v => -(v[0]*e[0]+v[1]*e[1]+v[2]*e[2]);
     return [x[0],y[0],z[0],0, x[1],y[1],z[1],0, x[2],y[2],z[2],0, d(x),d(y),d(z),1];
   }
@@ -412,7 +422,7 @@ const Engine = (() => {
   }
   /* list: [{g, m, c, e, a}]  glows: Float32Array(9要素/頂点) */
   E.render = o => {
-    const asp = W/H, P = M.persp(o.fov, asp, .5, 220), V = M.look(o.eye, o.at), VP = M.mul(P, V);
+    const asp = W/H, P = M.persp(o.fov, asp, .5, 220), V = M.look(o.eye, o.at, o.roll), VP = M.mul(P, V);
     E.view = VP;
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.f); gl.viewport(0, 0, W, H);
     gl.clearColor(...o.env.sky, 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
@@ -426,6 +436,7 @@ const Engine = (() => {
     if (env.top) { // 空
       const sub3 = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], nz = a => { const l = Math.hypot(...a); return a.map(v => v/l); };
       const F = nz(sub3(o.at, o.eye)), R = nz([-F[2], 0, F[0]]), U = [R[1]*F[2]-R[2]*F[1], R[2]*F[0]-R[0]*F[2], R[0]*F[1]-R[1]*F[0]], h = Math.tan(o.fov/2);
+      if (o.roll) { const c = Math.cos(o.roll), s = Math.sin(o.roll); for (let i = 0; i < 3; i++) { const a = R[i], b = U[i]; R[i] = a*c + b*s; U[i] = b*c - a*s; } }
       gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.useProgram(skyP.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); attribs([[skyP.a('P'), 2, 0]], 8);
       gl.uniform3fv(skyP.u('F'), F); gl.uniform3fv(skyP.u('R'), R.map(v => v*h*asp)); gl.uniform3fv(skyP.u('U'), U.map(v => v*h));
       gl.uniform3fv(skyP.u('top'), env.top); gl.uniform3fv(skyP.u('hor'), env.sky); gl.uniform3fv(skyP.u('sun'), nz(env.sun || [0,-1,0])); gl.uniform3fv(skyP.u('sunC'), env.sunC || [0,0,0]);
@@ -3080,6 +3091,234 @@ REWORK_PROPS.moon = (p, dt, b) => {
 </script>
 <script>
 'use strict';
+/* 必殺技と勝利の演出: カメラワーク・黒帯・カットイン・勝利アニメーション。
+   見た目だけで、勝敗の計算には一切影響しない */
+const CINE = (() => {
+  /* ---------- カメラの1カット ----------
+     o: 注目する相手 a=使う側 b=食らう側 m=二人の間 / d:距離 / yaw:回り込み角(+で使う側の顔の側) / h:カメラの高さ(注目点との差)
+     y:注目点の高さ / roll:傾き / to:カットの終わりの値(そこまで滑らかに動く) */
+  const S = (at, o, d, yaw, h, y, to, roll = 0) => ({ at, o, d, yaw, h, y, roll, to });
+  const face = (at, yaw = 46) => S(at, 'a', 2.9, yaw, -.05, 1.95, { d:2.4, yaw:yaw-18 });
+  const low  = (at, yaw = 38, roll = -9) => S(at, 'a', 4.8, yaw, -1.15, 1.55, { d:3.9, yaw:yaw-22, roll:roll*.3 }, roll);
+  const orbit= (at, o, d = 6, from = -38, to = 34, h = .4) => S(at, o, d, from, h, 1.45, { yaw:to, d:d*.88 });
+  const near = (at, o = 'b', yaw = 28, roll = 7) => S(at, o, 4.1, yaw, .05, 1.6, { d:3.5, yaw:yaw*.4 }, roll);
+  const wide = (at, h = 1.3, d = 11) => S(at, 'm', d, -16, h, 2.1, { yaw:14, d:d*1.08 });
+  const top  = (at, o = 'b', d = 8.5) => S(at, o, d, -22, 4.2, 1.1, { yaw:22, h:3 });
+  const under= (at, o = 'b', d = 6, yaw = -30) => S(at, o, d, yaw, -1.3, 2, { yaw:yaw+30, d:d*.85 }, 8);
+  const back = (at, d = 7) => S(at, 'm', d, -52, .7, 1.6, { yaw:-32, d:d*.85 });
+  const fin  = (at, yaw = -34) => S(at, 'b', 3.6, yaw, -.95, 1.65, { d:7.5, yaw:yaw*.3, h:-.2, roll:0 }, 12);
+  const hero = at => S(at, 'a', 4.2, 34, -.5, 1.5, { d:5.6, yaw:8, h:.3 }, -4);
+
+  /* キャラごとの絵コンテ (時刻は必殺技の段取りに合わせる) */
+  const SHOTS = {
+    einstein:[face(0), S(.6,'m',9,30,.2,1.8,{ yaw:-30 }), S(1.3,'a',5,44,-1.1,2.6,{ d:7.5, yaw:10, y:3 }, -8), orbit(2,'b',7,40,-30,1), under(2.5,'b',9), S(2.95,'b',4,0,.1,1.6,{ d:12.5, h:1.6 }, 10), hero(3.7)],
+    newton:[low(0), top(.6,'b',9), orbit(1.4,'b',6.2,-42,10), near(1.75,'b',34), near(2.1,'b',-34,-7), orbit(2.45,'b',6.5,10,44), S(3,'b',7,0,4.5,1,{ d:5, h:5 }), fin(3.2), hero(3.9)],
+    tesla:[face(0), low(.6,34), orbit(1.5,'b',7,-45,20,.2), near(2.1,'a',40,-9), near(2.4,'b',-30), under(2.6,'a',6.5,30), S(3.05,'b',5,-20,-1,2.4,{ d:11, h:.6, roll:0 }, 11), hero(3.55)],
+    curie:[face(0,42), S(.6,'a',4.2,30,-.6,1.7,{ yaw:-18, d:3.6 }), top(1.6,'b',8), orbit(2,'b',5.5,-45,0), near(2.4,'b',34), orbit(2.8,'b',5.5,0,45), fin(3.4,30), hero(4)],
+    galileo:[low(0,30), S(.6,'a',6,24,-1.2,2.8,{ yaw:-12, y:3.6 }), orbit(1.45,'b',7,-45,10), near(1.95,'b',36), orbit(2.4,'b',6,20,-30,-.4), S(3,'b',8,0,-1.2,4,{ y:1.6, h:.5 }), fin(3.45), hero(4)],
+    darwin:[face(0), wide(.6,.4,10), near(1.45,'b',34), near(2,'b',-34,-7), under(2.55,'b',5.5), top(3.1,'b',7), fin(3.5,26), hero(4)],
+    xavier:[face(0,38), S(.6,'a',4.5,20,-.8,1.8,{ d:5.5, h:.2 }), wide(1.35,-.4,11.5), near(1.8,'b',-28), orbit(2.25,'b',4.6,-44,-6,.1), orbit(2.59,'b',4.6,6,44,.1), S(3.0,'a',3.4,30,-.6,1.7,{ d:2.9 }, -10), fin(3.45), hero(4)],
+    musashi:[face(0,30), S(.6,'a',3.6,-30,-.9,1.1,{ yaw:18, y:1.8 }), wide(1.05,.8,10), near(1.55,'b',32), orbit(2.1,'b',5,-40,6), near(2.65,'b',36,-9), under(3.2,'b',5.6,30), top(3.75,'b',7), back(4.2,6), S(4.34,'b',3,0,0,1.5,{ d:2.7 }, 13), fin(4.46,30), hero(5.15)],
+    hooke:[face(0), S(.6,'a',5,34,-.6,1.7,{ d:6 }), wide(1.05,.6,10.5), near(1.6), under(1.95,'b',6.5), near(2.3,'b',-30,-8), near(2.62,'b',30), wide(3,.8,11), fin(4.2), hero(4.75)],
+    ada:[face(0), low(.6,26), wide(1,-.6,12), orbit(1.9,'b',5.5,-44,-8), orbit(2.6,'b',5.5,8,44), S(3.3,'a',3,40,-.2,1.9,{ d:2.6 }, -7), fin(4.05), hero(4.55)],
+    schro:[face(0,44), S(.6,'a',4.6,18,-.4,1.6,{ yaw:-26 }), top(1.1,'b',9), orbit(1.7,'b',7,-45,-5), orbit(2.5,'b',7,5,45), S(3.35,'b',3.4,22,0,1.75,{ d:2.8 }, -8), fin(4.15), hero(4.65)],
+    dirac:[face(0,34), S(.55,'a',5.5,26,2.8,1,{ h:.2, d:4.5 }), wide(1.3,-.7,11), orbit(2.05,'b',7,-45,0), orbit(2.62,'b',6,0,45,-.5), face(3.3,38), S(3.9,'b',8,0,2.4,1.4,{ d:5.5, h:.4 }), fin(4.5,28), hero(4.95)],
+    rubin:[face(0,40), S(.55,'a',5,16,-1,2,{ yaw:-20, d:6 }), wide(1.3,.2,10), orbit(1.9,'b',5,-42,-12), near(2.65,'b',34), near(2.95,'b',-34,-8), S(3.22,'b',7,10,3.6,1,{ yaw:-15 }), face(3.5,42), S(4,'b',7,0,.2,1.8,{ d:3.6 }), fin(4.55,0), hero(4.9)],
+    saigo:[face(0,40), S(.45,'a',5,24,-.6,1.6,{ yaw:40 }), orbit(1.05,'b',5.5,-40,-10), near(1.62,'b',34), orbit(2.1,'b',5.8,0,40,.1), wide(2.5,.3,9), S(2.95,'a',3.3,46,-.7,1.9,{ d:2.8, yaw:30 }, -10), under(3.45,'a',5,36), fin(3.75), hero(4.4)]
+  };
+
+  /* ---------- 勝利アニメーション ---------- */
+  const W = (name, quote, keys, ev = []) => ({ name, quote, keys, ev });
+  const fx = (f, c, y = 1.4, n = 14) => { for (let i = 0; i < n; i++) mote(f.x+rnd(1,-1), y+rnd(1,-1), rnd(.8,-.3), c || f.def.glow, rnd(.22,.08), rnd(1.1,.5), rnd(1,-1), rnd(2,.2)); };
+  const burst = (f, y = 1.4) => { ring(f.x, y, f.def.glow, .2, 2.6, .5); ring(f.x, .1, f.def.glow, .3, 2.8, .6, 1, .3); spark(f.x, y, .3, f.def.glow, 34, 7); Sound.boom(.35); };
+  const WINS = {
+    einstein:W('想像力の勝利', '想像力は、知識よりも大切だ', [[0,{}],[.9,{aR:40,eR:130,aL:30,eL:130,h:-10}],[1.8,{aR:150,eR:110,h:8,c:-6}],[2.7,{aR:55,eR:150,h:14,c:-14,x:.1}]],
+      [[.9,f => { say('E = mc²', f.x, 3.3, '#ffd45a', 52, 1.6, .2); burst(f, 2); }], [2.8,f => { f.tongue = 1; say('ペロッ', f.x+f.facing*.8, 2.9, '#ff9aa0', 24, 1.2, .3); }]]),
+    newton:W('万有引力', '万物は、引き合うのだよ', [[0,{}],[.6,{aR:60,eR:90}],[.9,{aR:120,eR:40,h:-25}],[1.9,{aR:64,eR:86,h:-30}],[2.6,{aR:80,eR:100,h:6,c:6}],[3.4,{aR:72,eR:112,aL:-30,eL:60,h:-6,c:8}]],
+      [[.9,f => { f.apple = post.time; sfx(700, .5, 'sine', .1, 1.8); }], [2.1,f => { sfx(260, .2, 'triangle', .2, .6); fx(f, [1,.35,.25], 1.8, 10); }]]),
+    tesla:W('交流の時代', '未来は、私のものだ', [[0,{}],[.7,{aR:30,eR:110,aL:30,eL:110,c:-14,y:-.2,lR:40,kR:-60}],[1.3,{aR:150,eR:10,aL:-150,eL:10,c:10,h:-20,y:.05}],[3.4,{aR:145,aL:-145,c:8,h:-16}]],
+      [1.3,1.7,2.1,2.6,3.2].map((t, i) => [t, f => { for (const s of [-1,1]) { bolt([f.x+s*rnd(4,2.5), 8, rnd(1,-1.5)], [f.x+s*.9, 2.9, 0], f.def.glow, .13, .25, .5); } bolt([f.x-.9, 2.9, .2], [f.x+.9, 2.9, .2], f.def.glow, .08, .22, .4); sfx(rnd(1600,800), .14, 'square', .07, .3, .1); if (!i) burst(f, 2); }])),
+    curie:W('ラジウムの光', '恐れるものはない。理解すべきものがあるだけ', [[0,{}],[.9,{aR:80,eR:100,h:14,c:-8}],[1.8,{aR:110,eR:60,h:6}],[2.6,{aR:168,eR:6,aL:-20,eL:40,h:-22,c:8}]],
+      [...[.9,1.3,1.8].map(t => [t, f => { mote(f.x+f.facing*.55, 2, .5, f.def.glow, .7, .9); fx(f, f.def.glow, 1.9, 8); }]), [2.7,f => { burst(f, 3); say('Ra', f.x, 3.6, '#aaffe8', 56, 1.4, .2); sfx(880, 1.2, 'sine', .14, 1.5); }]]),
+    galileo:W('地動説', 'それでも、地球は回っている', [[0,{}],[.8,{aR:-10,eR:60,c:-10}],[1.6,{aR:172,eR:4,aL:20,eL:80,h:-32,c:12}],[3.4,{aR:168,h:-28,c:10}]],
+      [[1.6,f => { f.orbit = post.time; burst(f, 3.2); sfx(520, 1.4, 'sine', .14, 2); }]]),
+    darwin:W('生命の樹', '進化は、まだ止まらない', [[0,{}],[.7,{y:-.6,c:-34,h:26,aR:40,eR:20,lR:80,kR:-120,lL:-10,kL:-100}],[1.9,{y:0,c:4,h:-16,aR:140,eR:20,aL:-140,eL:20}],[3.4,{aR:80,eR:110,aL:20,eL:30,c:-4,h:8}]],
+      [...[1,1.4,1.9].map((t, i) => [t, f => { for (let k = 0; k < 16; k++) mote(f.x+rnd(1.6,-1.6), rnd(.8+i*1.5, i*1.2), rnd(.5,-1), [.55,1,.3], rnd(.24,.1), 1.4, rnd(.4,-.4), rnd(1.4,.3)); sfx(300+i*130, .5, 'triangle', .1, 1.5); }]), [2,f => burst(f, 2.4)]]),
+    xavier:W('祈り', '神に、感謝を', [[0,{}],[.8,{aR:66,eR:130,aL:66,eL:130,h:24,c:-14}],[2,{aR:70,eR:128,aL:70,eL:128,h:26,c:-16}],[2.8,{aR:150,eR:20,aL:-150,eL:20,h:-28,c:10}]],
+      [[.9,f => EV.bell(f)], [2.8,f => { EV.holy(f, { off:0, h:2.4, big:1 }); EV.pillar(f, { off:0, big:1 }); say('AMEN', f.x, 3.7, '#fff0b8', 46, 1.4, .2); }]]),
+    musashi:W('二天一流', '我、事において後悔せず', [[0,{aR:60,eR:30,aL:40,eL:30}],[.8,{aR:150,eR:20,aL:-40,eL:20,sp:-30}],[1.3,{aR:40,eR:0,aL:-30,eL:10,sp:30,c:-20,y:-.2,lR:40,kR:-50}],[2.3,{aR:20,eR:60,aL:10,eL:70,sheath:1,c:-4,h:6}],[3.2,{c:-30,h:20,aR:10,eR:20,aL:4,eL:20,sheath:1}]],
+      [[1.3,f => { beam([[f.x-2.2, 2.6, .5], [f.x+2.2, .8, .5]], [1,1,1], .12, .28); beam([[f.x-2.2, .9, .52], [f.x+2.2, 2.7, .52]], [1,.8,.35], .1, .28); sfx(2400, .25, 'square', .08, .4, .1); }], [2.35,f => { sfx(1800, .1, 'square', .1, .5, .05); fx(f, [1,.82,.4], 1.1, 8); }]]),
+    hooke:W('フックの法則', 'ばねは、嘘をつかない', [[0,{}],[.5,{y:-.6,c:-24,lR:80,kR:-120,lL:30,kL:-110,aR:30,aL:30}],[.85,{y:.9,aR:160,aL:150,lR:20,kR:-30}],[1.25,{y:-.4,lR:70,kR:-100,aR:60,aL:50}],[1.6,{y:.6,aR:150,aL:140,sp:360,lR:30,kR:-60}],[2.1,{y:0,sp:360,aR:130,eR:10,aL:10,eL:90}],[3.4,{sp:360,aR:96,eR:0,aL:20,eL:100,c:-6}]],
+      [...[.6,1.35].map(t => [t, f => { ring(f.x, .1, f.def.glow, .2, 1.6, .35, 1, .2); sfx(300, .45, 'sine', .16, 3.2); }]), [2.15,f => { say('F = kx', f.x, 3.4, '#ffe6c0', 48, 1.4, .2); burst(f, 1.8); }]]),
+    ada:W('解析機関', '機械は、音楽さえ奏でるでしょう', [[0,{}],[.8,{aR:40,eR:40,aL:-40,eL:40,c:-30,h:20,y:-.35,lR:40,kR:-60,lL:-30,kL:-50}],[1.6,{aR:46,aL:-44,c:-32,y:-.36}],[2.4,{aR:150,eR:20,aL:20,eL:90,c:6,h:-10,sp:360}],[3.4,{aR:142,sp:360,h:-6}]],
+      [...[1.8,2.2,2.6,3].map(t => [t, f => { for (let i = 0; i < 4; i++) say(Math.random() < .5 ? '1' : '0', f.x+rnd(2.4,-2.4), rnd(4.4,1.6), '#ff9fd4', 24, 1.2, -.8); sfx(rnd(1400,600), .1, 'square', .05); }]), [2.45,f => { say('RUN ▶ 勝利', f.x, 3.7, '#ffffff', 44, 1.5, .15); burst(f, 1.8); }]]),
+    schro:W('観測結果', '猫は……生きている！', [[0,{}],[.9,{aR:70,eR:130,h:-6,c:2}],[1.8,{aR:60,eR:90,aL:60,eL:90,c:-18,h:14}],[2.4,{aR:140,eR:20,aL:-140,eL:20,c:10,h:-16}],[3.4,{aR:50,eR:110,aL:20,eL:30,c:-4}]],
+      [[1.2,f => say('|ψ⟩ = ？', f.x, 3.3, '#c8fff4', 34, 1.1, .2)], [2.4,f => { f.cat = post.time; burst(f, 1.2); say('ニャー！', f.x+f.facing*1.3, 1.9, '#ffffff', 40, 1.4, .3); sfx(700, .4, 'triangle', .2, 1.7); sfx(1050, .3, 'sine', .12, .7); }]]),
+    dirac:W('美しい方程式', '美しさこそ、正しさの証だ', [[0,{}],[1,{aR:30,eR:110,aL:30,eL:110,h:12,c:-4}],[2.2,{aR:96,eR:2,aL:-10,eL:30,sp:24,h:-4}],[3.4,{aR:92,sp:20}]],
+      [[1,f => say('(iγ^μ∂_μ − m)ψ = 0', f.x, 3.4, '#ffd8fa', 34, 2, .15)], [2.25,f => { burst(f, 1.6); for (let i = 0; i < 24; i++) mote(f.x+f.facing*1.2+rnd(.4,-.4), 1.6+rnd(.4,-.4), .4, i%2 ? D_ANTI : D_MAT, .2, .9, rnd(3,-3), rnd(3,-3)); sfx(90, .9, 'sawtooth', .16, 5); }]]),
+    rubin:W('見えない宇宙', '見えないものほど、面白いのよ', [[0,{}],[1,{aR:40,eR:100,aL:-10,eL:40,h:-30,c:6}],[2.2,{aR:150,eR:10,aL:-150,eL:10,h:-26,c:10}],[3.4,{aR:60,eR:120,aL:-10,eL:30,h:4,c:-4}]],
+      [[2.2,f => { rBlot(f, f.x, 3.6, .6, 1.4); ring(f.x, 3.4, R_HOT, .3, 3, .7); rEmber(f.x, 3.4, 40); sfx(50, 1.6, 'sine', .22, 4); }]]),
+    saigo:W('敬天愛人', '天を敬い、人を愛す。ようやったぞ、ハチ！', [[0,{}],[.9,{aR:30,eR:130,aL:30,eL:130,c:8,h:-12}],[1.7,{aR:30,eR:136,aL:32,eL:134,c:12,h:-24,y:.04}],[2.6,{y:-.3,c:-14,h:14,aR:70,eR:20,aL:10,eL:60,lR:56,kR:-90,lL:-10,kL:-70}],[3.4,{y:-.3,c:-12,h:12,aR:64,eR:36}]],
+      [[1,f => { say('よか、よか！', f.x, 3.2, '#ffd9a0', 36, 1.2, .25); sfx(160, .5, 'sawtooth', .12, 1.5, .05); }], [1.5,f => { f.dog = post.time; say('ワンッ！', f.x+f.facing*1.6, 2.6, '#ffd08a', 34, 1.1, .3); sfx(520, .2, 'sawtooth', .14, .55); }], [2.7,f => { fx(f, [1,.6,.65], 2, 18); sfx(620, .25, 'sawtooth', .12, .6); }]])
+  };
+
+  let victory = null, shotCam = null, punch = 0, lastFlash = 0, speed = 0, bars = 0, card = null, lastT = 0;
+
+  const ease = k => 1 - Math.pow(1-k, 3);
+  /* カット内の現在値を求める。next は次のカットの開始時刻 */
+  function evalShot(s, next, t) {
+    const k = ease(clamp((t - s.at)/Math.max(.1, next - s.at), 0, 1)), o = s.to || {}, v = {};
+    for (const p of ['d','yaw','h','y','roll']) v[p] = o[p] === undefined ? s[p] : lerp(s[p], o[p], k);
+    return v;
+  }
+  function place(v, tx, ty, facing, asp) {
+    const d = v.d*Math.max(1, 1.5/asp), a = v.yaw*RAD*facing;
+    return { at:[tx, ty, 0], eye:[tx + Math.sin(a)*d, Math.max(.3, ty + v.h), Math.cos(a)*d], roll:v.roll*RAD*facing, d };
+  }
+  const pickShot = (list, t) => { let i = 0; while (i+1 < list.length && t >= list[i+1].at) i++; return [list[i], i+1 < list.length ? list[i+1].at : null, i]; };
+
+  return {
+    get victory() { return victory; },
+    reset() { victory = null; punch = speed = bars = 0; card = null; shotCam = null; document.body.classList.remove('cine'); },
+
+    /* 必殺技の発動: 名前のカットイン */
+    start(f) { card = { f, t:post.time, name:ULT[f.def.id].name, who:f.def.name, col:f.def.col }; speed = .7; },
+
+    /* 2本先取したときに呼ぶ */
+    win(f, done) {
+      if (f.def.id === 'hachi') f.def = f.def.partner; // 勝利の場面は二人で
+      const loser = enemy(f);
+      loser.gone = true; ghosts = []; props = []; parts = []; beams = []; waves = []; texts = []; swirls = [];
+      Object.assign(f, { st:'victory', t:0, move:null, dash:null, y:0, vx:0, vy:0, x:clamp(f.x, -4.5, 4.5), inv:9, dmode:0, meter:0, flash:0, shk:0, facing:f.x > 0 ? -1 : 1 });
+      victory = { f, t:0, ev:0, done, shown:false, from:fullPose(f.pose), w:WINS[f.def.id] };
+      post.darkTarget = post.warpTarget = 0; card = null; $('#banner').textContent = '';
+      const n = [392,523,659,784]; n.forEach((v, i) => setTimeout(() => sfx(v, .5, 'triangle', .14, 1), i*130));
+    },
+    /* 勝利の場面を進める */
+    update(dt) {
+      const v = victory; if (!v) return;
+      v.t += dt; const f = v.f, base = fullPose(IDLE[f.def.id]);
+      f.clock += dt; f.pose = samplePose(v.w.keys, v.t, base, 4);
+      if (v.t < .25) f.pose = mix(v.from, f.pose, v.t/.25);
+      f.pose.y += Math.sin(v.t*2.6)*.012;
+      while (v.ev < v.w.ev.length && v.t >= v.w.ev[v.ev][0]) v.w.ev[v.ev++][1](f);
+      if (f.dog !== undefined && Math.random() < .03) mote(f.x+f.facing*1.3+rnd(.5,-.5), rnd(2,1), .4, [1,.55,.6], .2, .8, 0, 1);
+      if (!v.shown && v.t > 5) this.finish();
+    },
+    finish() { const v = victory; if (!v || v.shown) return; v.shown = true; v.done(); },
+    skip() { if (victory && victory.t > 1.2) this.finish(); },
+
+    /* 勝利の場面で、体に足すもの(舌・りんご・月・猫・ハチ公) */
+    extras(list) {
+      const v = victory; if (!v) return;
+      const f = v.f, p = post.time, x = f.x, ball = (bx, by, bz, r, c, e = .1, ry = r) => list.push({ g:'sphere', m:M.trs(bx, by, bz, 0, 0, 0, r, ry, r), c, e });
+      if (f.tongue) ball(x + f.facing*.34, 2.0, .2, .05, [1,.42,.48], .25, .085);
+      if (f.apple !== undefined) { const t = p - f.apple, up = t < 1.2 ? Math.sin(t/1.2*Math.PI)*1.5 : 0, ax = x + f.facing*.62, ay = 1.62 + up;
+        ball(ax, ay, .35, .13, [.88,.1,.07], .2); list.push({ g:'cyl', m:M.trs(ax, ay+.15, .35, 0, 0, -.3, .014, .08, .014), c:[.3,.18,.08] }); }
+      if (f.orbit !== undefined) { const t = p - f.orbit;
+        for (let i = 0; i < 4; i++) { const a = t*(2.4 - i*.3) + i*1.7, R = .8 + i*.28, mx = x + Math.cos(a)*R, mz = Math.sin(a)*R*.7, my = 3 + Math.sin(a)*R*.22; ball(mx, my, mz, .1 + (i%2)*.03, [[1,.8,.5],[.7,.8,1],[.85,.7,1],[1,.95,.8]][i], .7); mote(mx, my, mz, f.def.glow, .16, .25); } }
+      if (f.cat !== undefined) { const t = p - f.cat, cx = x + f.facing*1.25, hop = t < .6 ? Math.sin(t/.6*Math.PI)*.7 : 0, fur = [.93,.9,.86], dark = [.1,.08,.1];
+        list.push({ g:'box', m:M.trs(cx, .28, -.05, 0, 0, 0, .7, .55, .6), c:[.55,.36,.2] });
+        const by = .66 + hop; ball(cx, by, 0, .24, fur, .15, .22); ball(cx, by+.3, .1, .18, fur, .15);
+        for (const s of [-1,1]) { list.push({ g:'cone', m:M.trs(cx+s*.11, by+.5, .1, 0, 0, -s*.3, .07, .15, .05), c:fur, e:.15 }); ball(cx+s*.07, by+.33, .27, .028, dark); }
+        ball(cx, by+.26, .28, .02, [1,.5,.55]); for (let i = 0; i < 6; i++) ball(cx-.24-Math.sin(i*.5)*.1, by-.05+i*.09, -.05+Math.sin(p*4+i*.4)*.04, .055, fur, .15); }
+      if (f.dog !== undefined && f.def.partner) { const h = f.def.partner, t = p - f.dog, run = clamp(t/.6, 0, 1), hx = x + f.facing*(1.35 + (1-run)*4);
+        const pose = samplePose([[0,{}],[.6,{c:-10,h:-14,aR:100,eR:60,aL:90,eL:70}],[1.2,{y:.5,aR:160,aL:150,h:-20}],[1.6,{y:0,aR:90,eR:80,aL:80,eL:90}],[2.4,{y:.3,aR:140,aL:130}],[2.9,{y:-.2,c:-16,aR:70,aL:60}]], Math.min(t, 2.9), fullPose(IDLE[h.id]), 3);
+        rig(list, h, pose, hx, run < 1 ? Math.abs(Math.sin(t*14))*.2 : 0, -f.facing, { scale:1.12 }); }
+    },
+
+    /* カメラを決める。通常のカメラを使うときは null */
+    camera(asp, normal) {
+      const real = clamp(post.time - lastT, 0, .1); lastT = post.time;
+      punch = Math.max(0, punch - real*5);
+      if (state === 'result' && victory) {
+        const f = victory.f, t = victory.t, side = CHARS.findIndex(c => c.id === f.def.id)%2 ? -1 : 1;
+        const list = [
+          S(0, 'a', 3.4, 46*side, -.35, .55, { y:1.95, h:-.15, yaw:30*side }),
+          S(1.5, 'a', 3, -34*side, .05, 1.95, { d:2.5, yaw:-8*side }),
+          S(2.7, 'a', 5.8, 48*side, -.6, 1.15, { d:7.2, yaw:6*side, h:.1, y:1.1 }, -7*side),
+          S(4.3, 'a', 6.2, 6*side, .5, .8, { d:7.4, yaw:14*side, y:.5, h:.8 })];
+        const [s, next] = pickShot(list, t), c = place(evalShot(s, next === null ? 6 : next, t), f.x + (f.def.partner && f.dog !== undefined ? f.facing*.6*clamp(t - 2, 0, 1) : 0), 0, f.facing, asp);
+        const v = evalShot(s, next === null ? 6 : next, t);
+        c.at[1] = v.y; c.eye[1] = Math.max(.3, v.y + v.h);
+        return this.keep(c);
+      }
+      if (ult) {
+        const a = ult.a, b = ult.b, list = SHOTS[a.def.id], d = ult.def.d;
+        if (!list) return null;
+        const [s, next, i] = pickShot(list, ult.t), v = evalShot(s, next === null ? d : next, ult.t);
+        const fx_ = s.o === 'a' ? a : s.o === 'b' ? b : null;
+        const tx = fx_ ? fx_.x : (a.x+b.x)/2, lift = fx_ ? fx_.y : Math.max(a.y, b.y)*.4;
+        if (s.o === 'm') v.d = Math.max(v.d, (Math.abs(a.x-b.x)/2 + 1.8)/(Math.tan(17*RAD)*Math.max(asp, 1.4)));
+        // 当たった瞬間はぐっと寄って、少し傾ける
+        if (b.flash > .9 && lastFlash <= .9) { punch = 1; if (ult.t > d*.7) speed = .45; }
+        lastFlash = b.flash;
+        v.d *= 1 - punch*.1; v.roll += punch*3*(i%2 ? -1 : 1);
+        return this.keep(place(v, tx, v.y + lift, a.facing, asp));
+      }
+      lastFlash = 0;
+      // 発動の溜め: 使う側へ少し寄る(相手も見えるので、防御や回避はできる)
+      const w = state === 'battle' && fighters.find(f => f.st === 'windup');
+      if (w) {
+        const k = ease(clamp(w.t/.3, 0, 1)), o = enemy(w);
+        const tx = lerp(normal.x, w.x*.65 + o.x*.35, k), d = lerp(normal.d, Math.max(6.5, (Math.abs(w.x-o.x)*.65 + 1.6)/(Math.tan(17*RAD)*asp)), k), yaw = 17*k;
+        return this.keep(place({ d:d/Math.max(1, 1.5/asp), yaw, h:lerp(.9, .2, k), roll:-3*k, y:0 }, tx, normal.y, w.facing, asp));
+      }
+      return null;
+    },
+    /* 演出が終わったら、同じ位置から通常のカメラに戻す */
+    keep(c) { shotCam = c; cam.x = c.at[0]; cam.y = c.at[1]; cam.d = c.d; return c; },
+
+    /* 画面の上に描くもの: 黒帯・集中線・カットイン・勝者の名前 */
+    overlay(ctx, W_, H, dt) {
+      const windup = state === 'battle' && fighters.some(f => f.st === 'windup');
+      const on = !!ult || windup || state === 'result' && !!victory;
+      bars += ((on ? 1 : 0) - bars)*Math.min(1, dt*9);
+      document.body.classList.toggle('cine', !!ult || state === 'result' && !!victory);
+      if (card && !windup && !ult) card = null;
+      speed = Math.max(0, speed - dt);
+      ctx.save(); ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+      if (speed > 0) { // 集中線 (画面の中央は空ける)
+        const cx = W_/2, cy = H/2, R = Math.hypot(W_, H)/2, a = Math.min(1, speed*2.5);
+        ctx.fillStyle = 'rgba(255,255,255,' + .38*a + ')';
+        const step = Math.floor(post.time*24);
+        for (let i = 0; i < 46; i++) { const q = i*.137 + ((i*73 + step*37) % 97)/97*.12, ang = q*6.283, r0 = R*(.55 + ((i*31 + step*13) % 50)/150), w = .006 + (i%3)*.004;
+          ctx.beginPath(); ctx.moveTo(cx + Math.cos(ang)*r0, cy + Math.sin(ang)*r0); ctx.lineTo(cx + Math.cos(ang-w)*R*1.2, cy + Math.sin(ang-w)*R*1.2); ctx.lineTo(cx + Math.cos(ang+w)*R*1.2, cy + Math.sin(ang+w)*R*1.2); ctx.fill(); }
+      }
+      if (bars > .01) { ctx.fillStyle = '#000'; const h = H*.085*bars; ctx.fillRect(0, 0, W_, h); ctx.fillRect(0, H-h, W_, h); }
+      const s = clamp(Math.min(W_/800, H/450), .55, 1.6);
+      if (card) { // 発動の帯: 左から滑り込んで、右へ抜ける
+        const t = post.time - card.t, inK = ease(clamp(t/.16, 0, 1)), out = clamp((t-1.15)/.22, 0, 1);
+        if (out >= 1) card = null;
+        else {
+          const y = H*.72, h = 74*s, x = -W_*(1-inK) + W_*out;
+          ctx.fillStyle = 'rgba(5,6,16,.82)'; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x+W_*.78, y); ctx.lineTo(x+W_*.72, y+h); ctx.lineTo(x, y+h); ctx.fill();
+          ctx.fillStyle = card.col; ctx.fillRect(x, y-5*s, W_*.8, 4*s); ctx.fillRect(x, y+h+2*s, W_*.7, 4*s);
+          ctx.textAlign = 'left'; ctx.font = '800 ' + 15*s + 'px system-ui'; ctx.fillText(card.who, x + 28*s, y + 21*s);
+          let size = 40*s; ctx.font = 'italic 900 ' + size + 'px system-ui'; const tw = ctx.measureText(card.name).width; if (tw > W_*.64) { size *= W_*.64/tw; ctx.font = 'italic 900 ' + size + 'px system-ui'; }
+          ctx.fillStyle = '#fff'; ctx.fillText(card.name, x + 26*s, y + 62*s);
+        }
+      }
+      if (victory && state === 'result' && !victory.shown) {
+        const t = victory.t, f = victory.f, k = ease(clamp((t-2.7)/.3, 0, 1));
+        if (k > 0) {
+          const y = H*.66, x = -W_*(1-k);
+          ctx.fillStyle = 'rgba(5,6,16,.72)'; ctx.fillRect(x, y, W_, 92*s); ctx.fillStyle = f.def.col; ctx.fillRect(x, y, W_, 4*s);
+          ctx.textAlign = 'center'; ctx.font = 'italic 900 ' + 38*s + 'px system-ui'; ctx.fillStyle = f.def.col; ctx.fillText((f.def.id === 'saigo' ? '西郷隆盛 & ハチ公' : f.def.name) + '  WIN', x + W_/2, y + 44*s);
+          let size = 19*s; ctx.font = '800 ' + size + 'px system-ui'; const q = '「' + victory.w.quote + '」', tw = ctx.measureText(q).width; if (tw > W_*.94) { size *= W_*.94/tw; ctx.font = '800 ' + size + 'px system-ui'; }
+          ctx.fillStyle = '#fff'; ctx.fillText(q, x + W_/2, y + 76*s);
+        }
+        if (t > 1.2) { ctx.textAlign = 'right'; ctx.font = '700 ' + 13*s + 'px system-ui'; ctx.fillStyle = 'rgba(255,255,255,.65)'; ctx.fillText('タップでスキップ ▶▶', W_ - 16, H - H*.03); }
+      }
+      ctx.restore();
+    }
+  };
+})();
+addEventListener('pointerdown', () => CINE.skip());
+addEventListener('keydown', e => { if (!e.repeat) CINE.skip(); });
+</script>
+<script>
+'use strict';
 const $ = s => document.querySelector(s);
 const fail = m => { const e = $('#err'); e.textContent = 'ゲームを起動できませんでした: ' + m; e.classList.remove('hide'); e.style.background = '#05060f'; };
 addEventListener('error', e => fail(e.message));
@@ -3654,7 +3893,7 @@ function startUlt(f, cancel) {
   f.st = 'windup'; f.t = 0; f.move = null; f.dash = null; f.diving = false; f.crouch = false; f.vx = 0;
   f.facing = enemy(f).x >= f.x ? 1 : -1;
   f.wind = cancel ? .26 : u.g ? .72 : .5; f.inv = .18;
-  banner(ULT[f.def.id].name, ULT[f.def.id].col, .9);
+  CINE.start(f);
   say(u.g ? '射程 長・ガード可' : '射程 短・ガード不能！', f.x, f.y+.5, u.g ? '#7fd4ff' : '#ff5a4a', 30, .8, -.2);
   sfx(160, f.wind, 'sawtooth', .16, 6); ring(f.x, f.y+1.3, f.def.glow, 3, .3, f.wind);
 }
@@ -3681,7 +3920,7 @@ function playUlt(f) {
   f.st = 'ult'; f.t = 0; f.facing = b.x >= f.x ? 1 : -1; f.move = null; f.inv = def.d; f.y = 0; f.vx = f.vy = 0;
   b.crouch = false; b.inv = 0; b.field = 0; b.launched = false; b.tumble = false; if (b.st !== 'ko') { b.st = 'hurt'; b.t = 0; b.stun = def.d; b.move = null; b.dash = null; b.diving = false; b.vx = 0; }
   props = [];
-  banner(def.name, def.col, 1.1); sfx(200, .8, 'sawtooth', .18, 5); flash(f.def.glow, .4);
+  CINE.start(f); sfx(200, .8, 'sawtooth', .18, 5); flash(f.def.glow, .4);
 }
 const ULT_POSE = {
   musashi:MUSASHI_ULT_POSE,
@@ -4071,7 +4310,7 @@ function trainUpkeep(dt) {
 let picks = [0, 1], picking = 0, bannerT = 0, last = 0, cam = { x:0, y:1.6, d:11 }, titleT = 0;
 const show = id => { for (const s of ['title','select','hud','pause','result']) $('#'+s).classList.toggle('hide', s !== id && !(id === 'pause' && s === 'hud')); };
 function banner(text, color = '#fff', time = 1) { const e = $('#banner'); e.textContent = text; e.style.color = color; bannerT = time; }
-function resetFx() { parts = []; beams = []; waves = []; texts = []; swirls = []; ghosts = []; props = []; ult = null; hitstop = 0; slow = 0; post.warp = post.flash = post.dark = post.shake = post.warpTarget = post.darkTarget = 0; post.waves.forEach(w => w[3] = 0); }
+function resetFx() { CINE.reset(); parts = []; beams = []; waves = []; texts = []; swirls = []; ghosts = []; props = []; ult = null; hitstop = 0; slow = 0; post.warp = post.flash = post.dark = post.shake = post.warpTarget = post.darkTarget = 0; post.waves.forEach(w => w[3] = 0); }
 function startRound() {
   resetFx(); clearInput();
   fighters = [Fighter(CHARS[picks[0]], -3, 1), Fighter(CHARS[picks[1]], 3, -1)];
@@ -4095,11 +4334,11 @@ function finishRound() {
   const [a, b] = fighters; const w = a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1;
   if (w >= 0) wins[w]++;
   if (wins[0] >= 2 || wins[1] >= 2) {
-    state = 'result'; const win = wins[myIndex()] >= 2, f = fighters[wins[0] >= 2 ? 0 : 1];
+    state = 'result'; CINE.win(fighters[wins[0] >= 2 ? 0 : 1], () => show('result')); const win = wins[myIndex()] >= 2, f = fighters[wins[0] >= 2 ? 0 : 1];
     $('#resHead').innerHTML = '<span>' + (watch ? 'WINNER' : win ? 'VICTORY' : 'DEFEAT') + '</span>';
     $('#resName').textContent = watch ? '勝者: CPU' + (f.i+1) + '（' + f.def.name + '）' : (win ? '勝利: ' : '敗北… 勝者は') + (net ? playerName(f.i) + '（' + f.def.name + '）' : f.def.full); $('#resName').style.color = f.def.col;
     $('#resStats').textContent = 'ラウンド ' + wins[0] + ' - ' + wins[1] + '\n' + (watch ? 'CPU1が' : '') + '与えたダメージ ' + Math.round(stats[0].dmg) + '　最大コンボ ' + stats[0].max + ' HIT';
-    setTimeout(() => { if (state === 'result') show('result'); }, 100);
+    $('#banner').textContent = ''; bannerT = 0; show('hud'); // 勝利の場面のあとに結果を出す
     sfx(win || watch ? 523 : 200, .9, 'triangle', .2, win || watch ? 2 : .4);
   } else { roundNo++; startRound(); }
 }
@@ -4262,10 +4501,10 @@ function render(dt) {
       else if (ult.t < ult.def.d-1.4) { td = Math.max(12.5, td); ty = 2.4; }
       else { tx = ult.b.x*.7 + tx*.3; td = Math.max(9, 4/(half*asp)); ty = 2; }
     }
-    const w = fighters.find(f => f.st === 'win'); if (w) { tx = w.x; ty = 1.45; td = Math.max(5.6, 1.7/(half*asp)); }
+    const w = state === 'battle' && fighters.find(f => f.st === 'win'); if (w) { tx = w.x; ty = 1.45; td = Math.max(5.6, 1.7/(half*asp)); }
     for (const f of fighters) {
       const before = list.length;
-      const blink = f.inv > 0 && f.st !== 'ult' && f.st !== 'dodge' && Math.sin(t*60) > .3;
+      const blink = f.inv > 0 && f.st !== 'ult' && f.st !== 'dodge' && f.st !== 'victory' && Math.sin(t*60) > .3;
       const sx = f.x + (hitstop > 0 && f.shk ? Math.sin(t*105)*f.shk : 0); // 見た目だけ震わせる
       if (f.gone) continue;
       rig(list, f.def, f.pose, sx, f.y, f.facing, { form:f.form, flash:f.flash*.85, scale:1.12, glowEyes: f.st === 'ult' || f.meter >= 100 || f.dmode > 0, alpha: blink ? .5 : 1 });
@@ -4282,6 +4521,7 @@ function render(dt) {
     tx = Math.sin(t*.25)*.8; td = clamp(5.5/(half*asp), 10, 24); ty = 2.1;
     for (const [d, x, f] of show2) { const p = fullPose(IDLE[d.id]); p.y += Math.sin(t*2.4+x)*.025; p.aR += Math.sin(t*2+x)*5; const before = list.length; rig(list, d, p, x, 0, f, { scale:1.12 }); shadow.push(...list.slice(before)); if (Math.random() < .2) mote(x+f*.5, rnd(2,.4), .3, d.glow, .14, .8, 0, .8); }
   }
+  if (state === 'result') { const before = list.length; CINE.extras(list); shadow.push(...list.slice(before)); }
   if (ult && ult.assist) { const before = list.length; sgDrawAssist(list, ult); shadow.push(...list.slice(before)); }
   for (const g of ghosts) rig(list, g.def, g.pose, g.x, g.y, g.facing, { form:g.form, scale:1.12, tint:g.def.glow, alpha:.35*(1-g.t/g.l) });
   for (const p of props) if (p.kind === 'apple') {
@@ -4303,16 +4543,19 @@ function render(dt) {
   const k = 1 - Math.exp(-(ult ? 5 : 7)*dt);
   cam.x = lerp(cam.x, tx, k); cam.y = lerp(cam.y, ty, k); cam.d = lerp(cam.d, td, k);
   const sh = post.shake, ex = rnd(sh, -sh), ey = rnd(sh, -sh);
-  const at = [cam.x+ex, cam.y+ey - (asp < 1 ? cam.d*.04 : 0), 0];
-  const eye = [cam.x*.92+ex + (ult && ult.t < .65 ? ult.a.facing*1.4 : 0), cam.y+.9+ey, cam.d];
+  let at = [cam.x+ex, cam.y+ey - (asp < 1 ? cam.d*.04 : 0), 0];
+  let eye = [cam.x*.92+ex, cam.y+.9+ey, cam.d], roll = 0;
+  const shot = state === 'battle' || state === 'result' ? CINE.camera(asp, cam) : null; // 必殺技と勝利のカメラワーク
+  if (shot) { at = [shot.at[0]+ex, shot.at[1]+ey, shot.at[2]]; eye = [shot.eye[0]+ex, shot.eye[1]+ey, shot.eye[2]]; roll = shot.roll; }
   if (ult) { const p = Engine.project(ult.b.x, ult.b.y+1.4); post.warpCenter = [p[0]/innerWidth, 1-p[1]/innerHeight, .4]; }
   else post.warpCenter = [.5,.5,1];
-  Engine.render({ fov, eye, at, list, shadow, glows:buildGlows(), post, scenery:baked, env:scene.env });
+  Engine.render({ fov, eye, at, roll, list, shadow, glows:buildGlows(), post, scenery:baked, env:scene.env });
   // 数式・ダメージ表示
   const dpr = Math.min(devicePixelRatio || 1, isLight() ? 1.25 : 2);
   if (fxc.width !== Math.round(innerWidth*dpr) || fxc.height !== Math.round(innerHeight*dpr)) { fxc.width = Math.round(innerWidth*dpr); fxc.height = Math.round(innerHeight*dpr); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
+  CINE.overlay(ctx, innerWidth, innerHeight, dt);
   const scale = clamp(Math.min(innerWidth/800, innerHeight/450), .55, 1.5);
   for (const m of texts) {
     const p = Engine.project(m.x, m.y); if (p[2] < 0) continue;
@@ -4402,7 +4645,7 @@ if (Engine) {
       // 大きいフレーム間隔は分割して当たり判定を安定させる
       const n = Math.ceil(real/.02);
       if (net && state === 'battle') net.tick(real);
-      else for (let i = 0; i < n; i++) { if (state === 'battle') update(real/n, real/n); else { post.time += real/n; if (state === 'result') for (const f of fighters) { updateFighter(f, real/n, {}, {}); physics(f, real/n); } } updateFx(hitstop > 0 ? real/n*.15 : real/n*(slow > 0 ? .4 : 1)); }
+      else for (let i = 0; i < n; i++) { if (state === 'battle') update(real/n, real/n); else { post.time += real/n; if (state === 'result') CINE.update(real/n); } updateFx(hitstop > 0 ? real/n*.15 : real/n*(slow > 0 ? .4 : 1)); }
       if (state === 'battle' && ++hudTick % 3 === 0) hud();
     }
     render(paused ? 0 : real);
