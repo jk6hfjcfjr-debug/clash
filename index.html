@@ -123,6 +123,83 @@ body.cine #touch{opacity:.22}
 #resHead{margin:0}
 
 body.cine #keys{display:none}
+
+/* ===== ver.38: 画面デザイン ===== */
+.bars{gap:6px;font-style:normal}
+.side{display:flex;gap:6px;align-items:flex-start}.side.r{flex-direction:row-reverse}
+.face{flex:none;width:46px;height:54px;padding:2px;background:linear-gradient(160deg,var(--c,#4ad),#ffffff55 45%,var(--c,#4ad));clip-path:polygon(0 0,100% 0,100% 78%,78% 100%,0 100%);filter:drop-shadow(0 2px 4px #000a)}
+.r .face{clip-path:polygon(0 0,100% 0,100% 100%,22% 100%,0 78%)}
+.face img{width:100%;height:100%;object-fit:cover;object-position:50% 20%;background:#0a1028;display:block;clip-path:inherit}
+.r .face img{transform:scaleX(-1)}
+.info{flex:1;min-width:0}
+.side .name{display:flex;align-items:center;gap:6px;min-width:0;text-shadow:0 1px 3px #000,0 0 6px #000}
+.side.r .name{flex-direction:row-reverse}
+.side .name b{font-size:14px;font-weight:900;font-style:italic;color:var(--c);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.side .who{display:inline;min-height:0;flex:none;font-size:9px;font-weight:900;color:#0a1028;background:var(--c);padding:1px 6px;text-shadow:none;border-radius:2px;max-width:7em;overflow:hidden;white-space:nowrap}
+.pips{display:inline-flex;gap:5px;flex:none}.side .pips{margin-left:auto;padding-right:3px}.side.r .pips{margin-left:0;margin-right:auto;padding:0 0 0 3px}
+.pips i{display:block;width:12px;height:12px;transform:rotate(45deg);background:#0009;border:2px solid #fff8}
+.pips i.on{background:radial-gradient(circle,#fff 10%,#ffd84a 45%,#e8890c);border-color:#fff3b0;box-shadow:0 0 8px #ffc400,0 0 14px #ffc40088}
+.side .hp{height:19px;margin-top:2px;border:2px solid #fff9;background:#14060acc;box-shadow:0 2px 6px #000a}
+.hp .cur{background:linear-gradient(#e6fff6,#35e6a0 35%,#0d9d6a);transition:none}
+.hp.low .cur{background:linear-gradient(#fff6d8,#ffb52e 35%,#d9480f);animation:low .5s infinite alternate}
+@keyframes low{to{filter:brightness(1.45)}}
+.hp .lag{background:linear-gradient(#ffb0a0,#e8352a)}
+.hp em{position:absolute;z-index:1;top:0;bottom:0;right:8px;font-size:12px;font-weight:900;font-style:normal;line-height:15px;transform:skewX(18deg);text-shadow:0 0 3px #000,0 0 3px #000}
+.r .hp em{right:auto;left:8px}
+.side .ult{height:11px;width:72%;border-color:#c4a8ff99}
+.ult em{position:absolute;left:8px;top:0;font-size:8px;line-height:9px;font-weight:900;font-style:normal;letter-spacing:.12em;text-shadow:0 0 3px #000,0 0 3px #000}
+.r .ult em{left:auto;right:8px}
+.ult.full{box-shadow:0 0 10px #ffd84a;border-color:#fff3a0}.ult.full em{color:#fff}
+.side .grd{height:4px}
+.st{display:flex;flex-wrap:wrap;gap:3px;margin-top:4px;min-height:20px}.r .st{flex-direction:row-reverse}
+.chip{position:relative;display:inline-flex;align-items:center;gap:3px;padding:1px 6px 2px 1px;border-radius:3px 9px 9px 3px;font-size:10px;font-weight:900;overflow:hidden;background:#111830e6;border:1px solid #8d99b8aa;white-space:nowrap;animation:pop .25s}
+.chip.buff{background:linear-gradient(90deg,#0c1c52f0,#123a78e0);border-color:#ffd86a}
+.chip.debuff{background:linear-gradient(90deg,#3a0716f0,#6a0d20e0);border-color:#ff3b4e;animation:pop .25s,warn 1s infinite alternate}
+.chip img{width:18px;height:18px}.chip em{font-style:normal;color:#fff;text-shadow:0 1px 2px #000}
+.chip u{display:inline-flex;gap:2px;text-decoration:none}.chip u i{width:4px;height:10px;transform:skewX(-18deg);background:#ffffff30}.chip u i.on{background:var(--c);box-shadow:0 0 5px var(--c)}
+.chip s{position:absolute;left:0;bottom:0;height:2px;background:var(--c);text-decoration:none}
+@keyframes pop{from{transform:scale(1.7);filter:brightness(2.5)}}
+@keyframes warn{to{box-shadow:0 0 8px #ff3b4e inset}}
+.mid{width:56px}
+#timer{width:48px;height:48px;margin:0 auto;display:grid;place-items:center;font-size:24px;font-style:italic;background:radial-gradient(circle,#1c2c66,#070b20);border:2px solid #9cdcff;border-radius:50%;box-shadow:0 0 12px #4ad8,0 0 8px #4ad inset}
+#bPause{border-radius:6px;margin-top:3px;height:24px;font-size:11px}
+
+/* ラウンドを取った時 */
+#point{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;animation:pfade .2s}
+#point .band{align-self:stretch;text-align:center;padding:4px 0 6px;background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--c) 55%,#000) 18% 82%,transparent);border-block:3px solid var(--c);animation:slideL .4s cubic-bezier(.2,1.4,.4,1)}
+#point.right .band{animation-name:slideR}
+#point .band b{display:block;font-size:clamp(36px,9vw,72px);line-height:1;font-weight:900;font-style:italic;letter-spacing:.06em;color:#fff;text-shadow:0 0 18px var(--c),3px 4px 0 #000}
+#point .band span{font-size:clamp(13px,2.6vw,20px);font-weight:900;letter-spacing:.15em;text-shadow:0 1px 3px #000}
+#point .vs{display:flex;align-items:center;gap:14px;background:#050818d8;border:1px solid #ffffff30;border-radius:14px;padding:8px 16px}
+#point strong{font-size:40px;font-style:italic;font-weight:900;min-width:3em;text-align:center}#point strong i{opacity:.5;margin:0 .2em}
+.pc{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:11px;font-weight:800;min-width:74px}
+.pc img{width:52px;height:64px;object-fit:cover;object-position:50% 20%;border:3px solid var(--c);border-radius:6px;background:#0a1028}
+.pc small{max-width:8em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pc.win img{box-shadow:0 0 20px var(--c);animation:jump .6s .1s}
+.pc.lose img{filter:grayscale(1) brightness(.55)}
+.pc .pips i{width:16px;height:16px;margin:2px}
+.pc .pips i.new{animation:stamp .7s .35s both}
+@keyframes stamp{0%{transform:rotate(45deg) scale(5);opacity:0}55%{transform:rotate(45deg) scale(.7);opacity:1;box-shadow:0 0 30px 12px #ffd84a}100%{transform:rotate(45deg) scale(1.15)}}
+@keyframes jump{40%{transform:translateY(-10px) scale(1.12)}}
+@keyframes slideL{from{transform:translateX(-100%)}}@keyframes slideR{from{transform:translateX(100%)}}
+@keyframes pfade{from{opacity:0}}
+
+/* ボタンと選択画面 */
+#touch button{border:2px solid #bfe4ffaa;background:radial-gradient(circle at 50% 28%,#3d5ca8cc,#0c1634cc 68%);box-shadow:0 3px 0 #0008,0 0 8px #4a8cff55;text-shadow:0 1px 3px #000}
+#touch button.a{background:radial-gradient(circle at 50% 28%,#7db4ff,#1d4ed8cc 68%)}
+#touch button.u{background:radial-gradient(circle at 50% 28%,#d58cff,#6d1b9ccc 68%)}
+#touch button.u:not(.cool){animation:ultr .6s infinite alternate;border-color:#ffe24a}
+@keyframes ultr{to{box-shadow:0 0 20px #ffe24a,0 0 8px #ffe24a inset}}
+#touch .acts .j{background:linear-gradient(#2dd4bfcc,#0f766ecc)}
+#touch button.down{transform:translateY(2px);filter:brightness(1.8)}
+.btn{transition:transform .1s,filter .1s;box-shadow:0 0 18px #4a7bff55 inset;text-shadow:0 1px 3px #000}.btn:active{transform:scale(.96);filter:brightness(1.4)}
+.btn.ghost{background:linear-gradient(135deg,#1a2650dd,#0b1028dd)}
+.card{border-radius:8px;background:linear-gradient(#0d1330,color-mix(in srgb,var(--c) 28%,#0d1330))}
+#info{border-radius:10px;border:1px solid color-mix(in srgb,var(--c,#4ad) 45%,transparent);border-left:5px solid var(--c,#4ad);background:linear-gradient(120deg,color-mix(in srgb,var(--c,#4ad) 18%,#0a1028),#0a1028ee 55%)}
+#moveList{border-radius:10px;border:1px solid #9cf5}
+@media(max-height:500px){.face{width:38px;height:46px}.side .name b{font-size:12px}.side .hp{height:16px}.hp em{line-height:12px;font-size:11px}#timer{width:42px;height:42px;font-size:21px}#point .vs{padding:5px 12px}.pc img{width:40px;height:48px}#point strong{font-size:30px}}
+@media(max-width:640px){.face{width:34px;height:42px}.side .who{display:none}.chip em{display:none}.chip{padding-right:4px}.pips i{width:9px;height:9px}}
+@media(max-height:500px){#roster .card{font-size:clamp(7px,.85vw,10px);letter-spacing:-.08em;white-space:nowrap;padding-inline:0}}
 </style>
 </head>
 <body>
@@ -135,7 +212,7 @@ body.cine #keys{display:none}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.37　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.39　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -153,11 +230,12 @@ body.cine #keys{display:none}
 
 <div id="hud" class="hide">
   <div class="bars">
-    <div class="side" id="s0"><b></b><div class="hp"><i class="lag"></i><i class="cur"></i></div><div class="ult"><i></i></div><div class="grd"><i></i></div><small></small></div>
+    <div class="side" id="s0"><div class="face"><img alt=""></div><div class="info"><div class="name"><small class="who"></small><b></b><span class="pips"></span></div><div class="hp"><i class="lag"></i><i class="cur"></i><em></em></div><div class="ult"><i></i><em>必殺</em></div><div class="grd"><i></i></div><div class="st"></div></div></div>
     <div class="mid"><div id="timer">99</div><button id="bPause" aria-label="ポーズ">Ⅱ</button></div>
-    <div class="side r" id="s1"><b></b><div class="hp"><i class="lag"></i><i class="cur"></i></div><div class="ult"><i></i></div><div class="grd"><i></i></div><small></small></div>
+    <div class="side r" id="s1"><div class="face"><img alt=""></div><div class="info"><div class="name"><small class="who"></small><b></b><span class="pips"></span></div><div class="hp"><i class="lag"></i><i class="cur"></i><em></em></div><div class="ult"><i></i><em>必殺</em></div><div class="grd"><i></i></div><div class="st"></div></div></div>
   </div>
   <div id="banner"></div>
+  <div id="point" class="hide"></div>
   <div id="train" class="hide">
     <div class="tbar">
       <button id="bMenu">☰ メニュー</button>
@@ -3319,6 +3397,155 @@ addEventListener('keydown', e => { if (!e.repeat) CINE.skip(); });
 </script>
 <script>
 'use strict';
+/* 画面まわり: 強化・弱体の専用表示、体力欄、ラウンドを取った時の演出。
+   表示だけを扱い、勝敗の計算には一切ふれない(オンラインの同期のため) */
+const UI = (() => {
+  const TAU = Math.PI*2;
+  /* 絵柄。中心(0,0)、半径1の中に描く */
+  const P = (c, pts, close) => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); if (close) c.closePath(); };
+  const dot = (c, x, y, r) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
+  const circ = (c, x, y, r, a = 0, b = TAU) => { c.beginPath(); c.arc(x, y, r, a, b); c.stroke(); };
+  const GLYPH = {
+    rad(c) { for (let i = 0; i < 3; i++) { const a = -Math.PI/2 + i*TAU/3; c.beginPath(); c.arc(0, 0, .95, a-.52, a+.52); c.arc(0, 0, .3, a+.52, a-.52, true); c.fill(); } dot(c, 0, 0, .17); },
+    mark(c) { P(c, [[-.6,-.85],[.6,-.85],[-.6,.85],[.6,.85]], true); c.stroke(); P(c, [[-.32,.66],[0,.25],[.32,.66]], true); c.fill(); dot(c, .72, 0, .16); dot(c, -.72, .15, .12); },
+    shock(c) { P(c, [[.2,-1],[-.65,.15],[-.05,.15],[-.25,1],[.65,-.2],[.05,-.2]], true); c.fill(); },
+    charge(c) { c.strokeRect(-.55,-.7,1.1,1.55); c.fillRect(-.22,-.95,.44,.22); P(c, [[.1,-.45],[-.3,.15],[0,.15],[-.1,.6],[.3,0],[0,0]], true); c.fill(); },
+    dmass(c) { dot(c, 0, 0, .4); c.save(); c.rotate(-.45); c.scale(1, .38); circ(c, 0, 0, .98); c.restore(); circ(c, 0, 0, .62, 3.5, 6.1); },
+    matter(c) { circ(c, 0, 0, .85); c.fillRect(-.45,-.09,.9,.18); },
+    anti(c) { circ(c, 0, 0, .85); c.fillRect(-.45,-.09,.9,.18); c.fillRect(-.09,-.45,.18,.9); },
+    accel(c) { for (const x of [-.45,.25]) { P(c, [[x-.3,-.65],[x+.4,0],[x-.3,.65]]); c.stroke(); } },
+    moons(c) { dot(c, 0, 0, .42); c.save(); c.rotate(.5); c.scale(1, .45); circ(c, 0, 0, .95); c.restore(); dot(c, .78, -.35, .2); },
+    code(c) { P(c, [[-.35,-.6],[-.9,0],[-.35,.6]]); c.stroke(); P(c, [[.35,-.6],[.9,0],[.35,.6]]); c.stroke(); P(c, [[.18,-.75],[-.18,.75]]); c.stroke(); },
+    field(c) { P(c, [[0,-.95],[.82,-.55],[.65,.4],[0,.95],[-.65,.4],[-.82,-.55]], true); c.stroke(); P(c, [[.1,-.5],[-.28,.08],[.05,.08],[-.1,.52],[.3,-.08],[0,-.08]], true); c.fill(); },
+    warp(c) { c.beginPath(); for (let i = 0; i <= 46; i++) { const a = i*.3, r = .06 + i*.02; i ? c.lineTo(Math.cos(a)*r, Math.sin(a)*r) : c.moveTo(r, 0); } c.stroke(); },
+    dmode(c) { c.beginPath(); c.moveTo(0,-1); c.bezierCurveTo(.2,-.45,.85,-.25,.7,.35); c.bezierCurveTo(.6,1.1,-.6,1.1,-.7,.35); c.bezierCurveTo(-.8,-.05,-.45,-.15,-.4,-.5); c.bezierCurveTo(-.1,-.3,-.15,-.6,0,-1); c.fill(); },
+    armor(c) { P(c, [[0,-.95],[.82,-.6],[.6,.45],[0,.95],[-.6,.45],[-.82,-.6]], true); c.fill(); },
+    form(c) { c.beginPath(); for (let i = 0; i <= 20; i++) { const y = -.9 + i*.09, x = Math.sin(i*.42)*.55; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); c.beginPath(); for (let i = 0; i <= 20; i++) { const y = -.9 + i*.09, x = -Math.sin(i*.42)*.55; i ? c.lineTo(x, y) : c.moveTo(x, y); } c.stroke(); for (const y of [-.55,.55]) { P(c, [[-.35,y],[.35,y]]); c.stroke(); } },
+    niten(c) { for (const s of [-1,1]) { P(c, [[-.75*s,.8],[.75*s,-.85]]); c.stroke(); P(c, [[-.7*s,.3],[-.28*s,.72]]); c.stroke(); } },
+    stay(c) { for (const [x, a] of [[-.32,.45],[.28,1]]) { c.globalAlpha *= a; dot(c, x, -.45, .3); c.beginPath(); c.arc(x, .75, .48, Math.PI, TAU); c.fill(); c.globalAlpha /= a; } },
+    cd(c) { circ(c, 0, 0, .82); P(c, [[0,-.5],[0,0],[.38,.22]]); c.stroke(); },
+    swap(c) { circ(c, 0, 0, .68, -2.6, -.3); circ(c, 0, 0, .68, .55, 2.85); P(c, [[.3,-.55],[.78,-.12],[.82,-.72]], true); c.fill(); P(c, [[-.3,.55],[-.78,.12],[-.82,.72]], true); c.fill(); }
+  };
+  /* バッジ: 強化は青金の盾形+▲、弱体は赤い八角形+▼、その他は灰色の丸 */
+  function badge(c, x, y, r, id, col, kind) {
+    c.save(); c.translate(x, y); c.lineJoin = 'round'; c.lineCap = 'round';
+    const shape = k => { if (kind === 1) P(c, [[-k,-k*.85],[0,-k*1.08],[k,-k*.85],[k*.92,k*.35],[0,k*1.15],[-k*.92,k*.35]], true);
+      else if (kind === -1) P(c, [0,1,2,3,4,5,6,7].map(i => [Math.cos(i*TAU/8 + TAU/16)*k*1.1, Math.sin(i*TAU/8 + TAU/16)*k*1.1]), true);
+      else { c.beginPath(); c.arc(0, 0, k, 0, TAU); } };
+    shape(r); c.fillStyle = kind === -1 ? '#2a0612' : kind === 1 ? '#0a1840' : '#1b2033'; c.fill();
+    c.lineWidth = r*.17; c.strokeStyle = kind === -1 ? '#ff3b4e' : kind === 1 ? '#ffd86a' : '#8d99b8'; c.stroke();
+    c.save(); c.scale(r*.66, r*.66); c.fillStyle = c.strokeStyle = col; c.lineWidth = .2; GLYPH[id](c); c.restore();
+    if (kind) { const d = kind > 0 ? -1 : 1; c.beginPath(); c.moveTo(r*.78, r*.62 + d*r*.34); c.lineTo(r*.42, r*.62 - d*r*.24); c.lineTo(r*1.14, r*.62 - d*r*.24); c.closePath(); c.fillStyle = kind > 0 ? '#38e07a' : '#ff3b4e'; c.strokeStyle = '#000'; c.lineWidth = r*.1; c.stroke(); c.fill(); }
+    c.restore();
+  }
+  const imgs = {};
+  function iconURL(id, col, kind) {
+    const k = id + col + kind;
+    if (!imgs[k]) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; badge(cv.getContext('2d'), 32, 31, 24, id, col, kind); imgs[k] = cv.toDataURL(); }
+    return imgs[k];
+  }
+
+  const maxes = [{}, {}];
+  /* そのファイターに今かかっている効果。kind: 1=強化 -1=弱体 0=その他 */
+  function states(f) {
+    const out = [], M = maxes[f.i];
+    const add = (id, name, kind, col, o = {}) => {
+      const s = Object.assign({ id, name, kind, col }, o);
+      if (s.left !== undefined) { M[id] = s.left > 0 ? Math.max(M[id] || 0, s.total || s.left) : 0; s.ratio = M[id] ? clamp(s.left/M[id], 0, 1) : 0; }
+      out.push(s);
+    };
+    if (f.shockT > 0) add('shock', '感電', -1, '#ffe23a', { left:f.shockT });
+    if (f.rad > 0) add('rad', '被曝', -1, '#39ffb0', { left:f.rad, total:3, tip:'鈍足' }); else M.rad = 0;
+    if (f.mark) add('mark', '半減期', -1, '#b6ff3a', { tip:'継続ダメージ' });
+    if (f.charge) add('charge', '帯電', -1, '#6fd0ff', { n:f.charge, max:3 });
+    if (f.dmass) add('dmass', '暗黒質量', -1, '#cfc2ff', { n:f.dmass, max:5, left:f.dmt, total:7 });
+    if (f.dmark) add(f.dmark.s > 0 ? 'matter' : 'anti', f.dmark.s > 0 ? '物質印' : '反物質印', -1, f.dmark.s > 0 ? '#5ac8ff' : '#ff6ae0', { left:f.dmark.t, total:5 });
+    if (f.dmode > 0) add('dmode', 'ダークマター', 1, '#f2f2ff', { left:f.dmode, tip:'2倍速' });
+    if (f.field > 0) add('field', '電磁場', 1, '#6fd0ff', { left:f.field });
+    if (f.warp > 0) add('warp', '時空歪曲', 1, '#ffb347', { left:f.warp });
+    if (f.accel) add('accel', '加速', 1, '#ffd45a', { n:f.accel, max:3 });
+    if (f.moons) add('moons', '衛星', 1, '#c4aaff', { n:f.moons, max:4 });
+    if (f.code.length) add('code', 'コード', 1, '#ff8fd0', { n:f.code.length, max:3 });
+    if (f.armor > 0 && f.st === 'attack') add('armor', 'アーマー', 1, '#ff9a5a', { n:f.armor, max:2 });
+    if (f.def.id === 'darwin' && f.form) add('form', FORMS[f.form].name, 1, '#9cf25a');
+    if (f.stay) add('stay', '待機分身', 1, '#8af7e4', { left:f.stay.t, total:5 });
+    if (f.def.id === 'musashi') add('niten', '二天', 0, '#ffd36a', { n:f.niten, max:2 });
+    if (f.def.partner) add('swap', f.def.name, 0, '#ffb066');
+    if (f.cd.special > 0) add('cd', '特殊 ' + Math.ceil(f.cd.special), 0, '#aab4d0');
+    return out;
+  }
+
+  /* 体力欄の効果一覧 */
+  const chipKeys = ['', ''];
+  function chips(el, f, i) {
+    const list = states(f), key = list.map(s => s.id + s.name + (s.n === undefined ? '' : s.n)).join('|');
+    if (key !== chipKeys[i]) {
+      chipKeys[i] = key;
+      el.innerHTML = list.map(s => '<span class="chip ' + (s.kind > 0 ? 'buff' : s.kind < 0 ? 'debuff' : 'etc') + '" style="--c:' + s.col + '"><img alt="" src="' + iconURL(s.id, s.col, s.kind) + '"><em>' + s.name + '</em>' +
+        (s.max ? '<u>' + '<i class="on"></i>'.repeat(s.n) + '<i></i>'.repeat(Math.max(0, s.max - s.n)) + '</u>' : '') + (s.ratio !== undefined ? '<s></s>' : '') + '</span>').join('');
+    }
+    list.forEach((s, k) => { if (s.ratio !== undefined) { const b = el.children[k] && el.children[k].querySelector('s'); if (b) b.style.width = s.ratio*100 + '%'; } });
+  }
+
+  /* 画面の中: 頭の上のバッジと、足元の輪 */
+  function world(ctx, t, scale) {
+    for (const f of fighters) {
+      if (f.st === 'ko' || f.gone) continue;
+      const list = states(f).filter(s => s.kind && s.id !== 'armor');
+      if (!list.length) continue;
+      const foot = Engine.project(f.x, Math.max(0, f.y) + .05), head = Engine.project(f.x, f.y + 2.85);
+      if (head[2] < 0 || foot[2] < 0) continue;
+      const rx = Math.abs(Engine.project(f.x + .8, f.y + .05)[0] - foot[0]);
+      // 足元の輪: 弱体はぎざぎざの破線が内へ、強化は二重の光が外へ
+      list.slice(0, 3).forEach((s, k) => {
+        const p = (t*.9 + k*.33) % 1, r = rx*(s.kind < 0 ? 1.35 - p*.5 : .75 + p*.6);
+        ctx.save(); ctx.translate(foot[0], foot[1]); ctx.scale(1, .26); ctx.globalAlpha = Math.sin(p*Math.PI)*.85;
+        ctx.strokeStyle = s.col; ctx.lineWidth = 7*scale; ctx.setLineDash(s.kind < 0 ? [10*scale, 7*scale] : []); ctx.lineDashOffset = -t*40;
+        circ(ctx, 0, 0, r); if (s.kind > 0) { ctx.lineWidth = 2.5*scale; circ(ctx, 0, 0, r*1.18); }
+        ctx.restore();
+      });
+      const R = 13*scale, gap = R*2.7, x0 = head[0] - (list.length-1)*gap/2, y = Math.max(120*scale, head[1] - R*.6);
+      list.forEach((s, k) => {
+        const x = x0 + k*gap, bob = Math.sin(t*4 + k)*2*scale;
+        ctx.globalAlpha = .96; badge(ctx, x, y + bob, R, s.id, s.col, s.kind);
+        if (s.ratio !== undefined) { ctx.lineWidth = 3*scale; ctx.strokeStyle = s.col; circ(ctx, x, y + bob, R*1.34, -Math.PI/2, -Math.PI/2 + TAU*s.ratio); }
+        if (s.n !== undefined) { ctx.font = '900 ' + 12*scale + 'px system-ui'; ctx.textAlign = 'center'; ctx.lineWidth = 3.5*scale; ctx.strokeStyle = '#000'; ctx.strokeText('' + s.n, x - R*.95, y + bob + R*1.05); ctx.fillStyle = '#fff'; ctx.fillText('' + s.n, x - R*.95, y + bob + R*1.05); }
+      });
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ラウンドを取った時の演出。w=取った側(引き分けは null)、score=取った後の本数 */
+  function point(w, score) {
+    const el = document.getElementById('point'), match = w && score[w.i] >= 2;
+    const pips = i => '<span class="pips">' + [0,1].map(k => '<i class="' + (k < score[i] ? 'on' : '') + (w && i === w.i && k === score[i]-1 ? ' new' : '') + '"></i>').join('') + '</span>';
+    const card = i => { const f = fighters[i]; return '<div class="pc' + (w && w.i === i ? ' win' : ' lose') + '" style="--c:' + f.def.col + '"><img alt="" src="' + portraits[CHARS.findIndex(c => c === f.def || c.partner === f.def)] + '"><small>' + esc(playerName(i)) + '</small>' + pips(i) + '</div>'; };
+    el.style.setProperty('--c', w ? w.def.col : '#9fb0d8');
+    el.className = w ? (w.i ? 'right' : 'left') : 'draw';
+    el.innerHTML = '<div class="band"><b>' + (!w ? 'DRAW' : match ? 'MATCH!' : 'POINT!') + '</b><span>' + (w ? esc(w.def.name) + (match ? ' の勝利' : ' が1本先取' + (score[1-w.i] ? '' : '')) : '引き分け') + '</span></div><div class="vs">' + card(0) + '<strong>' + score[0] + '<i>-</i>' + score[1] + '</strong>' + card(1) + '</div>';
+  }
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+  function reset() {
+    const el = document.getElementById('point'); el.className = 'hide'; el.innerHTML = '';
+    chipKeys[0] = chipKeys[1] = ''; for (const m of maxes) for (const k in m) delete m[k];
+    document.querySelectorAll('.side .st').forEach(e => e.innerHTML = '');
+  }
+  /* 体力欄の顔・名前・取った本数 */
+  function setup() {
+    fighters.forEach((f, i) => {
+      const s = document.getElementById('s'+i);
+      s.style.setProperty('--c', f.def.col);
+      s.querySelector('.face img').src = portraits[CHARS.findIndex(c => c === f.def)];
+      s.querySelector('b').textContent = f.def.name;
+      s.querySelector('.who').textContent = playerName(i);
+      s.querySelector('.pips').innerHTML = [0,1].map(k => '<i class="' + (k < wins[i] ? 'on' : '') + '"></i>').join('');
+    });
+  }
+  return { states, chips, world, point, reset, setup, iconURL };
+})();
+</script>
+<script>
+'use strict';
 const $ = s => document.querySelector(s);
 const fail = m => { const e = $('#err'); e.textContent = 'ゲームを起動できませんでした: ' + m; e.classList.remove('hide'); e.style.background = '#05060f'; };
 addEventListener('error', e => fail(e.message));
@@ -3510,14 +3737,14 @@ const isCpu = f => !net && f.i === 1;
 let userName = '';
 try { userName = (localStorage.getItem('sc-name') || '').slice(0, 10); } catch (_) {}
 const playerName = i => watch ? 'CPU' + (i+1) : i === myIndex() ? userName || 'YOU' : net ? net.otherName || 'FRIEND' : 'CPU';
-let fighters = [], state = 'title', paused = false, timer = 99, stageId = 0, hitstop = 0, slow = 0, ult = null, roundNo = 1, wins = [0,0], roundEnd = 0, intro = 0, difficulty = 1, stats;
+let fighters = [], state = 'title', paused = false, timer = 99, stageId = 0, hitstop = 0, slow = 0, ult = null, roundNo = 1, wins = [0,0], roundEnd = 0, intro = 0, difficulty = 1, stats, pointShown = false;
 /* そのキャラの最速の発生時間(秒) */
 const HIT_EV = ['bolt','orb','zap','burst','fist','strike'];
 function fastest(def) {
   return Math.min(...[...def.light, def.fwd, def.back, def.down, def.up, def.heavy].map(m => Math.min(m.hit.length ? m.hit[0][0] : 9, ...m.ev.filter(e => HIT_EV.includes(e[1])).map(e => e[0]))));
 }
 function Fighter(def, x, facing) {
-  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, accel:0, moons:def.id === 'galileo' ? 1 : 0, moonCd:0, charge:0, code:[], rad:0, armor:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, niten:2, dmark:null, dn:0, dmass:0, dmt:0, qn:0, qpos:null, echo:[], stay:null, echoN:0, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0 };
+  return { def, x, y:0, vx:0, vy:0, facing, hp:200, meter:0, guard:100, cd:{special:0, dodge:0}, st:'idle', t:0, move:null, chain:0, fired:0, hits:0, pose:fullPose(IDLE[def.id]), flash:0, stun:0, inv:0, guardT:0, bs:0, bsN:0, shk:0, accel:0, moons:def.id === 'galileo' ? 1 : 0, moonCd:0, charge:0, code:[], rad:0, armor:0, warp:0, field:0, dash:null, mark:null, form:0, adapt:{}, combo:0, buffer:null, connected:false, walk:0, i:0, hist:[], used:{}, clock:0, crouch:false, airUsed:false, launched:false, backPrev:false, fresh:false, throwDir:0, free:0, startup:fastest(def), tumble:false, bound:false, pull:null, shocked:false, shockT:0, linked:false, niten:2, dmark:null, dn:0, dmass:0, dmt:0, qn:0, qpos:null, echo:[], stay:null, echoN:0, upT:0, upDir:0, upUsed:false, upPrev:false, wind:0, noAir:false };
 }
 const enemy = f => fighters[1-f.i];
 const chest = f => [f.x, f.y+1.45, 0];
@@ -3562,7 +3789,7 @@ function resolve(f, inp, press) {
   return d <= 3 ? 'down' : d >= 7 ? 'up' : d === 6 ? 'fwd' : d === 4 ? 'back' : 'light';
 }
 const level = k => k === 'ult' ? 4 : k === 'special' ? 3 : k === 'heavy' ? 2 : CMD[k] ? 1.5 : 1;
-const usable = (f, k) => k === 'ult' ? f.meter >= 100 && !ult : k === 'air' ? f.y > .05 && !f.airUsed : f.y <= .05 && (k !== 'special' || f.cd.special <= 0);
+const usable = (f, k) => k === 'ult' ? f.meter >= 100 && !ult : k === 'air' ? f.y > .05 && !f.airUsed && !f.noAir : f.y <= .05 && (k !== 'special' || f.cd.special <= 0);
 function act(f, k, cancel) {
   if (k === 'up') { f.upUsed = true; f.upT = 0; }
   if (training && f.i === 0) {
@@ -3584,6 +3811,7 @@ function startMove(f, kind) {
   f.used[kind] = true; f.crouch = false; f.diving = false; f.dash = null;
   if (kind === 'special') f.cd.special = m.cd;
   f.st = 'attack'; f.kind = kind; f.move = m; f.t = 0; f.fired = 0; f.hits = 0; f.swung = 0; f.seq = (f.seq || 0) + 1; f.connected = false; f.close = false; f.buffer = null;
+  if (CMD[kind]) f.noAir = true; // コマンド技で浮いた後は、着地するまでジャンプ攻撃なし
   TRAITS.start(f, kind);
   if (!m.hit.length) Sound.swing(kind, f.def.id, .12); // 打撃判定がない技(弾など)
   f.from = Object.assign({}, f.pose, { sp: f.pose.sp % 360, rot: f.pose.rot % 360 });
@@ -3591,26 +3819,23 @@ function startMove(f, kind) {
   sfx(kind === 'light' ? 420 : 180, kind === 'light' ? .09 : .35, 'triangle', .07, kind === 'light' ? .4 : 2.5, .03);
 }
 
-/* コンボの制限: 通常攻撃は3発で1セット(武蔵は二天ゲージ使用分を追加)。他の技を挟めば2セット目まで入る。
-   通常以外の技は同じものを1回まで。超えた攻撃は当たらず、相手が受け身を取ってコンボが終わる */
+/* コンボの制限: 通常攻撃は3発×2セット(武蔵は二天ゲージ使用分を追加)、方向技とジャンプ攻撃は同じもの2回、
+   強・特殊・コマンドは1回まで。超えた分も当たるが、威力が下がり、のけぞりがだんだん短くなる(受け身や無敵はない) */
+const TWICE = ['fwd','back','down','up','air'];
 function repeated(a, b, o, from) {
-  if (!a.combo) { b.seen = {}; b.lights = 0; b.sets = 0; b.mid = false; b.lseq = 0; b.cornerN = 0; a.lightBonus = 0; }
+  if (!a.combo) { b.seen = {}; b.lights = 0; b.lseq = 0; b.over = 0; b.oseq = 0; b.cornerN = 0; a.lightBonus = 0; }
   if (o.dot || o.ult || o.echo || a.st !== 'attack') return false;
   const k = a.kind;
   if (k === 'light') {
     if (b.lseq === a.seq) return false; // 1回の攻撃が複数回当たる分
-    const full = b.lights >= 3 + a.lightBonus;
-    if (!full || (b.mid && !b.sets)) {
-      if (full) { b.sets = 1; b.lights = 0; }
-      b.lseq = a.seq; b.lights++; b.mid = false; return false;
-    }
+    if (b.lights < 6 + a.lightBonus) { b.lseq = a.seq; b.lights++; return false; }
   } else {
-    b.mid = true;
-    if (o.moon || o.type === 'energy' || !b.seen[k] || b.seen[k] === a.seq) { b.seen[k] = a.seq; return false; }
+    const used = b.seen[k] || (b.seen[k] = []);
+    if (o.moon || o.type === 'energy' || used.includes(a.seq)) return false;
+    if (used.length < (TWICE.includes(k) ? 2 : 1)) { used.push(a.seq); return false; }
   }
-  const dir = Math.sign(b.x-from) || a.facing;
-  b.tumble = true; b.inv = 9; b.vy = 4; b.vx = dir*7; b.stun = Math.max(b.stun, .4); a.linked = false;
-  say('受け身', b.x, b.y+2.6, '#aee9ff', 26); ring(b.x, b.y+1.2, [.6,.9,1], .2, 1.7, .3); sfx(600, .12, 'sine', .08, 1.6);
+  if (b.oseq !== a.seq) { b.oseq = a.seq; b.over++; } // 多段技は1回と数える
+  a.linked = false;
   return true;
 }
 
@@ -3651,7 +3876,8 @@ function damage(a, b, dmg, o = {}) {
     if (b.guard <= 0) { b.guard = 60; b.st = 'hurt'; b.t = 0; b.stun = 1.1; b.bs = b.bsN = 0; say('GUARD BREAK', b.x, b.y+2.5, '#ff8a4a', 32); ring(cx, cy, [1,.5,.2], .3, 3, .4); }
     return true;
   }
-  if (repeated(a, b, o, from)) return false;
+  const over = repeated(a, b, o, from);
+  if (over) o = Object.assign({}, o, { lift:0, hold:0, shock:0, pull:0, over:1 });
   // 近接の当たり(飛び道具以外): ここから必殺技へキャンセルすると確定する
   if (!o.dot && !o.ult && !o.echo && !o.shot && a.st === 'attack' && ((o.type || 'melee') === 'melee' || o.type === 'heavy' || Math.abs(a.x-b.x) < 3.2)) a.close = true;
   o = TRAITS.hit(a, b, o);
@@ -3659,6 +3885,7 @@ function damage(a, b, dmg, o = {}) {
   d += o.add || 0; // 対消滅の追加ダメージ
   if (!o.dot && !a.combo) b.lagHp = b.hp; // コンボが始まる前の体力(赤いゲージに残す)
   if (!o.dot) { a.combo++; b.free = 0; if (training && b.i === 1) tr.guardFor = 1.2; }
+  if (o.over) d *= .4;
   d *= Math.max(a.def.floor || .45, 1 - Math.max(0, a.combo-2)*.09);
   if (ult && ult.a === a && !o.final) d = Math.min(d, Math.max(0, b.hp-1));
   b.hp -= d; if (training) { if (tr.gauge) b.hp = Math.max(1, b.hp); if (a.i === 0) { tr.last = d; tr.total = a.combo <= 1 && !o.dot ? d : tr.total + d; tr.max = Math.max(tr.max, a.combo); } }
@@ -3676,10 +3903,10 @@ function damage(a, b, dmg, o = {}) {
     if (o.hold) b.stun = Math.max(b.stun, o.hold); // 分身の追撃は、次につなげる時間を作る
     b.vx = dir*(o.kb||2); b.crouch = false; b.diving = false;
     cornerPush(a, b, dir, o);
-    // 引き寄せは1コンボに1回。2回目は受け身を取られる
+    // 引き寄せは1コンボに1回。2回目は引き寄せずに当たる
     if (o.pull) {
       if (!b.bound) { b.bound = true; b.stun = o.stun; b.pull = clamp(a.x + a.facing*o.pull, -8, 8); b.vx = 0; if (b.y > .05) b.vy = 4; }
-      else { b.tumble = true; b.inv = 9; b.vy = 3; b.vx = dir*7; say('受け身', b.x, b.y+2.6, '#aee9ff', 26); ring(cx, cy, [.6,.9,1], .2, 1.7, .3); }
+      else b.over = (b.over || 0) + 1;
     }
     // 感電: その場で怯む。1コンボに1回
     if (o.shock && !b.shocked) {
@@ -3692,8 +3919,10 @@ function damage(a, b, dmg, o = {}) {
       const lit = a.kind === 'light' && a.st === 'attack', key = lit ? 'lightUp' : 'launched';
       if (!b[key]) { b.vy = a.kind === 'up' ? Math.max(o.lift, 9) : o.lift; b[key] = true; if (a.kind === 'up') b.stun = Math.max(b.stun, .95); }
       else if (lit) { if (b.y > .05) b.vy = 3; }
-      else { b.tumble = true; b.inv = 9; b.vy = 3; b.vx = dir*7; say('受け身', b.x, b.y+2.6, '#aee9ff', 26); ring(cx, cy, [.6,.9,1], .2, 1.7, .3); }
+      else if (b.y > .05) b.vy = 3; // 2回目の大きな打ち上げは、低く跳ねるだけ
     } else if (o.lift && !(o.shock && b.shockT === o.shock)) b.vy = o.lift; else if (b.y > .05) b.vy = b.launched ? Math.max(b.vy, 3) : 3;
+    // 制限を超えた分: のけぞりが短くなり、空中の相手は落ちていく(永久コンボにならない)
+    if (b.over && !o.ult) { b.stun = Math.max(.1, b.stun*Math.pow(.65, b.over)); if (b.y > .05) b.vy = Math.min(b.vy, -2 - b.over); }
     if (a.kind === 'up' && a.st === 'attack' && !o.ult) b.vx *= .25; // ↑攻撃で浮かせた相手は、追いかけられる位置に残す
     // ヒットストップ: 当たった瞬間に一拍止めて、食らった側を震わせる
     hitstop = Math.max(hitstop, o.ult ? o.stop || .06 : (o.stop || .06)*1.25 + .025); b.shk = .1;
@@ -3898,7 +4127,6 @@ function startUlt(f, cancel) {
   f.wind = cancel ? .26 : u.g ? .72 : .5; f.inv = .18; f.sure = sure;
   if (sure) { const b = enemy(f); f.inv = f.wind + .1; b.stun = Math.max(b.stun, b.t + f.wind + .15); b.vx = 0; }
   CINE.start(f);
-  say(sure ? '確定！！' : u.g ? '射程 長・ガード可' : '射程 短・ガード不能！', f.x, f.y+.5, sure ? '#ffd34a' : u.g ? '#7fd4ff' : '#ff5a4a', sure ? 44 : 30, .8, -.2);
   sfx(160, f.wind, 'sawtooth', .16, 6); ring(f.x, f.y+1.3, f.def.glow, 3, .3, f.wind);
 }
 /* 確定条件: 近接の技が当たって相手が動けないうちにキャンセルして出し、射程内にいる。
@@ -4074,7 +4302,7 @@ function updateFighter(f, dt, inp, press) {
   const control = !roundEnd && intro <= 0;
   if (!f.combo) f.niten = 2;
   if (f.def.id === 'schro') schroTick(f, dt);
-  record(f, inp, dt); if (f.y <= 0) f.airUsed = false;
+  record(f, inp, dt); if (f.y <= 0) { f.airUsed = false; if (f.st !== 'attack') f.noAir = false; }
   if (f.st !== 'idle') f.crouch = false;
   let target = base, snap = 14;
   if (f.st === 'idle' || f.st === 'guard') {
@@ -4137,7 +4365,7 @@ function updateFighter(f, dt, inp, press) {
     if (f.t < .06) f.pose = mix(f.from, f.pose, f.t/.06);
     while (f.fired < m.ev.length) { const ordered = m.sorted || (m.sorted = [...m.ev].sort((p, q) => p[0]-q[0])); const e = ordered[f.fired]; if (f.t < e[0]) break; f.fired++; EV[e[1]](f, e[2]); if (f.st !== 'attack') return; }
     // コンボ中の↑攻撃・ジャンプ攻撃と、その着地後の通常攻撃は、相手へ寄っていく(空中コンボにつなげるため)
-    if ((f.kind === 'up' || f.kind === 'air' || f.kind === 'light' && b.seen && b.seen.air) && f.combo && b.st === 'hurt' && f.t < .24) {
+    if ((f.kind === 'up' || f.kind === 'air' || f.kind === 'light' && b.seen && b.seen.air) && !f.noAir && f.combo && b.st === 'hurt' && f.t < .24) {
       const gap = (b.x-f.x)*f.facing - 1.2;
       if (gap > 0 && gap < 4.5) f.x = clamp(f.x + f.facing*Math.min(gap, 18*dt), -8, 8);
       // 跳び越しそうなときは手前で止まる
@@ -4187,7 +4415,7 @@ function updateFighter(f, dt, inp, press) {
     target = Object.assign({}, base, air ? { c:45, h:25, aR:130, aL:160, eR:20, lR:60, kR:-60, lL:20, kL:-90, rot:25 } : { c:26, h:22, aR:-35, eR:35, aL:-50, eL:30, y:-.14, x:-.15, lR:30, kR:-25, lL:-30, kL:-35 });
     snap = 28; f.vx *= Math.pow(air ? .5 : .02, dt);
     if (f.pull != null) { f.x = lerp(f.x, f.pull, 1-Math.pow(.00001, dt)); if (Math.abs(f.x-f.pull) < .06) f.pull = null; }
-    if (f.t >= f.stun && f.y <= 0) { f.st = 'idle'; if (f.stun > .55) f.inv = .25;
+    if (f.t >= f.stun && f.y <= 0) { f.st = 'idle'; 
       if (training && f.i === 1 && tr.dummy === 'combo' && tr.guardFor > 0) { f.st = 'guard'; f.guardT = 1; f.inv = 0; f.facing = b.x >= f.x ? 1 : -1; say('ガード', f.x, f.y+2.7, '#7fd4ff', 24, .6); } }
   } else if (f.st === 'ko') {
     target = Object.assign({}, base, { rot: 88, c:10, h:20, aR:150, aL:120, eR:10, lR:20, kR:-20, lL:-10, kL:-30, y: f.y > .2 ? 0 : -.78 }); snap = 8; f.vx *= Math.pow(.2, dt);
@@ -4322,12 +4550,12 @@ function trainUpkeep(dt) {
 let picks = [0, 1], picking = 0, bannerT = 0, last = 0, cam = { x:0, y:1.6, d:11 }, titleT = 0;
 const show = id => { for (const s of ['title','select','hud','pause','result']) $('#'+s).classList.toggle('hide', s !== id && !(id === 'pause' && s === 'hud')); };
 function banner(text, color = '#fff', time = 1) { const e = $('#banner'); e.textContent = text; e.style.color = color; bannerT = time; }
-function resetFx() { CINE.reset(); parts = []; beams = []; waves = []; texts = []; swirls = []; ghosts = []; props = []; ult = null; hitstop = 0; slow = 0; post.warp = post.flash = post.dark = post.shake = post.warpTarget = post.darkTarget = 0; post.waves.forEach(w => w[3] = 0); }
+function resetFx() { CINE.reset(); UI.reset(); parts = []; beams = []; waves = []; texts = []; swirls = []; ghosts = []; props = []; ult = null; hitstop = 0; slow = 0; post.warp = post.flash = post.dark = post.shake = post.warpTarget = post.darkTarget = 0; post.waves.forEach(w => w[3] = 0); }
 function startRound() {
   resetFx(); clearInput();
   fighters = [Fighter(CHARS[picks[0]], -3, 1), Fighter(CHARS[picks[1]], 3, -1)];
-  fighters[1].i = 1; timer = 99; roundEnd = 0; intro = 1.7;
-  fighters.forEach((f, i) => { const s = $('#s'+i); s.querySelector('b').textContent = playerName(i) + ' ' + f.def.name + ' ' + '●'.repeat(wins[i]); s.querySelector('b').style.color = f.def.col; });
+  fighters[1].i = 1; timer = 99; roundEnd = 0; intro = 1.7; pointShown = false;
+  UI.setup();
   banner('ROUND ' + roundNo, '#fff', 1.1);
 }
 /* ステージはキャラに関係なくランダム(オンラインは合言葉の乱数で両者そろえる) */
@@ -4346,7 +4574,7 @@ function finishRound() {
   const [a, b] = fighters; const w = a.hp === b.hp ? -1 : a.hp > b.hp ? 0 : 1;
   if (w >= 0) wins[w]++;
   if (wins[0] >= 2 || wins[1] >= 2) {
-    state = 'result'; CINE.win(fighters[wins[0] >= 2 ? 0 : 1], () => show('result')); const win = wins[myIndex()] >= 2, f = fighters[wins[0] >= 2 ? 0 : 1];
+    state = 'result'; UI.reset(); CINE.win(fighters[wins[0] >= 2 ? 0 : 1], () => show('result')); const win = wins[myIndex()] >= 2, f = fighters[wins[0] >= 2 ? 0 : 1];
     $('#resHead').innerHTML = '<span>' + (watch ? 'WINNER' : win ? 'VICTORY' : 'DEFEAT') + '</span>';
     $('#resName').textContent = watch ? '勝者: CPU' + (f.i+1) + '（' + f.def.name + '）' : (win ? '勝利: ' : '敗北… 勝者は') + (net ? playerName(f.i) + '（' + f.def.name + '）' : f.def.full); $('#resName').style.color = f.def.col;
     $('#resStats').textContent = 'ラウンド ' + wins[0] + ' - ' + wins[1] + '\n' + (watch ? 'CPU1が' : '') + '与えたダメージ ' + Math.round(stats[0].dmg) + '　最大コンボ ' + stats[0].max + ' HIT';
@@ -4362,11 +4590,11 @@ function moveList(d) {
       '【交代攻撃】出すと交代して、出てきた方が攻撃する。当たれば続けてどの技も出せる',
       '強：西郷の時→ハチ公「忠犬突撃」 / ハチ公の時→西郷「示現の一太刀」',
       '特殊：西郷の時→ハチ公「渋谷の遠吠え」 / ハチ公の時→西郷「桜島噴火拳」',
-      '↑＋攻撃：西郷の時→ハチ公「昇り牙」 / ハチ公の時→西郷「天突きかち上げ」', '必殺 敬天愛人（射程短・ガード不能。近接からのキャンセルは確定）',
+      '↑＋攻撃：西郷の時→ハチ公「昇り牙」 / ハチ公の時→西郷「天突きかち上げ」', '必殺 敬天愛人',
       '', 'コンボ例: 通常3回 → 強 → 通常3回 → 特殊 → ↑', '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)'].join('\n');
   }
   return ['【' + d.name + 'の技表】(→は相手の方向)', '→＋攻撃 ' + d.fwd.name, '←＋攻撃 ' + d.back.name, '↑(斜め上)＋攻撃 ' + d.up.name, '↓＋攻撃 ' + d.down.name, 'ジャンプ中に攻撃 ' + d.air.name,
-    ...Object.keys(CMD).map(k => CMD[k] + ' ' + d[k].name), '必殺 ' + ULT[d.id].name + (d.ult.g ? '（射程長・ガード可。近接からのキャンセルは確定）' : '（射程短・ガード不能。近接からのキャンセルは確定）'),
+    ...Object.keys(CMD).map(k => CMD[k] + ' ' + d[k].name), '必殺 ' + ULT[d.id].name,
     '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ',
     ...(d.id === 'musashi' ? ['', '【二天ゲージ】コマンド技が当たったら、通常攻撃でキャンセルできる。1コンボに2回まで。コンボが終わると回復'] : []),
     ...(d.id === 'dirac' ? ['', '【印】通常・方向技は物質(e⁻)、強・特殊・コマンド技は反物質(e⁺)の印を相手に5秒つける', '【対消滅】逆の印を持つ攻撃を当てると追加ダメージ(+7、1コンボ3回まで)', 'CPT反転は印を反転させるので、印があれば必ず対消滅する', '対生成弾は物質と反物質の2発。両方当てるとその場で対消滅する', '置き土産: ←＋攻撃で反物質を残す(4秒)。触れると爆発する'] : []),
@@ -4388,14 +4616,10 @@ function hud() {
     s.querySelector('.lag').style.width = w((enemy(f).combo > 0 ? Math.max(f.lagHp || 0, f.hp) : f.hp)/2);
     s.querySelector('.ult i').style.width = w(f.meter); s.querySelector('.ult').classList.toggle('full', f.meter >= 100);
     s.querySelector('.grd i').style.width = w(f.guard);
-    const tags = [];
-    if (f.meter >= 100) tags.push('必殺OK');
-    if (f.cd.special > 0) tags.push('特殊 ' + Math.ceil(f.cd.special) + '秒');
-    if (f.def.id === 'darwin') tags.push(FORMS[f.form].name);
-    if (f.def.partner) tags.push('いま ' + f.def.name);
-    if (f.mark) tags.push('被曝');
-    if (f.def.id === 'musashi') tags.push('二天 ' + '◆'.repeat(f.niten) + '◇'.repeat(2-f.niten));
-    s.querySelector('small').textContent = tags.concat(TRAITS.tags(f)).join(' / ');
+    s.querySelector('.hp em').textContent = Math.ceil(f.hp);
+    s.querySelector('.hp').classList.toggle('low', f.hp <= 50);
+    s.querySelector('.ult em').textContent = f.meter >= 100 ? '必殺 READY!' : '必殺';
+    UI.chips(s.querySelector('.st'), f, i);
   });
   $('#timer').textContent = training ? '∞' : Math.ceil(timer);
   const me = fighters[myIndex()];
@@ -4434,7 +4658,9 @@ function update(dt, real) {
     roundEnd += real;
     // トレーニングでK.O.したら、少し待って仕切り直す
     if (training) { if (roundEnd > 2.2) { trainReset(); roundEnd = 0; $('#banner').textContent = ''; } return; }
-    if (roundEnd > 1.4) { const w = a.hp === b.hp ? null : a.hp > b.hp ? a : b; if (w && w.st !== 'win' && w.y <= 0) { w.st = 'win'; w.t = 0; w.move = null; w.dash = null; banner(watch ? w.def.name + (wins[w.i] >= 1 ? ' の勝利！' : ' 先取') : wins[w.i] >= 1 ? (w.i !== myIndex() ? 'YOU LOSE' : 'YOU WIN') : w.def.name + ' 先取', w.def.col, 2); } }
+    if (roundEnd > 1.4) { const w = a.hp === b.hp ? null : a.hp > b.hp ? a : b;
+      if (!pointShown && (!w || w.y <= 0)) { pointShown = true; if (w) { w.st = 'win'; w.t = 0; w.move = null; w.dash = null; } $('#banner').textContent = ''; bannerT = 0;
+        UI.point(w, wins.map((n, i) => n + (w && w.i === i ? 1 : 0))); sfx(w ? 660 : 200, .5, 'triangle', .16, 2); } }
     if (roundEnd > 3.8) finishRound();
   }
 }
@@ -4568,6 +4794,7 @@ function render(dt) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   CINE.overlay(ctx, innerWidth, innerHeight, dt);
+  if (state === 'battle' && !ult) UI.world(ctx, post.time, clamp(Math.min(innerWidth/800, innerHeight/450), .7, 1.4));
   const scale = clamp(Math.min(innerWidth/800, innerHeight/450), .55, 1.5);
   for (const m of texts) {
     const p = Engine.project(m.x, m.y); if (p[2] < 0) continue;
@@ -4606,9 +4833,8 @@ function selectView() {
   const d = CHARS[picks[picking]];
   document.querySelectorAll('.card').forEach((c, i) => c.classList.toggle('on', i === picks[picking]));
   const labels = ['通常','強','特殊','必殺','固有'];
-  const ultNote = '【射程' + (d.ult.g ? '長・ガード可' : '短・ガード不能') + '】';
   $('#info').style.setProperty('--c', d.col);
-  $('#info').innerHTML = '<h3>' + d.full + '</h3><em>' + d.field + '</em>　舞台: ランダム<dl>' + d.info.map((v, i) => '<dt>' + labels[i] + '</dt><dd>' + (i === 3 ? ultNote : '') + v + '</dd>').join('') + '<dt>方向技</dt><dd>' + ['fwd','back','up','down','air'].map((k, i) => ['前','後','上','下','空中'][i] + ':' + d[k].name).join(' / ') + '</dd><dt>コマンド</dt><dd>' + Object.keys(CMD).map(k => CMD[k].replace('＋攻撃','') + ' ' + d[k].name).join(' / ') + '</dd></dl>';
+  $('#info').innerHTML = '<h3>' + d.full + '</h3><em>' + d.field + '</em>　舞台: ランダム<dl>' + d.info.map((v, i) => '<dt>' + labels[i] + '</dt><dd>' + v + '</dd>').join('') + '<dt>方向技</dt><dd>' + ['fwd','back','up','down','air'].map((k, i) => ['前','後','上','下','空中'][i] + ':' + d[k].name).join(' / ') + '</dd><dt>コマンド</dt><dd>' + Object.keys(CMD).map(k => CMD[k].replace('＋攻撃','') + ' ' + d[k].name).join(' / ') + '</dd></dl>';
 }
 function toSelect() { resetFx(); state = 'select'; paused = false; picking = 0; fighters = []; $('#banner').textContent = ''; show('select'); selectView(); }
 if (Engine) {
@@ -4853,7 +5079,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 22, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 24, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
