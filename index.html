@@ -19,7 +19,7 @@ h2{font-size:clamp(18px,3vw,28px);letter-spacing:.12em;text-shadow:0 0 14px #4ad
 .sub{letter-spacing:.6em;color:#9fdcff}.note{font-size:12px;opacity:.6}
 .btn{font:inherit;font-weight:800;color:#fff;background:linear-gradient(135deg,#2563eb,#7c3aed);border:1px solid #9bd7ff;padding:13px 40px;letter-spacing:.15em;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);cursor:pointer;min-width:220px}
 .btn.ghost{background:#111a36cc}.btn.small{min-width:0;padding:10px 26px}
-#title{justify-content:flex-end;padding-bottom:5vh;background:linear-gradient(transparent 45%,#02030acc)}
+#title{justify-content:flex-end;padding-bottom:5vh;background:linear-gradient(#02030a80,#02030a66 45%,#02030acc)}
 #select{justify-content:flex-start;background:linear-gradient(#030512ee,#030512aa 50%,#030512ee)}
 #roster{display:grid;grid-template-columns:repeat(6,minmax(0,130px));gap:8px;width:100%;justify-content:center}
 .card{font:inherit;color:#fff;background:#0d1330;border:2px solid #2a3566;cursor:pointer;overflow:hidden;font-size:12px;font-weight:700;padding-bottom:4px}
@@ -126,7 +126,7 @@ body.watch #touch,body.watch #keys{display:none!important}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.32　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.34　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -258,18 +258,39 @@ const Engine = (() => {
     const loc = {};
     return { p, u: n => n in loc ? loc[n] : (loc[n] = gl.getUniformLocation(p, n)), a: n => gl.getAttribLocation(p, n) };
   }
-  const lit = prog(`attribute vec3 P,N;uniform mat4 VP,W;varying vec3 n,w;
-    void main(){vec4 q=W*vec4(P,1.);w=q.xyz;n=mat3(W)*N;gl_Position=VP*q;}`,
-  `varying vec3 n,w;uniform vec3 C,eye,L,key,rim,fog;uniform float E,A,flat_,fogK;
+  const LIT = col => `varying vec3 n,w;uniform vec3 eye,L,key,rim,fog,amb;uniform float A,flat_,fogK,fogN;${col}
     void main(){ if(flat_>.5){gl_FragColor=vec4(C,A);return;}
     vec3 N=normalize(n),V=normalize(eye-w);float d=max(dot(N,L),0.);
     float band=smoothstep(0.,.12,d)*.45+d*.55; float hemi=.5+.5*N.y;
-    vec3 c=C*(vec3(.2,.22,.34)+hemi*vec3(.14,.15,.2)+key*band);
-    c+=pow(max(dot(N,normalize(L+V)),0.),40.)*.35*key;
-    c+=rim*pow(1.-max(dot(N,V),0.),2.5)*.9;
+    vec3 c=C*(amb+hemi*vec3(.14,.15,.2)+key*band);
+    c+=pow(max(dot(N,normalize(L+V)),0.),40.)*.35*key*SPEC;
+    c+=rim*pow(1.-max(dot(N,V),0.),2.5)*.9*SPEC;
     c=mix(c,C*1.35,E);
-    float f=clamp((length(eye-w)-16.)*fogK,0.,.85);
-    gl_FragColor=vec4(mix(c,fog,f),A);}`);
+    float f=clamp((length(eye-w)-fogN)*fogK,0.,.85);
+    gl_FragColor=vec4(mix(c,fog,f),A);}`;
+  const lit = prog(`attribute vec3 P,N;uniform mat4 VP,W;varying vec3 n,w;
+    void main(){vec4 q=W*vec4(P,1.);w=q.xyz;n=mat3(W)*N;gl_Position=VP*q;}`,
+  '\n#define SPEC 1.\n' + LIT('uniform vec3 C;uniform float E;'));
+  const stat = prog(`attribute vec3 P,N;attribute vec4 K;uniform mat4 VP;varying vec3 n,w,C;varying float E;
+    void main(){w=P;n=N;C=K.rgb;E=K.a;gl_Position=VP*vec4(P,1.);}`,
+  '\n#define SPEC .12\n' + LIT('varying vec3 C;varying float E;'));
+  // 空: グラデーション・太陽・雲・星
+  const skyP = prog(`attribute vec2 P;varying vec2 v;void main(){v=P;gl_Position=vec4(P,0.,1.);}`,
+  `precision highp float;varying vec2 v;uniform vec3 F,R,U,top,hor,sun,sunC;uniform float cloud,stars,t;
+    float h(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
+    float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1.,0.)),f.x),mix(h(i+vec2(0.,1.)),h(i+1.),f.x),f.y);}
+    void main(){vec3 d=normalize(F+R*v.x+U*v.y);
+    vec3 c=mix(hor,top,smoothstep(0.,.3,d.y));
+    float s=max(dot(d,sun),0.);
+    c+=sunC*(smoothstep(.99955,.99975,s)+pow(s,900.)*.45+pow(s,40.)*.16);
+    if(cloud>0.&&d.y>0.){vec2 p=vec2(d.x*3.2+t*.012,d.y*13.);
+      float n=ns(p)*.55+ns(p*2.1+7.)*.3+ns(p*4.3+3.)*.15;
+      float m=smoothstep(.52,.74,n)*cloud*smoothstep(.0,.05,d.y);
+      c=mix(c,mix(hor,vec3(1.),.75)*(.92+.08*ns(p*3.)),m);}
+    if(stars>0.&&d.y>0.){vec2 g=vec2(atan(d.x,-d.z),d.y)*140.;vec2 i=floor(g);float r=h(i);
+      if(r>.975){vec2 o=fract(g)-.5;c+=vec3(.9,.92,1.)*stars*smoothstep(.22,0.,length(o))*(r-.975)*40.;}
+      float band=exp(-pow((d.y-.13-d.x*.22)*11.,2.));c+=vec3(.16,.17,.24)*stars*band*(.4+ns(g*.09));}
+    gl_FragColor=vec4(c,1.);}`);
   const glow = prog(`attribute vec3 P;attribute vec2 U;attribute vec4 K;uniform mat4 VP;varying vec2 u;varying vec4 k;
     void main(){u=U;k=K;gl_Position=VP*vec4(P,1.);}`,
   `varying vec2 u;varying vec4 k;void main(){float a=max(0.,1.-length(u));gl_FragColor=vec4(k.rgb*(a*a+pow(a,6.)),1.)*k.a;}`);
@@ -307,7 +328,7 @@ const Engine = (() => {
     gl_FragColor=vec4(c,1.);}`);
 
   const buf = (data, t = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(t, b); gl.bufferData(t, data, gl.STATIC_DRAW); return b; };
-  function mesh(v, i) { return { v: buf(new Float32Array(v)), i: buf(new Uint16Array(i), gl.ELEMENT_ARRAY_BUFFER), n: i.length }; }
+  function mesh(v, i) { return { v: buf(new Float32Array(v)), i: buf(new Uint16Array(i), gl.ELEMENT_ARRAY_BUFFER), n: i.length, vs: v, is: i }; }
   // 回転体: profile = [[半径, y, 法線r, 法線y]]
   function lathe(profile, seg) {
     const v = [], ix = [];
@@ -323,6 +344,17 @@ const Engine = (() => {
     cyl: lathe([[0,-.5,0,-1],[1,-.5,0,-1],[1,-.5,1,0],[1,.5,1,0],[1,.5,0,1],[0,.5,0,1]], 18),
     cone: lathe([[0,0,0,-1],[1,0,0,-1],[1,0,.8,.6],[0,1,.8,.6]], 14),
     torus: lathe(arc(10, 0, Math.PI*2).map(a => [1+Math.cos(a)*.06, Math.sin(a)*.06, Math.cos(a), Math.sin(a)]), 36),
+    // 背景用の軽い形
+    blob: lathe(arc(6, -Math.PI/2, Math.PI/2).map(a => [Math.cos(a), Math.sin(a), Math.cos(a), Math.sin(a)]), 9),
+    dome: lathe(arc(8, 0, Math.PI/2).map(a => [Math.cos(a), Math.sin(a), Math.cos(a), Math.sin(a)]), 20),
+    tube: lathe([[1,-.5,1,0],[1,.5,1,0],[0,.5,0,1]], 9),
+    peak: lathe([[1,0,.8,.6],[0,1,.8,.6]], 9),
+    // 切妻屋根(幅1・高さ1・奥行き1、底面がy=0)
+    roof: (() => { const v = [], ix = [];
+      const face = (pts, n) => { const o = v.length/6; for (const p of pts) v.push(...p, ...n); for (let k = 1; k < pts.length-1; k++) ix.push(o, o+k, o+k+1); };
+      face([[-.5,0,.5],[.5,0,.5],[0,1,.5]], [0,0,1]); face([[.5,0,-.5],[-.5,0,-.5],[0,1,-.5]], [0,0,-1]);
+      face([[-.5,0,-.5],[-.5,0,.5],[0,1,.5],[0,1,-.5]], [-.89,.45,0]); face([[.5,0,.5],[.5,0,-.5],[0,1,-.5],[0,1,.5]], [.89,.45,0]);
+      return mesh(v, ix); })(),
     box: (() => { const v = [], ix = [];
       for (const [ax, s] of [[0,1],[0,-1],[1,1],[1,-1],[2,1],[2,-1]]) { const o = v.length/6;
         for (const [a, b] of [[-1,-1],[1,-1],[1,1],[-1,1]]) { const p = [0,0,0], n = [0,0,0]; p[ax] = s*.5; p[(ax+1)%3] = a*.5*s; p[(ax+2)%3] = b*.5; n[ax] = s; v.push(...p, ...n); }
@@ -353,6 +385,24 @@ const Engine = (() => {
   addEventListener('resize', E.resize); E.resize();
 
   const quad = buf(new Float32Array([-1,-1, 3,-1, -1,3]));
+  /* 動かない背景を少ない描画回数にまとめる */
+  E.bake = items => {
+    const out = []; let v = [], ix = [];
+    const flush = () => { if (ix.length) out.push({ v: buf(new Float32Array(v)), i: buf(new Uint16Array(ix), gl.ELEMENT_ARRAY_BUFFER), n: ix.length }); v = []; ix = []; };
+    for (const it of items) {
+      const g = geo[it.g], m = M.trs(it.x, it.y, it.z, it.rx, it.ry, it.rz, it.sx, it.sy, it.sz), nv = g.vs.length/6;
+      if (v.length/10 + nv > 65000) flush();
+      const base = v.length/10, q = [0,4,8].map(c => 1/(m[c]*m[c]+m[c+1]*m[c+1]+m[c+2]*m[c+2] || 1));
+      for (let k = 0; k < nv; k++) {
+        const x = g.vs[k*6], y = g.vs[k*6+1], z = g.vs[k*6+2], a = g.vs[k*6+3]*q[0], b = g.vs[k*6+4]*q[1], c = g.vs[k*6+5]*q[2];
+        let nx = m[0]*a+m[4]*b+m[8]*c, ny = m[1]*a+m[5]*b+m[9]*c, nz = m[2]*a+m[6]*b+m[10]*c; const l = Math.hypot(nx, ny, nz) || 1;
+        v.push(m[0]*x+m[4]*y+m[8]*z+m[12], m[1]*x+m[5]*y+m[9]*z+m[13], m[2]*x+m[6]*y+m[10]*z+m[14], nx/l, ny/l, nz/l, it.c[0], it.c[1], it.c[2], it.e || 0);
+      }
+      for (const k of g.is) ix.push(base+k);
+    }
+    flush(); return out;
+  };
+  E.free = list => { for (const b of list) { gl.deleteBuffer(b.v); gl.deleteBuffer(b.i); } };
   const gbuf = gl.createBuffer();
   let atts = 0;
   function attribs(list, stride) {
@@ -367,10 +417,27 @@ const Engine = (() => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, scene.f); gl.viewport(0, 0, W, H);
     gl.clearColor(...o.env.sky, 1); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(lit.p);
-    gl.uniformMatrix4fv(lit.u('VP'), false, VP); gl.uniform3fv(lit.u('eye'), o.eye);
-    gl.uniform3f(lit.u('L'), .39, .72, .57); gl.uniform3fv(lit.u('key'), o.env.key); gl.uniform3fv(lit.u('rim'), o.env.rim);
-    gl.uniform3fv(lit.u('fog'), o.env.sky); gl.uniform1f(lit.u('fogK'), .022);
+    const env = o.env;
+    const light = pr => { gl.useProgram(pr.p);
+      gl.uniformMatrix4fv(pr.u('VP'), false, VP); gl.uniform3fv(pr.u('eye'), o.eye);
+      gl.uniform3f(pr.u('L'), .39, .72, .57); gl.uniform3fv(pr.u('key'), env.key); gl.uniform3fv(pr.u('rim'), env.rim);
+      gl.uniform3fv(pr.u('amb'), env.amb || [.2,.22,.34]); gl.uniform3fv(pr.u('fog'), env.sky);
+      gl.uniform1f(pr.u('fogK'), env.fogK === undefined ? .022 : env.fogK); gl.uniform1f(pr.u('fogN'), env.fogN || 16); };
+    if (env.top) { // 空
+      const sub3 = (a, b) => [a[0]-b[0], a[1]-b[1], a[2]-b[2]], nz = a => { const l = Math.hypot(...a); return a.map(v => v/l); };
+      const F = nz(sub3(o.at, o.eye)), R = nz([-F[2], 0, F[0]]), U = [R[1]*F[2]-R[2]*F[1], R[2]*F[0]-R[0]*F[2], R[0]*F[1]-R[1]*F[0]], h = Math.tan(o.fov/2);
+      gl.disable(gl.DEPTH_TEST); gl.depthMask(false); gl.useProgram(skyP.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); attribs([[skyP.a('P'), 2, 0]], 8);
+      gl.uniform3fv(skyP.u('F'), F); gl.uniform3fv(skyP.u('R'), R.map(v => v*h*asp)); gl.uniform3fv(skyP.u('U'), U.map(v => v*h));
+      gl.uniform3fv(skyP.u('top'), env.top); gl.uniform3fv(skyP.u('hor'), env.sky); gl.uniform3fv(skyP.u('sun'), nz(env.sun || [0,-1,0])); gl.uniform3fv(skyP.u('sunC'), env.sunC || [0,0,0]);
+      gl.uniform1f(skyP.u('cloud'), env.cloud || 0); gl.uniform1f(skyP.u('stars'), env.stars || 0); gl.uniform1f(skyP.u('t'), o.post.time % 1000);
+      gl.drawArrays(gl.TRIANGLES, 0, 3); gl.enable(gl.DEPTH_TEST); gl.depthMask(true);
+    }
+    if (o.scenery && o.scenery.length) {
+      light(stat); gl.uniform1f(stat.u('A'), 1); gl.uniform1f(stat.u('flat_'), 0);
+      const p = stat.a('P'), n = stat.a('N'), k = stat.a('K');
+      for (const b of o.scenery) { gl.bindBuffer(gl.ARRAY_BUFFER, b.v); attribs([[p, 3, 0], [n, 3, 12], [k, 4, 24]], 40); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, b.i); gl.drawElements(gl.TRIANGLES, b.n, gl.UNSIGNED_SHORT, 0); }
+    }
+    light(lit);
     const aP = lit.a('P'), aN = lit.a('N');
     const draw = (it, world, color, alpha, flat) => {
       const g = geo[it.g];
@@ -419,7 +486,7 @@ const Engine = (() => {
       gl.uniform2f(blur.u('d'), dx, dy); gl.uniform1f(blur.u('th'), th); gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     const [a, b, c, d] = small;
-    pass(scene, a, 1/a.w, 0, .62); pass(a, b, 0, 1/b.h, 0); pass(b, c, 1.5/c.w, 0, 0); pass(c, d, 0, 1.5/d.h, 0);
+    pass(scene, a, 1/a.w, 0, o.env.bloom || .62); pass(a, b, 0, 1/b.h, 0); pass(b, c, 1.5/c.w, 0, 0); pass(c, d, 0, 1.5/d.h, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
     gl.useProgram(comp.p); gl.bindBuffer(gl.ARRAY_BUFFER, quad); attribs([[comp.a('P'), 2, 0]], 8);
     [scene, b, d].forEach((t, i) => { gl.activeTexture(gl.TEXTURE0+i); gl.bindTexture(gl.TEXTURE_2D, t.t); });
@@ -2002,14 +2069,14 @@ const MASS_MAX = 5;
 
   CHARS.push({ id:'rubin', name:'ルービン', full:'ヴェラ・ルービン', field:'天文学 / ダークマター', col:'#d8d8de', glow:[.48,.49,.55],
     coat:0x121114, pants:0x0b0a0d, accent:0xd8d8e0, hair:0xe6e4ee, style:'rubin', speed:5.35, stage:12, skirt:1,
-    info:['黒い重力をまとった拳で戦う近接型。当てるたびに相手へ「暗黒質量」が溜まる','超重拳：素早く踏み込む重い一撃。相手を浮かせて特殊技へつなぐ','暗黒崩壊：当たればそのまま次の技が出せる。↓↙←は相手を目の前に引き寄せて追撃できる','事象の地平：巨大なブラックホールに相手を捕らえて押し潰す'],
+    info:['黒い重力をまとった拳で戦う近接型。当てるたびに相手へ「暗黒質量」が溜まる','超重拳：突進して殴り、黒い炎に呑み込んだ相手を背後へワープさせる','暗黒昇拳：当てると、相手の暗黒質量の数の秒数だけダークマターモード(全ての攻撃の時間が半分)','事象の地平：巨大なブラックホールに相手を捕らえて押し潰す'],
     ult:{ r:6, g:true, h:1.8 },
     light:[
       M_('重力拳', .32, [[0,{}],[.06,{aR:10,eR:128,sp:-26}],[.11,{aR:96,eR:2,sp:24,c:-16,x:.34,lR:40,kR:-30}],[.21,{aR:82}]], [[.1,2.4,6,1,0,.06]], [[.09,'rPunch',{h:1.45}]]),
       M_('重力返し', .35, [[0,{}],[.06,{aL:12,eL:130,sp:30}],[.11,{aL:102,eL:2,sp:-28,c:-18,x:.42,lL:32,lR:-12}],[.23,{aL:90}]], [[.1,2.4,6,1.2,0,.06]], [[.09,'rPunch',{h:1.4}]]),
       M_('黒星の鉤打ち', .56, [[0,{}],[.13,{aR:-40,eR:60,sp:-55,y:-.18,c:-8}],[.21,{aR:104,eR:30,c:-26,sp:52,x:.5,lR:54,kR:-48,lL:-34}],[.38,{aR:96,eR:40,x:.46}]], [[.19,2.5,10,3.2,1,.13]], [[.17,'rHook',{}]]) ],
-    heavy: M_('超重拳', .74, [[0,{}],[.11,{aR:-60,eR:100,aL:80,eL:40,sp:-64,y:-.3,c:-10,lR:40,kR:-60,lL:-40}],[.16,{aR:-66,eR:106,sp:-68,y:-.34}],[.25,{aR:96,eR:0,aL:-40,eL:50,sp:42,c:-28,x:.66,y:-.22,lR:62,kR:-52,lL:-48}],[.46,{aR:92,x:.6,y:-.2}]], [[.24,2.8,13,1.2,4,.18]], [[.02,'dash',{v:6,t:.14,stop:1}],[.03,'rCharge',{}],[.23,'rSmash',{}]]),
-    special: Object.assign(M_('暗黒崩壊', .62, [[0,{}],[.09,{aR:60,eR:40,aL:60,eL:40,y:-.3,c:-20,lR:50,kR:-70}],[.17,{aR:96,eR:10,aL:92,eL:14,c:-14,x:.36,y:-.14,lR:52,kR:-44,lL:-36}],[.36,{aR:70,eR:70,aL:66,eL:74,x:.34}]], [], [[.03,'dash',{v:11,t:.13,ghost:1,stop:1}],[.18,'rCrush',{}]]), { cd:7 }),
+    heavy: Object.assign(M_('超重拳', .76, [[0,{}],[.11,{aR:-60,eR:100,aL:80,eL:40,sp:-64,y:-.3,c:-10,lR:40,kR:-60,lL:-40}],[.16,{aR:-66,eR:106,sp:-68,y:-.34}],[.25,{aR:96,eR:0,aL:-40,eL:50,sp:42,c:-28,x:.66,y:-.22,lR:62,kR:-52,lL:-48}],[.48,{aR:92,x:.6,y:-.2}]], [[.24,2.8,13,8,5,.16]], [[.03,'dash',{v:10.5,t:.16,ghost:1,stop:1}],[.04,'rCharge',{}],[.23,'rSmash',{}]]), { warp:1 }),
+    special: Object.assign(M_('暗黒昇拳', .62, [[0,{}],[.11,{y:-.55,c:-26,aR:-24,eR:60,aL:60,eL:90,sp:-34,lR:74,kR:-108,lL:-12,kL:-86}],[.19,{y:.22,c:14,h:-22,aR:172,eR:6,aL:20,eL:100,sp:26,x:.4,lR:40,kR:-34,lL:-22}],[.42,{y:.12,aR:166,aL:14,x:.36}]], [], [[.03,'dash',{v:11,t:.13,ghost:1,stop:1}],[.18,'rCrush',{}]], { box:[0,4] }), { cd:7 }),
     fwd: M_('彗星脚', .52, [[0,{}],[.09,{y:-.3,c:-20,lR:60,kR:-90,aR:-40}],[.19,{y:-.05,c:24,lR:96,kR:-2,lL:-30,kL:-50,aR:-50,aL:60,x:.35}],[.36,{lR:90,x:.3}]], [[.19,2.5,9.5,2.4,1,.11]], [[.08,'dash',{v:9.5,t:.13,ghost:1,stop:1}],[.17,'rComet',{}]]),
     back: M_('反重力蹴り', .5, [[0,{}],[.08,{y:-.3,c:-18,lR:40,kR:-90}],[.15,{y:.1,c:26,lR:128,kR:-2,lL:-10,kL:-60,aR:-30,aL:50}],[.3,{y:.05,c:18,lR:90,x:-.2}],[.42,{x:-.3}]], [[.13,2.35,9,2,5,.1]], [[.13,'rKick',{}],[.19,'dash',{v:-8,t:.14,ghost:1}]]),
     down: M_('暗黒の潮汐', .5, [[0,{}],[.12,{y:-.55,c:-26,aR:30,eR:20,aL:-40,lR:78,kR:-116,lL:-10,kL:-96}],[.2,{y:-.62,c:-34,aR:70,eR:0,aL:40,eL:20,lR:70,kR:-100,lL:-30,kL:-100}],[.36,{y:-.58,aR:64}]], [[.18,2.5,7.5,1,5,.09]], [[.16,'rTide',{}]], low),
@@ -2047,15 +2114,55 @@ function rubinArm(out, fore, side, alpha, tint) {
   for (const it of items) rItem(out, it);
 }
 
+/* ---------- 超重拳のワープ: 吹き飛んだ相手が黒い炎に呑まれ、後ろから飛んで戻ってくる ---------- */
+function rubinWarp(f, b) {
+  b.stun = Math.max(b.stun, 1.35); b.t = 0; b.pull = null;
+  props.push({ kind:'rwarp', o:f, t:0, life:1, gx:clamp(b.x + f.facing*1.7, -8.6, 8.6), dir:f.facing });
+}
+function rubinWarpStep(p, dt, b) {
+  const a = p.o;
+  if (b.st !== 'hurt') { b.gone = false; p.life = 0; return; }
+  if (!p.in && p.t >= .14) { p.in = 1; rBlot(a, p.gx, b.y+1.2, .7, .34); rEmber(p.gx, b.y+1.2, 16); sfx(70, .4, 'sine', .22, .3); Sound.boom(.3); }
+  if (p.in && !p.out) { b.gone = true; b.x = clamp(p.gx, -8, 8); b.vx = b.vy = 0; b.y = 1.3; b.inv = Math.max(b.inv, .06); b.t = 0; }
+  if (p.in && !p.out && p.t >= .42) { // 後ろから飛び出す
+    p.out = 1; b.gone = false; b.inv = 0; b.x = clamp(a.x - p.dir*2.2, -8, 8); b.y = 1.5; b.vx = p.dir*3.2; b.vy = 3.6; b.stun = 1; b.t = 0; b.facing = p.dir; a.warpBack = 1.2;
+    rBlot(a, b.x - p.dir*.2, b.y+1, .75, .36); rEmber(b.x, b.y+1, 20); ring(b.x, b.y+1, R_HOT, .2, 1.9, .26); sfx(60, .4, 'sawtooth', .18, 3); Sound.swing('heavy', 'rubin');
+  }
+  if (p.out) p.life = p.t; // 終了
+}
+
+/* ---------- ダークマターモード: 全身を黒くし、体の形に沿って黒い炎をまとう ---------- */
+function rubinDarkBody(list, from, f, t) {
+  const n = list.length, flames = [];
+  for (let k = from; k < n; k++) {
+    const it = list[k], m = it.m;
+    if (!m) continue;
+    const sx = Math.hypot(m[0], m[1], m[2]), sy = Math.hypot(m[4], m[5], m[6]), sz = Math.hypot(m[8], m[9], m[10]);
+    const limb = it.g === 'limb', glow = it.e >= 1 && sx < .06; // 光る目は白く光らせる
+    if (glow) { it.c = [1,1,1]; it.e = 2; }
+    // 元の色の明暗を少し残して、顔・腕・服の形が見分けられるようにする
+    if (!glow) { const l = it.c[0]*.3 + it.c[1]*.55 + it.c[2]*.15, v = .02 + l*.2; it.c = [v*.82, v*.82, v*1.25]; it.e = .25; }
+    const size = limb ? Math.max(sx, sz)*1.7 : (sx+sy+sz)/3*1.05;
+    if (size < .11) continue;
+    for (const u of limb ? [-.3,-.85] : [0]) flames.push({ x:m[12]+m[4]*u, y:m[13]+m[5]*u, z:m[14]+m[6]*u, r:Math.min(.23, size) });
+  }
+  flames.forEach((p, i) => rFire(list, p.x, p.y, p.z - .4, p.r, 2.9, Math.sin(t*4 + i)*.16 - clamp(f.vx*.07, -.6, .6)*-1, i*1.37, 1));
+}
+
 /* ---------- 暗黒質量 ---------- */
 function rubinMassHit(a, b, o) {
   if (o.collapse) return o;
   if (!o.moon) o = Object.assign({}, o, { mul:1.0 }); // 溜まった質量は崩壊で使う
   if (b.dmass < MASS_MAX) { b.dmass++; say('暗黒質量 ' + b.dmass, b.x, b.y+3.1, '#e8e8ee', 20, .55, .5); }
   b.dmt = 7;
+  if (!o.dot) props.push({ kind:'rfx', o:a, type:'burst', x:b.x - Math.sign(b.x-a.x || 1)*.25, y:b.y+1.25, t:0, life:.22, seed:b.dmass*1.9 + b.x });
   return o;
 }
 function rubinTick(f, dt) {
+  if (f.warpBack) f.warpBack = Math.max(0, f.warpBack-dt);
+  if (f.dmode) { f.dmode = f.st === 'ko' ? 0 : Math.max(0, f.dmode-dt);
+    if (!f.dmode) { say('解除', f.x, f.y+3, '#b8b8c4', 22, .6); rEmber(f.x, f.y+1.2, 14); }
+    else if (Math.random() < .5) spark(f.x + rnd(.5,-.5), f.y + rnd(2,.2), .4, R_HOT, 1, 3); }
   if (!f.dmass) return;
   if ((f.dmt -= dt) <= 0 || f.st === 'ko') { f.dmass = 0; return; }
   // 溜まった質量は、体のまわりを回る光で見せる
@@ -2091,13 +2198,15 @@ const RUBIN_EV = {
   rHook(f) { rArc(f, .35, 1.4, 1.2, -1, 1.3, .2, .2); rEmber(f.x+f.facing*1.6, f.y+1.4, 8); sfx(110, .2, 'sine', .17, .5); },
   rCharge(f) { Sound.swing('heavy'); rBlot(f, f.x-f.facing*.5, f.y+1.0, .3, .5); sfx(60, .5, 'sine', .15, 2.5); },
   rSmash(f) { const x = f.x+f.facing*1.85, y = f.y+1.25; rArc(f, .3, 1.25, 1.5, -.5, .5, .3, .2); rBlot(f, x, y, .55, .3); rEmber(x, y, 16); sfx(55, .45, 'sawtooth', .24, .4, .15); Sound.boom(.5); post.shake = Math.max(post.shake, .14); },
-  rCrush(f) {
-    const b = enemy(f), x = f.x + f.facing*1.45;
-    rBlot(f, x, f.y+1.25, .62, .45); sfx(50, .6, 'sine', .25, .4); Sound.boom(.55);
-    const n = b.dmass;
-    if (areaHit(f, x, f.y+1.2, 1.05, 9 + n*2, { kb:.8, lift:6, stop:.17, type:'heavy', hold:.7, collapse:1 })) {
-      f.connected = true; f.linked = true; rEmber(x, f.y+1.25, 24); post.shake = Math.max(post.shake, .18);
-      if (n) { b.dmass = 0; say('質量崩壊 ×' + n, b.x, b.y+3.4, '#e8e8ee', 28, .8, .5); }
+  rCrush(f) { // アッパー。溜まった暗黒質量を吸い取って、その数の秒数だけダークマターモードになる
+    const b = enemy(f), x = f.x + f.facing*1.3, n = b.dmass || 0;
+    rArc(f, .25, 1.35, 1.25, -1.35, 1.45, .34, .3); rBlot(f, x, f.y+1.9, .4, .35);
+    for (let i = 0; i < 4; i++) rBlot(f, x + f.facing*i*.08, f.y+.5+i*.55, .3 - i*.03, .2 + i*.06);
+    sfx(50, .6, 'sine', .25, 3); Sound.boom(.55);
+    if (areaHit(f, x, f.y+1.4, 1.1, 10 + n*2, { kb:.9, lift:6.8, stop:.17, type:'heavy', hold:.8, collapse:1 })) {
+      f.connected = true; f.linked = true; rEmber(x, f.y+1.6, 26); post.shake = Math.max(post.shake, .18);
+      if (n) { b.dmass = 0; f.dmode = n; say('ダークマターモード ' + n + '秒', f.x, f.y+3.5, '#ffffff', 30, 1.1, .4);
+        ring(f.x, f.y+1.2, R_HOT, .2, 2.6, .34); ring(f.x, f.y+1.2, R_AMB, .2, 3.4, .44); rBlot(f, f.x, f.y+1.2, .75, .4); sfx(40, 1.2, 'sawtooth', .22, 5); Sound.boom(.6); }
     }
   },
   rComet(f) { for (let i = 0; i < 4; i++) rBlot(f, f.x - f.facing*(i*.45 - 1.3), f.y+1.05 + i*.14, .26 - i*.045, .18); rEmber(f.x+f.facing*1.6, f.y+1.05, 8); sfx(200, .2, 'sawtooth', .1, .4); },
@@ -2114,6 +2223,7 @@ const RUBIN_EV = {
   rHelix(f) { rArc(f, 0, 1.5, 1.2, -1.6, 2.2, .22, .34); rArc(f, 0, 2.2, .95, 1.6, 5.2, .18, .4); rEmber(f.x, f.y+2.2, 10); sfx(130, .4, 'sine', .15, 2.4); }
 };
 REWORK_PROPS.rfx = () => {};
+REWORK_PROPS.rwarp = rubinWarpStep;
 REWORK_PROPS.rorb = (p, dt, b) => {
   p.x += p.dir*7*dt;
   if (Math.abs(p.x) > 9.5) { p.life = 0; return; }
@@ -2126,7 +2236,11 @@ reworkItems = (p, list, t) => {
   else if (p.kind === 'rfx') {
     const q = p.t/p.life, k = 1 - q*q;
     if (p.type === 'hole') rHole(out, p.x, p.y, .3, p.r*k, t, false);
+    else if (p.type === 'burst') { // 当たった所から黒い炎が放射状にはじける
+      for (let i = 0; i < 7; i++) { const an = i*.898 + p.seed, d = .15 + q*.95; rFire(out, p.x + Math.cos(an)*d, p.y + Math.sin(an)*d, .55, .13*(1 - q*.6), 3.2, an - 1.5708, i*2.7, 1 - q*.6); } }
     else {
+      // 内側にもう一筋、細い軌跡を重ねる
+      for (let i = 1; i <= 7; i++) { const u = i/8, a = p.a0 + (p.a1 - p.a0)*u; if (u < q) continue; rFire(out, p.x + Math.cos(a)*p.R*.74*p.dir, p.y + Math.sin(a)*p.R*.74, .4, p.w*.3*Math.sin(Math.PI*u)*k, 2.4, 0, i*4.1, 1 - q*.6); }
       for (let i = 0; i <= 11; i++) { const u = i/11; if (u < q*.7) continue; // 軌跡は根元から消える
         const a = p.a0 + (p.a1 - p.a0)*u, th = p.w*Math.sin(Math.PI*(.12 + u*.76))*k, x = p.x + Math.cos(a)*p.R*p.dir, y = p.y + Math.sin(a)*p.R;
         // 炎は通ってきた方へ、少し外側に流れる
@@ -2185,6 +2299,383 @@ function buildGalaxyDome(add) {
   }
   for (const x of [-13,13]) add('box', x, 3.5, -10, .6, 8, .6, metal);
 }
+</script>
+<script>
+'use strict';
+/* ステージの風景: それぞれの科学者の時代と土地 */
+const SCENES = (() => {
+  let seed = 1;
+  const r = (a = 1, b = 0) => { seed = (seed*16807) % 2147483647; return b + (a-b)*seed/2147483647; };
+  const C = h => hex(h);
+  const shade = (c, k) => c.map(v => Math.min(1, v*k));
+  const pick = a => a[Math.floor(r(a.length-.001))];
+
+  /* ---- 部品 ---- */
+  // 地面。z<3 の帯は stripes で模様をつける
+  function ground(add, col, far = col) { add('box', 0, -.5, -9, 120, 1, 90, C(col)); add('box', 0, -.56, -100, 320, 1, 100, C(far)); }
+  function tiles(add, cols, w = 1.3, d = .9) {
+    for (let j = 0, z = 3.2; z > -6.5; z -= d, j++) for (let x = -13 + (j%2)*w/2; x < 13; x += w) add('box', x, .002, z, w-.07, .012, d-.07, C(pick(cols)));
+  }
+  function planks(add, cols) { for (let z = 3.6; z > -10; z -= .55) for (let x = -16 + r(3); x < 16; x += 5) add('box', x, .002, z, 4.95, .012, .51, C(pick(cols))); }
+  function scatter(add, n, fn, x = 18, z0 = -1.5, z1 = -9) { for (let i = 0; i < n; i++) fn(r(x, -x), r(z0, z1)); }
+  function windows(add, x, z, w, y0, rows, cols, gap, glass, frame, ww = .55, wh = .75) {
+    for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+      const px = x - w/2 + (i+.5)*w/cols, py = y0 + j*gap;
+      add('box', px, py, z, ww+.14, wh+.14, .08, C(frame)); add('box', px, py, z+.05, ww, wh, .04, C(glass), { e:.25 });
+      add('box', px, py, z+.08, .05, wh, .02, C(frame)); add('box', px, py-wh/2-.11, z+.08, ww+.3, .08, .16, C(frame));
+    }
+  }
+  function house(add, x, z, w, h, o) {
+    const d = o.d || 3, front = z + d/2;
+    add('box', x, h/2, z, w, h, d, C(o.wall));
+    add('roof', x, h, z, w+.5, o.rh || 1.8, d+.5, C(o.roof));
+    windows(add, x, front+.04, w, 1.55 + (o.arcade ? 1.1 : 0), Math.max(1, Math.floor((h-1.6)/1.4)), Math.max(2, Math.floor(w/1.25)), 1.4, o.glass || 0x2a3a52, o.frame || 0xeee6d2);
+    if (o.beams) { // 木組み
+      for (let y = .08; y <= h; y += 1.4) add('box', x, y+.85, front+.08, w, .13, .06, C(o.beams));
+      for (let i = 0; i <= 4; i++) add('box', x-w/2+i*w/4, h/2, front+.09, .13, h, .06, C(o.beams));
+      for (const s of [-1,1]) add('box', x+s*w*.375, h-.75, front+.1, .11, 1.6, .05, C(o.beams), { rz:s*.75 });
+    }
+    if (o.arcade) for (let i = 0; i < Math.floor(w/1.4); i++) { const px = x-w/2+.7+i*1.4; add('box', px, .55, front+.06, .95, 1.1, .06, C(0x2c241e)); add('dome', px, 1.1, front+.06, .475, .475, .04, C(0x2c241e)); }
+    else add('box', x, .65, front+.06, .75, 1.3, .08, C(o.door || 0x5a3a24));
+    if (o.chimney !== false) { add('box', x+w*.28, h+(o.rh || 1.8)*.7, z, .45, 1.2, .45, C(o.wall)); add('box', x+w*.28, h+(o.rh || 1.8)*.7+.66, z, .58, .14, .58, C(o.roof)); }
+  }
+  function tree(add, x, z, s, leaves, fruit) {
+    add('tube', x, s*.9, z, .2*s, s*1.9, .2*s, C(0x5a3c22));
+    for (const k of [-1,1]) add('tube', x+k*s*.35, s*1.65, z, .09*s, s*.9, .09*s, C(0x5a3c22), { rz:-k*.7 });
+    for (let i = 0; i < 9; i++) add('blob', x+r(1.1,-1.1)*s, s*(2.2+r(.8,-.4)), z+r(.7,-.7)*s, r(.95,.6)*s, r(.75,.5)*s, r(.85,.55)*s, C(pick(leaves)));
+    if (fruit) for (let i = 0; i < 13; i++) add('blob', x+r(1.4,-1.4)*s, s*(2.1+r(.7,-.5)), z+s*r(.95,.55), .11, .11, .11, C(fruit), { e:.25 });
+  }
+  function pine(add, x, z, h, col, snow) {
+    add('tube', x, h*.12, z, h*.045, h*.26, h*.045, C(0x4a3222));
+    for (let i = 0; i < 3; i++) { const y = h*(.18+i*.24), w = h*(.27-i*.065); add('peak', x, y, z, w, h*.4, w, shade(C(col), 1+i*.08)); if (snow) add('peak', x, y+h*.2, z+.02, w*.55, h*.21, w*.55, C(0xf4f8ff)); }
+  }
+  function mountain(add, x, z, h, w, col, cap) {
+    add('peak', x, -.3, z, w, h, w*.6, C(col), { ry:r(1) });
+    if (cap) add('peak', x, -.3+h*.66, z+.3, w*.36, h*.345, w*.24, C(cap), { ry:r(1) });
+  }
+  function bush(add, x, z, s, col) { for (let i = 0; i < 3; i++) add('blob', x+r(.5,-.5)*s, s*.3, z+r(.3,-.3), s*r(.6,.4), s*r(.5,.3), s*.45, shade(C(col), r(1.15,.85))); }
+  function tufts(add, n, col) { scatter(add, n, (x, z) => add('peak', x, 0, z, .07, r(.3,.12), .07, shade(C(col), r(1.2,.8))), 14, 3, -6); }
+  function rocks(add, n, col, x = 16, z0 = -3, z1 = -9) { scatter(add, n, (px, pz) => add('blob', px, .05, pz, r(.45,.12), r(.28,.08), r(.35,.12), shade(C(col), r(1.2,.8)), { ry:r(6) }), x, z0, z1); }
+  function column(add, x, y, z, h, rad, col) { add('tube', x, y+h/2, z, rad, h, rad, C(col)); add('box', x, y+.08, z, rad*2.6, .16, rad*2.6, C(col)); add('box', x, y+h, z, rad*2.8, .18, rad*2.8, C(col)); }
+  function fence(add, z, col, x0 = -16, x1 = 16) { for (let x = x0; x <= x1; x += .7) add('box', x, .4, z, .14, .8, .08, C(col)); for (const y of [.3,.62]) add('box', (x0+x1)/2, y, z-.06, x1-x0, .1, .06, C(col)); }
+  // 室内: 壁・腰板・床
+  function room(add, wall, trim, floorCols) {
+    add('box', 0, -.5, -3, 80, 1, 40, C(floorCols[0])); planks(add, floorCols);
+    add('box', 0, 8, -10.3, 60, 17, .5, C(wall));
+    add('box', 0, 1.1, -10, 60, 2.2, .12, C(trim)); add('box', 0, 2.25, -9.95, 60, .14, .2, shade(C(trim), 1.3));
+    for (let x = -18; x <= 18; x += 2.4) add('box', x, 1.1, -9.9, .12, 1.9, .08, shade(C(trim), .7));
+  }
+  // 窓(外の景色)と差し込む日光
+  function sunWindow(add, x, sky, view) {
+    add('box', x, 4.1, -10, 2.7, 3.9, .1, C(0x5a4028));
+    add('box', x, 4.1, -9.93, 2.4, 3.6, .06, C(sky), { e:.72 });
+    if (view) view(x);
+    add('box', x, 4.1, -9.8, .09, 3.6, .04, C(0x5a4028)); for (const y of [3.3,4.5]) add('box', x, y, -9.8, 2.4, .09, .04, C(0x5a4028));
+    add('box', x, 2.1, -9.7, 3, .16, .5, C(0x7a5a3a));
+    add('box', x+1.5, 2.3, -7.6, 1.5, 5.6, .02, C(0xfff0c0), { rz:.55, a:.07, e:1 });
+  }
+  function shelf(add, x, z, w, rows, kind) {
+    add('box', x, rows*.5+.3, z-.2, w+.2, rows+.7, .1, C(0x3a2616));
+    for (let j = 0; j <= rows; j++) add('box', x, j+.25, z, w+.2, .1, .5, C(0x6a4628));
+    for (const s of [-1,1]) add('box', x+s*(w/2+.1), rows*.5+.3, z, .12, rows+.6, .5, C(0x6a4628));
+    for (let j = 0; j < rows; j++) for (let px = x-w/2+.15; px < x+w/2-.1;) {
+      if (kind === 'book') { const bw = r(.18,.09), bh = r(.82,.55); add('box', px, j+.3+bh/2, z+.04, bw, bh, .34, C(pick([0x7a2a22,0x2a4a34,0x25365a,0x8a6a2a,0x4a2a1c,0xb09a70]))); px += bw+.015; }
+      else { const h = r(.5,.28), c = pick([0x6a9a6a,0x8a5a30,0x7ab0c0,0xd8d8c8,0x4a6a8a]); add('tube', px, j+.3+h/2, z+.05, .13, h, .13, C(c)); add('tube', px, j+.34+h, z+.05, .06, .1, .06, C(0x3a2a20)); px += .36; }
+    }
+  }
+  function bench(add, x, z, w) { add('box', x, 1.02, z, w, .14, 1, C(0x6a4a2c)); for (const s of [-1,1]) add('box', x+s*(w/2-.15), .5, z, .14, 1, .8, C(0x4a3220)); add('box', x, .5, z-.3, w-.4, .8, .1, C(0x553a24)); }
+  function flask(add, x, z, liquid, glow) { add('blob', x, 1.3, z, .2, .2, .2, C(liquid), { e:glow }); add('tube', x, 1.58, z, .06, .3, .06, C(0xcfe4e8)); add('tube', x, 1.76, z, .09, .05, .09, C(0xcfe4e8)); }
+  function lamp(add, x, y, z) { add('blob', x, y, z, .18, .22, .18, C(0xffd880), { e:1 }); add('peak', x, y+.16, z, .34, .26, .34, C(0x3a2c1c)); }
+
+  const day = (o = {}) => Object.assign({ sky:C(0xbcd8ec), top:C(0x3f7fd0), sunC:C(0xfff0c8), sun:[-.34,.15,-1], cloud:.85, key:[.78,.73,.62], amb:[.34,.37,.45], rim:[.12,.13,.16], fogK:.0075, fogN:22, bloom:.93 }, o);
+  const indoor = (o = {}) => Object.assign({ sky:C(0x2a2018), key:[.82,.72,.56], amb:[.3,.27,.27], rim:[.2,.16,.12], fogK:.006, fogN:24, bloom:.82 }, o);
+  const drift = (col, size, y0, y1, vy, rate = .3, vx = .2) => () => { if (Math.random() < rate) mote(rnd(12,-12), rnd(y1,y0), rnd(-1,-7), col, rnd(size, size*.5), 2.4, rnd(vx,-vx), vy); };
+
+  /* ---- 13のステージ ---- */
+  return [
+    // 0 アインシュタイン: 1905年のベルン旧市街。時計塔ツィートグロッゲと遠くのアルプス
+    { name:'ベルン旧市街 1905年', env:day(), fx:drift([.5,.46,.3], .06, .3, 4, .05, .12),
+      build(add) { seed = 11;
+        ground(add, 0x8c8478, 0x6a8a58); tiles(add, [0x948a7c,0x867d70,0x9c9284,0x7f776c], .8, .55);
+        for (const [x, w, h, wall, roof] of [[-19,5,5.6,0xc8b48c,0x8a3a2a],[-13.6,5,6.6,0xb8c0a8,0x9a4430],[-8,5.6,5.4,0xd4bc90,0x7a3226],[8,5.6,6,0xc4a888,0x96402c],[13.8,5,5.2,0xd8c8a4,0x843628],[19.4,5,6.4,0xb4a890,0x9a4430]])
+          house(add, x, -13, w, h, { wall, roof, arcade:true });
+        // 時計塔
+        const tz = -17; add('box', 0, 4.2, tz, 4.2, 8.4, 3.4, C(0xcab894)); add('roof', 0, 8.4, tz, 4.8, 2.6, 4, C(0x8a3a2a));
+        add('box', 0, 11.6, tz, 1.2, 1.6, 1.2, C(0xcab894)); add('peak', 0, 12.4, tz, 1, 3, 1, C(0x3a6a5a));
+        const f = tz+1.75; add('tube', 0, 4.9, f, 1.15, .1, 1.15, C(0xc8a040), { rx:Math.PI/2 }); add('tube', 0, 4.9, f+.08, .98, .06, .98, C(0x1c2c50), { rx:Math.PI/2 });
+        for (let i = 0; i < 12; i++) add('box', Math.sin(i*.5236)*.8, 4.9+Math.cos(i*.5236)*.8, f+.14, .07, .17, .03, C(0xffd870), { rz:-i*.5236, e:.6 });
+        add('box', .16, 5.12, f+.18, .09, .62, .03, C(0xffd870), { rz:-.64, e:.6 }); add('box', -.32, 5.02, f+.19, .07, .72, .03, C(0xffd870), { rz:1.22, e:.6 });
+        add('box', 0, 1.3, f, 1.7, 2.6, .1, C(0x2c241e)); add('dome', 0, 2.6, f, .85, .85, .05, C(0x2c241e));
+        for (let i = 0; i < 9; i++) mountain(add, -68+i*17+r(5,-5), -90-r(15), r(19,11), r(15,10), 0x6a7c9a, 0xf2f6ff);
+        for (const x of [-10.5,10.5]) { column(add, x, 0, -5.5, 2.6, .1, 0x2a2c30); lamp(add, x, 2.95, -5.5); add('box', x*.62, .45, -6.2, 1.6, .12, .5, C(0x7a5030)); add('box', x*.62, .8, -6.45, 1.6, .5, .08, C(0x7a5030)); }
+        // 噴水
+        add('tube', -6.8, .35, -7, 1.3, .7, 1.3, C(0xb0a894)); add('tube', -6.8, .72, -7, 1.12, .06, 1.12, C(0x5a98c8), { e:.35 }); column(add, -6.8, .7, -7, 2, .16, 0xc8bc9c); add('blob', -6.8, 3, -7, .28, .38, .28, C(0xb84030));
+      } },
+
+    // 1 ニュートン: ウールスソープの生家の庭。石造りの家とりんごの木
+    { name:'ウールスソープの果樹園', env:day({ cloud:1 }), fx:drift([.45,.55,.2], .07, .2, 3.5, -.25, .1, .5),
+      build(add) { seed = 23;
+        ground(add, 0x5c8c3a, 0x6f9a48); tiles(add, [0x66963f,0x578636,0x6e9c45], 1.7, 1.2); tufts(add, 170, 0x78a848);
+        house(add, 4.5, -15, 8, 4.6, { wall:0xcdbb8a, roof:0x6a625c, d:4, rh:2.2, frame:0xd8ccaa });
+        house(add, 10.3, -14, 3.6, 3.2, { wall:0xc4b080, roof:0x625a54, chimney:false, frame:0xd8ccaa });
+        tree(add, -7.2, -7.5, 1.55, [0x3f7a2a,0x4f8c32,0x2f6a24,0x5c9838], 0xd82a1c);
+        tree(add, 11.5, -8, 1.2, [0x3f7a2a,0x528e34,0x356e28], 0xd82a1c);
+        for (const [x, z, s] of [[-15,-12,1.3],[-20,-18,1.6],[18,-16,1.5],[-12,-22,1.4],[15,-27,1.8]]) tree(add, x, z, s, [0x3a6e28,0x4a7e30,0x2c5c22]);
+        for (const x of [-5.5,-6.6,-8.4]) add('blob', x, .12, -5.6-r(1), .13, .12, .13, C(0xd82a1c), { e:.2 });
+        fence(add, -10.6, 0xb8a888, -17, -1);
+        for (let i = 0; i < 7; i++) add('dome', -60+i*20+r(6,-6), -1, -70-r(20), r(20,14), r(8,4), 10, C(pick([0x6a9448,0x5c8844,0x7aa254])));
+        scatter(add, 60, (x, z) => add('blob', x, .1, z, .05, .05, .05, C(pick([0xffffff,0xffe04a,0xe890c0])), { e:.35 }), 14, -2.5, -7);
+      } },
+
+    // 2 テスラ: 1899年コロラドスプリングスの実験所。夕暮れのロッキー山脈
+    { name:'コロラドスプリングス実験所', env:day({ sky:C(0xf0a868), top:C(0x34407a), sunC:C(0xffc070), sun:[.3,.09,-1], cloud:.55, key:[.85,.6,.42], amb:[.3,.28,.42], rim:[.25,.2,.4], bloom:.9 }),
+      fx() { if (Math.random() < .045) { const x = Math.random() < .5 ? -8.5 : 8.8, y = x < 0 ? 6.4 : 10.6, z = x < 0 ? -9 : -14; bolt([x, y, z], [x+rnd(3,-3), y+rnd(1.5,-3), z+1], [.55,.7,1], .09, .14, .5); } },
+      build(add) { seed = 31;
+        ground(add, 0x9a7a4c, 0x8a6e48); tiles(add, [0xa08050,0x927246,0xa88a5a], 2.1, 1.4); tufts(add, 130, 0xb8a058); rocks(add, 30, 0x8a7a68);
+        // 木造の実験所と高いマスト
+        const z = -15; add('box', 5, 2.5, z, 10, 5, 4, C(0x8a5c38)); add('roof', 5, 5, z, 10.6, 2, 4.6, C(0x4a3830));
+        for (let x = .2; x < 10; x += .6) add('box', x, 2.5, z+2.03, .06, 5, .04, C(0x5c3c24));
+        add('box', 5, 1.4, z+2.08, 2.2, 2.8, .08, C(0x3a2416)); windows(add, 2, z+2.1, 2.6, 2.6, 1, 2, 1, 0xffc060, 0x3a2416); windows(add, 8, z+2.1, 2.6, 2.6, 1, 2, 1, 0xffc060, 0x3a2416);
+        add('tube', 8.8, 8.3, -14, .1, 6, .1, C(0x6a6a70)); add('blob', 8.8, 11.4, -14, .6, .6, .6, C(0xc87a40), { e:.35 });
+        for (const k of [-1,1]) add('tube', 8.8+k*1.1, 7.2, -14, .03, 4.4, .03, C(0x3a3a40), { rz:k*.55 });
+        // 拡大コイル
+        add('tube', -8.5, .5, -9, 2.1, 1, 2.1, C(0x6a4428)); for (let i = 0; i < 12; i++) add('torus', -8.5, 1.2+i*.34, -9, .85, 1.7, .85, C(0xc87838));
+        add('tube', -8.5, 3.4, -9, .72, 4.8, .72, C(0x5a3a24)); add('torus', -8.5, 6, -9, 1.3, 5.5, 1.3, C(0xb0b8c8)); add('blob', -8.5, 6.4, -9, .42, .42, .42, C(0x9ac0ff), { e:1 });
+        for (let i = 0; i < 9; i++) mountain(add, -70+i*18+r(6,-6), -82-r(14), r(17,9), r(17,11), 0x54486a, i%2 ? 0xf4d8d0 : null);
+        for (const x of [-16,-13,15,18,21]) pine(add, x, -14-r(8), r(5,3), 0x2e4a30);
+      } },
+
+    // 3 キュリー: パリの実験室。窓の外にエッフェル塔
+    { name:'パリの研究室', env:indoor({ amb:[.36,.36,.36], key:[.74,.7,.62] }), fx:drift([.1,.5,.32], .06, .6, 3, .25, .14),
+      build(add) { seed = 41;
+        room(add, 0xb8c4b0, 0x5a7264, [0x8a6440,0x7c5838,0x96704a]);
+        const paris = x => {
+          for (let i = 0; i < 4; i++) { const px = x-.9+i*.6, h = r(.8,.5); add('box', px, 2.45+h/2, -9.88, .56, h, .02, C(0xc8b89c), { e:.4 }); add('roof', px, 2.45+h, -9.87, .62, .25, .02, C(0x5a6478), { e:.3 }); }
+          if (x < 0) { add('peak', x+.45, 3, -9.89, .42, 2.1, .02, C(0x6a6a72), { e:.45 }); add('box', x+.45, 3.55, -9.87, .42, .07, .02, C(0x6a6a72), { e:.45 }); }
+        };
+        sunWindow(add, -5.6, 0xaed4f4, paris); sunWindow(add, 5.6, 0xaed4f4, paris);
+        // 黒板
+        add('box', 0, 4.4, -10, 4.6, 2.6, .1, C(0x6a4a2c)); add('box', 0, 4.4, -9.93, 4.3, 2.3, .06, C(0x1e3428));
+        for (let i = 0; i < 5; i++) for (let px = -1.8; px < r(1.8,.4);) { const w = r(.3,.08); add('box', px+w/2, 5.2-i*.4, -9.87, w, .05, .01, C(0xd8e0d0), { e:.5 }); px += w+.12; }
+        for (const s of [-1,1]) { shelf(add, s*10.2, -9.6, 3.6, 4, 'jar'); bench(add, s*7.4, -5.6, 3.4);
+          flask(add, s*8.4, -5.5, 0x40e8a0, 1); flask(add, s*7.5, -5.7, 0x6ab0d8, .2); flask(add, s*6.5, -5.4, 0xc87830, .2);
+          for (let i = 0; i < 5; i++) add('tube', s*(7.0+i*.14), 1.3, -5.2, .045, .42, .045, C(pick([0x60d8a0,0xd8e8f0,0xe0b060]))); }
+        bench(add, 0, -8.4, 4); flask(add, -1.2, -8.3, 0x40e8a0, 1); add('box', .6, 1.4, -8.4, .9, .6, .6, C(0x2a2c30)); add('tube', .6, 1.85, -8.4, .25, .3, .25, C(0xc8a860));
+        add('tube', -13.5, 1.2, -7.5, .6, 2.4, .6, C(0x26262a)); add('tube', -13.5, 6, -7.5, .17, 8, .17, C(0x303036));
+        for (const x of [-3,3]) { add('tube', x, 8.4, -7, .02, 3.4, .02, C(0x202020)); lamp(add, x, 6.5, -7); }
+      } },
+
+    // 4 ガリレオ: ピサの奇跡の広場。斜塔と大聖堂
+    { name:'ピサの斜塔の広場', env:day({ top:C(0x2f74cc), sun:[.36,.16,-1], sunC:C(0xffe8b0), cloud:.6, key:[.85,.76,.6] }),
+      build(add) { seed = 53;
+        ground(add, 0x62903c, 0x76984e); for (let z = 3; z > -5; z -= .8) for (let x = -13 + ((z*10|0)%2)*.6; x < 13; x += 1.3) add('box', x, .003, z, 1.22, .012, .73, C(pick([0xaea288,0xa3977e,0xb8ac92])));
+        tufts(add, 90, 0x7cac4a);
+        const white = 0xe8e0cc, dark = 0x8a8270, lean = -.11;
+        // 斜塔(右に傾く)
+        const bx = 7.5, bz = -15, at = y => bx - Math.sin(lean)*y;
+        for (let i = 0; i < 8; i++) { const y = .7+i*1.25, big = i === 7 ? .78 : 1;
+          add('tube', at(y), y, bz, 1.35*big, 1.25, 1.35*big, C(i ? dark : white), { rz:lean });
+          add('tube', at(y+.58), y+.58, bz, 1.78*big, .17, 1.78*big, C(white), { rz:lean });
+          for (let k = 0; k < 9; k++) { const q = k/8*Math.PI; add('tube', at(y)+Math.cos(q)*1.6*big, y-Math.cos(q)*1.6*big*Math.sin(-lean), bz+Math.sin(q)*1.6*big, .09, 1.1, .09, C(white), { rz:lean }); } }
+        // 大聖堂
+        const z = -22; add('box', -5.5, 2.6, z, 11, 5.2, 4, C(white)); add('roof', -5.5, 5.2, z, 11.4, 2, 4.4, C(0x9a6450));
+        add('tube', -5.5, 6.6, z, 1.9, 1.8, 1.9, C(white)); add('dome', -5.5, 7.5, z, 2, 2.6, 2, C(0xa8b4b0)); add('tube', -5.5, 10.4, z, .12, .8, .12, C(0xc8a040));
+        for (let y = .9; y < 5; y += .55) add('box', -5.5, y, z+2.04, 11, .1, .03, C(dark));
+        for (let x = -10.4; x < -.4; x += 1.1) { add('box', x, 3.3, z+2.08, .6, 1.1, .05, C(0x4a4438)); add('dome', x, 3.85, z+2.08, .3, .3, .03, C(0x4a4438)); }
+        for (const x of [-9,-5.5,-2]) { add('box', x, .9, z+2.1, 1.2, 1.8, .06, C(0x4a3424)); add('dome', x, 1.8, z+2.1, .6, .6, .03, C(0x4a3424)); }
+        // 洗礼堂
+        add('tube', -17, 2, -19, 2.8, 4, 2.8, C(white)); add('dome', -17, 4, -19, 2.9, 3.6, 2.9, C(0xc07050)); add('tube', -17, 7.9, -19, .14, .7, .14, C(0xc8a040));
+        for (let i = 0; i < 8; i++) mountain(add, -68+i*20+r(6,-6), -90-r(12), r(9,4), r(18,12), 0x7a94ac);
+        for (const x of [-12,14,17.5]) { add('tube', x, 1, -9-r(2), .12, 2, .12, C(0x5a3c22)); add('blob', x, 3.1, -10, .55, 1.9, .55, C(0x2c5a30)); }
+      } },
+
+    // 5 ダーウィン: ビーグル号の航海で歩いた南米の熱帯雨林
+    { name:'熱帯雨林(ビーグル号の航海)', env:day({ sky:C(0xb8dca8), top:C(0x5a9ad0), sun:[-.2,.19,-1], cloud:.3, key:[.72,.72,.52], amb:[.3,.4,.34], rim:[.1,.2,.1], fogK:.017, fogN:15 }),
+      fx:drift([.4,.55,.2], .06, .3, 4.5, -.12, .22, .3),
+      build(add) { seed = 67;
+        const leaf = [0x2f7a2c,0x3f8c30,0x24682a,0x56a038,0x1e5a26];
+        ground(add, 0x4c5a2a, 0x2e4a24); tiles(add, [0x55602e,0x4a5228,0x5a5430,0x48582a], 1.5, 1); tufts(add, 190, 0x4c9434); rocks(add, 14, 0x66705a);
+        for (let i = 0; i < 26; i++) { const x = -32+i*2.6+r(1,-1), z = r(-10,-22); if (Math.abs(x) < 3 && z > -15) continue;
+          add('tube', x, 5, z, r(.55,.22), 11, r(.55,.22), C(pick([0x5a4026,0x4a3620,0x6a5034])));
+          for (let k = 0; k < 4; k++) add('blob', x+r(2,-2), r(9,5.6), z+r(1,-1), r(2.2,1.2), r(1,.6), r(1.6,.9), C(pick(leaf)));
+          if (r() < .5) add('tube', x+r(1,-1), r(7,5), z+.8, .04, r(5,2.5), .04, C(0x4a7a30), { sway:.05 }); }
+        for (let i = 0; i < 34; i++) add('blob', -36+i*2.2, r(3,.5), -28-r(8), r(3,2), r(3,1.6), 1.5, C(pick([0x2c5c30,0x366a36,0x1f4c2a])));
+        // シダと大きな葉
+        scatter(add, 38, (x, z) => { const c = C(pick(leaf)); for (let k = 0; k < 5; k++) { const a = -1.1+k*.55; add('blob', x+Math.sin(a)*.55, .25+Math.cos(a)*.5, z+r(.2,-.2), .12, .62, .05, c, { rz:-a }); } }, 17, -5, -9);
+        for (const [x, z] of [[-9,-5.6],[10,-6.4],[-13,-7]]) { add('tube', x, 1.2, z, .09, 2.4, .09, C(0x6a8a3a)); for (let k = 0; k < 5; k++) { const a = k*1.26; add('blob', x+Math.cos(a)*.75, 2.5+r(.3,-.3), z+Math.sin(a)*.5, .85, .09, .38, C(pick(leaf)), { rz:-Math.cos(a)*.45, ry:-a*.3, sway:.05 }); } }
+        for (const x of [-6,7.5]) add('box', x, 4.5, -9, 1.3, 11, .02, C(0xfff4b0), { rz:-.3, a:.06, e:1 });
+        scatter(add, 26, (x, z) => add('blob', x, r(.9,.2), z, .09, .09, .09, C(pick([0xe83a50,0xffb020,0xd050c0])), { e:.3 }), 15, -5, -8.5);
+        // ゾウガメと小鳥(ガラパゴスの思い出)
+        add('dome', -6.5, .22, -5, .85, .62, .65, C(0x5a5434)); add('box', -6.5, .22, -5, 1.5, .14, 1, C(0x8a8250)); add('blob', -5.45, .55, -4.9, .24, .2, .2, C(0x8a8a62)); for (const dx of [-.55,.5]) add('tube', -6.5+dx, .12, -4.6, .13, .26, .13, C(0x7a7a54));
+        add('tube', 6.6, .5, -5.4, .2, 1, .2, C(0x5a4026)); add('blob', 6.6, 1.18, -5.4, .2, .17, .17, C(0x5a4a34)); add('blob', 6.8, 1.34, -5.35, .11, .11, .11, C(0x3a3024)); add('peak', 6.93, 1.32, -5.3, .05, .14, .05, C(0xd89030), { rz:-1.57 });
+      } },
+
+    // 6 ザビエル: 1549年の鹿児島の港。桜島と南蛮船
+    { name:'鹿児島の港 1549年', env:day({ top:C(0x3a86d0), sun:[.34,.17,-1], cloud:.7 }),
+      fx() { if (Math.random() < .14) mote(rnd(-8,-12), rnd(14.6,13.6), -60, [.2,.18,.18], rnd(2.6,1.4), 6, rnd(1.6,.5), rnd(.7,.3)); },
+      build(add) { seed = 71;
+        add('box', 0, -.5, 14, 120, 1, 42, C(0xb09c78)); tiles(add, [0xb8a480,0xa89470,0xc0ac88], 1.4, 1);
+        add('box', 0, -.55, -7.6, 120, 1, 1.2, C(0x8a7a62));
+        add('box', 0, -.95, -90, 320, 1, 165, C(0x2a6a9a), { e:.3 });
+        for (let i = 0; i < 90; i++) add('box', r(34,-34), -.43, r(-9,-42), r(2.4,.6), .02, .09, C(pick([0x7ab8d8,0x9ad0e8,0x3a7aaa])), { e:.5, bob:r(.3,.1) });
+        // 桜島
+        mountain(add, -11, -62, 13, 24, 0x5a5468); mountain(add, -4, -63, 9, 17, 0x625a6c); add('tube', -11, 12.3, -61, 1.6, .5, 1.2, C(0x3a3440));
+        for (let i = 0; i < 6; i++) add('dome', 20+i*11, -1, -70-r(10), r(11,7), r(5,2.5), 6, C(0x4a7a58));
+        // 南蛮船
+        for (const [x, z, s] of [[7,-19,1.25],[-18,-34,.9]]) {
+          add('box', x, .5*s, z, 7*s, 1.3*s, 2*s, C(0x4a2a18)); add('box', x-2.9*s, 1.55*s, z, 1.8*s, .9*s, 2*s, C(0x5a341c)); add('box', x+3*s, 1.35*s, z, 1.3*s, .5*s, 1.8*s, C(0x5a341c));
+          add('box', x, 1*s, z+1.02*s, 7*s, .16*s, .06, C(0xc8a050)); add('peak', x+3.5*s, .4*s, z, .5*s, 2.4*s, .5*s, C(0x4a2a18), { rz:-1.35 });
+          for (const [dx, h] of [[-1.9,5.4],[.4,6.8],[2.4,4.8]]) { add('tube', x+dx*s, h*s/2+1*s, z, .09*s, h*s, .09*s, C(0x3a2416));
+            for (const [k, w] of [[.5,2.1],[.82,1.5]]) add('box', x+dx*s, (h*k+1)*s, z+.14, w*s, h*.25*s, .08, C(0xf0e8d4), { sway:.015 });
+            add('box', x+dx*s+.3*s, (h+1.1)*s, z, .6*s, .25*s, .04, C(0xc02a20), { sway:.08 }); }
+          add('box', x+.4*s, 4.4*s, z+.2, .18*s, 1.1*s, .02, C(0xc02a20)); add('box', x+.4*s, 4.55*s, z+.2, .8*s, .18*s, .02, C(0xc02a20));
+        }
+        // 港の町家
+        for (const [x, w, h] of [[-13,4.6,2.6],[-18.5,5,3.2],[15,4.6,2.8],[20.5,5,2.4]]) house(add, x, -5.6-r(.8), w, h, { wall:0xe8e0cc, roof:0x3c404a, rh:1.3, beams:0x4a3220, chimney:false, glass:0x3a2a1c, frame:0x4a3220, d:2.4 });
+        for (let x = -9; x <= 9; x += 3) add('tube', x, .2, -7.4, .16, 1.1, .16, C(0x5a3c24));
+        for (const x of [-9,9.4]) for (let k = 0; k < 3; k++) add('tube', x+k*.62, .42, -5.6-k*.35, .34, .84, .34, C(0x8a5a30));
+        for (const [x, z] of [[-10.6,-6.6],[11.4,-6.8]]) { add('tube', x, 1.6, z, .2, 3.4, .2, C(0x5a3c24), { rz:x < 0 ? .12 : -.12 }); for (let i = 0; i < 5; i++) add('blob', x+r(1.1,-1.1), 3.3+r(.5,-.3), z+r(.6,-.6), r(1,.7), .28, .7, C(0x2c5a34)); }
+        add('box', -6.4, 1.5, -6.8, .2, 3, .2, C(0x6a4428)); add('box', -6.4, 2.4, -6.8, 1.3, .2, .2, C(0x6a4428));
+      } },
+
+    // 7 武蔵: 剣術の道場。開け放った奥の庭から日が差す
+    { name:'五輪の道場', env:day({ sky:C(0xcfe4f4), top:C(0x4a86cc), sun:[.2,.13,-1], cloud:.5, key:[.8,.68,.52], amb:[.34,.3,.3], rim:[.2,.14,.1], fogK:.004, fogN:26, bloom:.9 }),
+      fx:drift([.5,.42,.22], .06, .4, 3.6, -.12, .12, .4),
+      build(add) { seed = 83;
+        const wood = 0x4a2e1a, wood2 = 0x6a4426, paper = 0xe8e0cc;
+        add('box', 0, -.5, -2.5, 34, 1, 13, C(0x8a5c30)); planks(add, [0x9a6a38,0x8c5e30,0xa47440,0x94642f]);
+        // 外の庭: 白砂と苔、石灯籠、松、塀
+        add('box', 0, -.8, -45, 120, 1, 72, C(0xc8c0a8));
+        for (let i = 0; i < 26; i++) add('dome', r(20,-20), -.3, r(-11,-18), r(1.4,.5), r(.4,.15), r(1,.4), C(pick([0x5a8040,0x486c34,0x8a8a80])));
+        add('box', 0, .9, -21, 60, 2.6, .6, C(paper)); add('roof', 0, 2.2, -21, 60.4, .6, 1.4, C(0x3c404a)); add('box', 0, .1, -20.65, 60, .5, .1, C(0x6a6258));
+        for (const x of [-4.6,5.2]) { add('tube', x, .1, -12, .2, 1.3, .2, C(0x9a968a)); add('box', x, .9, -12, .8, .5, .8, C(0x9a968a)); add('box', x, .9, -11.58, .3, .26, .05, C(0xffd080), { e:.8 }); add('peak', x, 1.15, -12, .75, .5, .75, C(0x86827a)); }
+        for (const [x, s] of [[-2.2,1.1],[3,.85],[-9,1.3],[10,1.2]]) { add('tube', x, s, -16, .2*s, 2.4*s, .2*s, C(0x4a3020), { rz:.18 });
+          for (const [dx, y, w] of [[-1.2,2.6,1.1],[0,3.2,1.2],[.8,2,.9]]) { add('blob', x+dx*s, y*s, -16, w*s, .3*s, .7*s, C(0x2c5030)); add('blob', x+dx*s+.2, y*s+.18*s, -15.9, w*.65*s, .22*s, .5*s, C(0x3e6a38)); } }
+        for (let i = 0; i < 6; i++) mountain(add, -48+i*19+r(5,-5), -80-r(10), r(12,7), r(17,12), 0x6a8aa0);
+        // 縁側・柱・梁・屋根裏
+        add('box', 0, .12, -8.9, 34, .24, .5, C(wood2));
+        for (const x of [-13.6,-9.2,-4.6,4.6,9.2,13.6]) add('box', x, 3.4, -9, .42, 6.8, .42, C(wood));
+        add('box', 0, 5.2, -9, 34, .5, .55, C(wood)); add('box', 0, 6.5, -9, 34, .28, .5, C(wood2)); add('box', 0, 9, -9.4, 34, 4.6, .3, C(0x5a3a22));
+        for (let x = -16; x <= 16; x += 1.6) add('box', x, 5.85, -9, .12, 1, .12, C(wood2));
+        // 開いた障子
+        for (const s of [-1,1]) { const x = s*11.4; add('box', x, 2.6, -9.1, 4.2, 4.7, .08, C(paper), { e:.3 });
+          for (let k = -3; k <= 3; k++) add('box', x+k*.68, 2.6, -9.02, .06, 4.7, .05, C(wood)); for (let j = 0; j < 7; j++) add('box', x, .35+j*.75, -9.02, 4.2, .06, .05, C(wood)); }
+        // 掛け軸「五輪」・刀掛け・木刀・防具の棚
+        add('box', -6.9, 3.1, -8.9, 1.3, 3.2, .06, C(0xb8a070)); add('box', -6.9, 3.1, -8.85, 1, 2.6, .04, C(paper), { e:.2 });
+        for (const [y, w] of [[3.95,.5],[3.6,.3],[3.3,.55],[2.75,.45],[2.45,.6],[2.1,.35]]) add('box', -6.9+r(.08,-.08), y, -8.8, w, .1, .02, C(0x141418), { rz:r(.25,-.25) });
+        add('box', 6.9, 1.9, -8.9, 2.8, 2.6, .12, C(wood2)); for (let i = 0; i < 6; i++) add('tube', 5.8+i*.44, 2, -8.75, .05, 2.2, .05, C(pick([0xc89a5a,0x8a5a30])), { rz:.06 });
+        add('box', 6.9, 2.6, -8.72, 2.8, .12, .12, C(wood));
+        add('box', -7, .35, -7.4, 1.8, .7, .5, C(wood)); for (const y of [.95,1.3]) { add('tube', -7.1, y, -7.4, .05, 1.5, .05, C(0x1c141c), { rz:1.57 }); add('tube', -6.2, y, -7.4, .045, .42, .045, C(0xc8a050), { rz:1.57 }); }
+        for (const x of [-8.8,8.8]) { add('box', x, .65, -6, .5, .8, .5, C(0xffdca0), { e:.6 }); add('box', x, 1.12, -6, .66, .1, .66, C(wood)); add('box', x, .18, -6, .66, .14, .66, C(wood)); }
+        // 差し込む日差し
+        for (const x of [-2.6,2.8]) add('box', x, 2.6, -7, 1.2, 6, .02, C(0xfff0c0), { rz:-.5, a:.06, e:1 });
+      } },
+
+    // 8 フック: 17世紀ロンドンのテムズ河畔
+    { name:'17世紀ロンドン テムズ河畔', env:day({ sky:C(0xd0dce4), top:C(0x6a98c8), sun:[.2,.16,-1], cloud:1, key:[.72,.68,.58] }),
+      build(add) { seed = 97;
+        add('box', 0, -.5, 17, 120, 1, 48, C(0x7c7268)); tiles(add, [0x847a6e,0x766c62,0x8e8476], .75, .55);
+        add('box', 0, -.4, -7.4, 60, .8, .9, C(0x8a8074)); add('box', 0, -1.3, -40, 200, 1, 65, C(0x4a6a78), { e:.2 });
+        for (let i = 0; i < 70; i++) add('box', r(30,-30), -.78, r(-9,-21), r(2,.5), .02, .08, C(0x9ab8c4), { e:.5, bob:.2 });
+        // 対岸の町並み
+        for (let x = -36; x < 36; x += r(3.4,2.6)) { if (Math.abs(x+4) < 4.6) continue; const h = r(4.6,2.4);
+          house(add, x, -25-r(2), r(3,2.4), h, { wall:pick([0xe4dcc8,0xc87858,0xd8c8a4,0xb86a4c]), roof:pick([0x4a4248,0x8a4030,0x5a5058]), beams:r() < .6 ? 0x3a2a20 : null, d:2.5, glass:0x333c4c, chimney:r() < .5 }); }
+        // セントポール大聖堂
+        const sx = -4, z = -28; add('box', sx, 2.6, z, 8, 5.2, 3, C(0xdcd4c0)); add('tube', sx, 6.3, z, 2.2, 2.4, 2.2, C(0xd0c8b4));
+        for (let i = 0; i < 9; i++) { const q = i/8*Math.PI; add('tube', sx+Math.cos(q)*2.35, 6.2, z+Math.sin(q)*2.35, .16, 2.2, .16, C(0xece6d4)); }
+        add('tube', sx, 7.55, z, 2.5, .25, 2.5, C(0xece6d4)); add('dome', sx, 7.65, z, 2.25, 2.8, 2.25, C(0x7c848c)); add('tube', sx, 10.8, z, .4, 1, .4, C(0xdcd4c0)); add('blob', sx, 11.55, z, .25, .25, .25, C(0xd8ac40), { e:.3 });
+        // 大火の記念塔(フックが設計に関わった)
+        column(add, 10, 0, -23, 9.5, .55, 0xd8d0bc); add('box', 10, 10, -23, 1.3, .4, 1.3, C(0xd8d0bc)); add('blob', 10, 10.8, -23, .5, .6, .5, C(0xe0b040), { e:.4 });
+        // 川の帆船
+        for (const [x, zz] of [[6,-14],[-13,-16]]) { add('box', x, -.45, zz, 3, .6, 1, C(0x4a3020)); add('tube', x, 1.3, zz, .06, 3, .06, C(0x3a2a1c)); add('box', x+.5, 1.3, zz, 1, 2, .05, C(0x9a3a28), { sway:.03 }); }
+        // 手前の木組みの家と顕微鏡の台
+        for (const s of [-1,1]) house(add, s*14.2, -5.6, 4.4, 4.6, { wall:0xe8dcc0, roof:0x6a3a2c, beams:0x3a2618, d:2.4, glass:0x4a4030 });
+        bench(add, -9, -5.4, 2.2); add('box', -9, 1.14, -5.3, .6, .08, .45, C(0x3a2416)); add('tube', -9.1, 1.55, -5.3, .05, .8, .05, C(0xb8883a)); add('tube', -8.92, 1.7, -5.25, .14, .65, .14, C(0x7a2c24), { rz:-.45 }); add('tube', -8.76, 2.04, -5.25, .09, .2, .09, C(0xd8ac50), { rz:-.45 });
+        for (const x of [8.6,9.3,10]) add('tube', x, .42, -5.8, .34, .84, .34, C(0x7a5030));
+        for (let x = -12; x <= 12; x += 2.4) add('tube', x, .35, -7.2, .1, .7, .1, C(0x4a3a2c));
+      } },
+
+    // 9 エイダ: ロンドンの書斎。暖炉と本棚と解析機関の歯車
+    { name:'ロンドンの書斎', env:indoor({ sky:C(0x1c1420), key:[.84,.7,.52], amb:[.33,.27,.29] }),
+      fx() { if (Math.random() < .3) mote(rnd(-.7,.7), rnd(1.1,.5), -9.3, [1,.5,.15], rnd(.22,.1), .7, rnd(.2,-.2), rnd(1.4,.6)); },
+      build(add) { seed = 101;
+        room(add, 0x6a2c34, 0x4a2c1c, [0x6a4026,0x5c361f,0x76492c]);
+        add('box', 0, .01, -1.2, 11, .012, 5.4, C(0x7a1e24)); add('box', 0, .017, -1.2, 10.2, .012, 4.7, C(0x8a5a30)); add('box', 0, .024, -1.2, 9.4, .012, 4, C(0x6a1c2a));
+        // 暖炉と肖像画
+        add('box', 0, 1.3, -9.7, 3.6, 2.6, .7, C(0xd8d0c4)); add('box', 0, 2.7, -9.55, 4.2, .24, 1, C(0xe8e0d4)); add('box', 0, .9, -9.32, 2, 1.7, .08, C(0x140c0a));
+        for (let i = 0; i < 9; i++) add('peak', -.7+i*.175, .2, -9.22, .16, r(1,.45), .05, C(pick([0xff8a20,0xffb030,0xff6010])), { e:1, sway:.18 });
+        add('box', 0, 4.6, -9.95, 2.4, 2.8, .1, C(0xc8a048)); add('box', 0, 4.6, -9.88, 2.1, 2.5, .06, C(0x2a2a3a)); add('dome', 0, 3.6, -9.82, .75, .9, .05, C(0x5a3a6a)); add('blob', 0, 4.8, -9.8, .36, .46, .05, C(0xe0b898)); add('blob', 0, 5.12, -9.82, .46, .36, .05, C(0x3a2418));
+        for (const x of [-1.5,1.5]) { add('tube', x, 3.05, -9.3, .07, .45, .07, C(0xe8e0d0)); add('blob', x, 3.38, -9.3, .07, .13, .07, C(0xffc050), { e:1 }); }
+        for (const s of [-1,1]) { shelf(add, s*4.4, -9.6, 2.8, 5, 'book'); shelf(add, s*12.4, -9.6, 3.2, 5, 'book'); }
+        sunWindow(add, -8.4, 0xd8c8e8); sunWindow(add, 8.4, 0xd8c8e8);
+        for (const x of [-8.4,8.4]) for (const k of [-1,1]) add('box', x+k*1.6, 4.1, -9.6, .55, 4.4, .2, C(0x8a2a34));
+        // 解析機関
+        for (const s of [-1,1]) { const x = s*8.6, z = -5.8; add('box', x, .2, z, 2.4, .4, .9, C(0x3a2416)); add('box', x, 2.9, z, 2.4, .2, .9, C(0x8a6a30));
+          for (let i = -1; i <= 1; i++) { add('tube', x+i*.75, 1.6, z, .07, 2.7, .07, C(0xb89040));
+            for (let j = 0; j < 7; j++) { add('tube', x+i*.75, .6+j*.33, z, .3, .2, .3, C(j%2 ? 0xc8a050 : 0xa88038)); add('box', x+i*.75, .6+j*.33, z, .66, .05, .07, C(0x5a4420), { spin:s*(i+2)*(j%2 ? .5 : -.5) }); } } }
+        add('tube', 0, 9, -6, .03, 3, .03, C(0xa88038)); add('torus', 0, 7.4, -6, 1.1, 2, 1.1, C(0xc8a050));
+        for (let i = 0; i < 8; i++) { const q = i*.785; add('blob', Math.cos(q)*1.1, 7.6, -6+Math.sin(q)*1.1, .08, .15, .08, C(0xffd070), { e:1 }); }
+      } },
+
+    // 10 シュレディンガー: 波動方程式を思いついた冬のスイス・アローザ。屋根の上に猫
+    { name:'冬のアローザ(スイス)', env:day({ sky:C(0xc4dcf0), top:C(0x2460b4), sun:[-.36,.16,-1], cloud:.45, key:[.62,.6,.56], amb:[.36,.4,.5], rim:[.14,.18,.3], bloom:.97 }),
+      fx() { if (Math.random() < .5) mote(rnd(13,-13), rnd(7,3), rnd(1,-8), [.45,.5,.6], rnd(.08,.04), 3, rnd(.3,-.1), rnd(-.9,-1.5)); },
+      build(add) { seed = 113;
+        ground(add, 0xd4deec, 0xc4d2e6); tiles(add, [0xd8e2f0,0xcad6e8,0xdee6f2], 2, 1.3);
+        for (let i = 0; i < 40; i++) add('dome', r(20,-20), -.05, r(-6,-12), r(1.6,.5), r(.45,.15), r(1,.4), C(0xdce6f4));
+        // 山小屋
+        const x = 6.5, z = -11; add('box', x, 1.4, z, 5.4, 2.8, 3, C(0x7a4c2c)); for (let y = .25; y < 2.8; y += .34) add('box', x, y, z+1.52, 5.4, .05, .03, C(0x4a2c18));
+        add('roof', x, 2.8, z, 6.8, 2.1, 3.8, C(0x5a3420)); add('roof', x, 3.12, z, 6.9, 2.05, 3.6, C(0xe8f0fc));
+        windows(add, x, z+1.56, 5, 1.5, 1, 3, 1, 0xffc860, 0x3a2414);
+        add('box', x+1.8, 4.6, z, .5, 1.4, .5, C(0x8a8a8a)); for (let i = 0; i < 4; i++) add('blob', x+1.8+i*.3, 5.6+i*.55, z, .25+i*.1, .22+i*.08, .2, C(0xdfe8f2), { bob:.3 });
+        // 猫
+        const cx = -7, cz = -6; add('box', cx, .45, cz, 1, .9, .8, C(0x8a6238)); add('box', cx, .93, cz, 1.12, .08, .9, C(0xa87c48)); for (const k of [-1,1]) add('box', cx+k*.3, .45, cz+.41, .08, .85, .02, C(0x5a3c20));
+        add('blob', cx, 1.25, cz, .24, .28, .22, C(0x2a2622)); add('blob', cx+.06, 1.6, cz+.04, .18, .16, .17, C(0x2a2622)); for (const k of [-1,1]) { add('peak', cx+.06+k*.11, 1.7, cz+.04, .06, .14, .05, C(0x2a2622)); add('blob', cx+.06+k*.07, 1.62, cz+.2, .025, .025, .02, C(0xd8e060), { e:1 }); }
+        add('tube', cx-.33, 1.2, cz, .045, .55, .045, C(0x2a2622), { rz:.6, sway:.2 });
+        for (let i = 0; i < 24; i++) { const px = -28+i*2.4+r(1,-1), pz = r(-12,-24); if (px > 2 && px < 11 && pz > -16) continue; pine(add, px, pz, r(6,3.2), 0x2a5040, true); }
+        for (const [px, pz, h, w, c] of [[-38,-70,20,17,0x6a7ca0],[-13,-78,25,19,0x5c6e94],[13,-72,18,16,0x6e80a4],[36,-80,23,19,0x586a90],[60,-76,17,17,0x6a7ca0],[-62,-82,19,18,0x62749a]]) mountain(add, px, pz, h, w, c, 0xf2f6ff);
+      } },
+
+    // 11 ディラック: ケンブリッジ大学の中庭
+    { name:'ケンブリッジの中庭', env:day({ sky:C(0xd4e4f0), top:C(0x4a88cc), sun:[.32,.14,-1], sunC:C(0xffdca0), cloud:.8, key:[.84,.7,.52], amb:[.34,.35,.44] }),
+      build(add) { seed = 127;
+        ground(add, 0x8a8074, 0x6a8a50);
+        for (let z = 3.2; z > -4.6; z -= .9) for (let x = -13 + (Math.round(z*10)%2 ? .7 : 0); x < 13; x += 1.5) add('box', x, .002, z, 1.43, .012, .83, C(pick([0x948a7c,0x8a8072,0x9e9486])));
+        for (let x = -15; x < 15; x += 2) add('box', x+1, .06, -8, 2, .12, 6, C((x+15)%4 ? 0x5c9a40 : 0x68a648));
+        add('box', 0, .1, -5, 30, .2, .18, C(0xc8bca0));
+        const brick = 0xb06448, stone = 0xe0d4b4, z = -17;
+        for (const s of [-1,1]) { const x = s*11; add('box', x, 3, z, 13, 6, 3, C(brick)); add('roof', x, 6, z, 13.3, 1.7, 3.4, C(0x555a66));
+          for (let y = .2; y < 6; y += 1.9) add('box', x, y+1.7, z+1.53, 13, .16, .05, C(stone));
+          for (let j = 0; j < 3; j++) for (let i = 0; i < 8; i++) { const px = x-5.4+i*1.55, y = 1+j*1.85; add('box', px, y, z+1.55, .72, 1.05, .05, C(stone)); add('box', px, y, z+1.6, .54, .9, .04, C(0x2c3448), { e:.2 }); add('peak', px, y+.52, z+1.57, .4, .34, .03, C(stone)); add('box', px, y, z+1.64, .05, .9, .02, C(stone)); }
+          for (let i = 0; i < 9; i++) add('box', x-6+i*1.5, 7.35, z, .42, 1.3, .42, C(brick)); }
+        // 門楼
+        add('box', 0, 4.2, z+.4, 5.4, 8.4, 3.6, C(brick));
+        for (const k of [-1,1]) { add('tube', k*3, 4.8, z+1.6, .8, 9.6, .8, C(brick)); add('tube', k*3, 9.7, z+1.6, .95, .3, .95, C(stone)); add('peak', k*3, 9.85, z+1.6, .7, 2, .7, C(0x4a5660)); for (const y of [2.6,5,7.4]) add('tube', k*3, y, z+1.6, .86, .16, .86, C(stone)); }
+        for (let x = -2.4; x <= 2.4; x += .8) add('box', x, 8.75, z+2.1, .45, .6, .4, C(stone));
+        add('box', 0, 1.6, z+2.25, 2.4, 3.2, .1, C(stone)); add('dome', 0, 3.2, z+2.25, 1.2, 1.2, .08, C(stone)); add('box', 0, 1.6, z+2.33, 1.9, 3, .08, C(0x3a2618)); add('dome', 0, 3.1, z+2.33, .95, .95, .06, C(0x3a2618));
+        add('tube', 0, 6, z+2.25, .85, .12, .85, C(stone), { rx:Math.PI/2 }); add('tube', 0, 6, z+2.34, .68, .05, .68, C(0x28406a), { rx:Math.PI/2 }); add('box', 0, 6.2, z+2.4, .06, .46, .02, C(0xe8c860)); add('box', .15, 6, z+2.4, .34, .06, .02, C(0xe8c860));
+        for (let i = 0; i < 6; i++) tree(add, -34+i*13.6, -28-r(4), r(2.4,1.8), [0x4a7a34,0x5a8a3c,0x3a6a2c]);
+        for (const x of [-10.8,11]) { column(add, x, 0, -5.6, 2.4, .09, 0x282a2e); lamp(add, x, 2.75, -5.6); add('box', x*.66, .45, -5.7, 1.5, .12, .45, C(0x7a5030)); add('box', x*.66, .8, -5.95, 1.5, .5, .08, C(0x7a5030)); }
+        // 古い自転車(ケンブリッジの足)
+        const bx = -6.2, bz = -5.6; for (const k of [-.62,.62]) add('torus', bx+k, .5, bz, .46, .9, .46, C(0x1c1c20), { rx:Math.PI/2 }); add('box', bx, .78, bz, 1.1, .06, .05, C(0x243a30)); add('box', bx-.3, .65, bz, .06, .7, .05, C(0x243a30), { rz:.5 }); add('box', bx+.45, .72, bz, .06, .85, .05, C(0x243a30), { rz:-.4 }); add('box', bx-.45, 1.02, bz, .34, .08, .12, C(0x5a3820)); add('box', bx+.28, 1.16, bz, .36, .05, .05, C(0x1c1c20));
+      } },
+
+    // 12 ルービン: アリゾナのキットピーク天文台。満天の星と天の川
+    { name:'キットピーク天文台の夜', env:{ sky:C(0x2c3350), top:C(0x05070f), stars:1, sun:[.3,.14,-1], sunC:C(0xb8c4e0), cloud:0, key:[.46,.5,.66], amb:[.22,.24,.36], rim:[.34,.38,.56], fogK:.009, fogN:22, bloom:.62 },
+      build(add) { seed = 131;
+        ground(add, 0x6a5a50, 0x3a3238); tiles(add, [0x70605a,0x64544c,0x76665c], 1.9, 1.3); rocks(add, 50, 0x6a5a52); tufts(add, 90, 0x6a7048);
+        for (const [x, z, s] of [[-9,-13,1.7],[11,-17,2.1],[-21,-24,1.6],[1,-34,1.5]]) {
+          add('tube', x, s*1.2, z, s*1.5, s*2.4, s*1.5, C(0xc4c8d4)); add('torus', x, s*2.4, z, s*1.56, s*2, s*1.56, C(0x8a8e9c)); add('dome', x, s*2.4, z, s*1.52, s*1.52, s*1.52, C(0xdadee8));
+          add('box', x+s*.1, s*3.25, z+s*1.14, s*.5, s*1.5, s*.4, C(0x10121a), { rx:-.62 }); add('tube', x+s*.1, s*3.5, z+s*1.1, s*.17, s*1.2, s*.17, C(0x5a5e6c), { rx:.75 });
+          add('box', x, s*.45, z+s*1.5, s*.4, s*.8, .05, C(0xff9a50), { e:.8 }); for (const k of [-.8,.8]) add('box', x+k*s, s*1.5, z+s*1.3, s*.18, s*.2, .05, C(0xffc880), { e:.8 }); }
+        // サワロサボテン
+        for (const [x, z, h] of [[-12.5,-7,3.4],[9.8,-6.4,2.6],[14,-9,4],[-17,-11,2.8],[20,-12,3]]) { const c = C(0x2c5040); add('tube', x, h/2, z, .3, h, .3, c); add('dome', x, h, z, .3, .3, .3, c);
+          for (const k of [-1,1]) { const y = h*(k < 0 ? .45 : .6); add('tube', x+k*.45, y, z, .17, .7, .17, c, { rz:1.57 }); add('tube', x+k*.78, y+.45, z, .19, 1, .19, c); add('dome', x+k*.78, y+.95, z, .19, .19, .19, c); } }
+        for (let i = 0; i < 10; i++) mountain(add, -76+i*17+r(5,-5), -84-r(16), r(10,4), r(18,12), 0x141828);
+      } }
+  ];
+})();
+SCENES.forEach((s, i) => { STAGES[i].card = STAGES[i].sky; STAGES[i].name = s.name; });
 </script>
 <script>
 // 音声データ(build.pyで1ファイルに埋め込む)
@@ -2668,6 +3159,7 @@ function startMove(f, kind) {
   else m = f.def[kind];
   if (kind === 'air') f.airUsed = true;
   if (f.st !== 'attack') f.used = {};
+  if (f.warpBack) f.facing = enemy(f).x >= f.x ? 1 : -1; // ワープで背後に回った相手へ振り向く
   f.used[kind] = true; f.crouch = false; f.diving = false; f.dash = null;
   if (kind === 'special') f.cd.special = m.cd;
   f.st = 'attack'; f.kind = kind; f.move = m; f.t = 0; f.fired = 0; f.hits = 0; f.swung = 0; f.seq = (f.seq || 0) + 1; f.connected = false; f.buffer = null;
@@ -3130,7 +3622,7 @@ function think(f, dt) {
 
 function updateFighter(f, dt, inp, press) {
   const b = enemy(f);
-  f.t += dt*(f.st === 'attack' ? 1 + .1*f.accel : 1); TRAITS.tick(f, dt); f.flash = Math.max(0, f.flash-dt*6); f.inv = Math.max(0, f.inv-dt); f.warp = Math.max(0, f.warp-dt); f.field = Math.max(0, f.field-dt);
+  f.t += dt*(f.st === 'attack' ? (1 + .1*f.accel)*(f.dmode > 0 ? 2 : 1) : 1); TRAITS.tick(f, dt); f.flash = Math.max(0, f.flash-dt*6); f.inv = Math.max(0, f.inv-dt); f.warp = Math.max(0, f.warp-dt); f.field = Math.max(0, f.field-dt);
   for (const k in f.cd) f.cd[k] = Math.max(0, f.cd[k]-dt);
   // コンボ判定: 動ける状態が自分の最速技の発生時間以上続いたら、相手のコンボは途切れる
   f.free = f.st === 'hurt' || f.st === 'ko' || f.st === 'held' ? 0 : f.free + dt;
@@ -3223,6 +3715,7 @@ function updateFighter(f, dt, inp, press) {
       if (f.def.id === 'schro') schroEcho(f, m, at, range, d, kb, lift);
       const dx = m.around ? Math.abs(b.x-f.x) : (b.x-f.x)*f.facing, [lo, hi] = m.box || [0, 2.2];
       if (dx > -.5 && dx < range + .3 && f.y+lo <= b.y+(b.crouch ? 1.3 : 2.3) && f.y+hi >= b.y) f.connected = damage(f, b, d, { kb, lift, stop, type: f.kind === 'heavy' ? 'heavy' : 'melee', pull:m.pull, stun:m.stun, shock:m.shock }) || f.connected;
+      if (m.warp && f.connected && b.st === 'hurt') rubinWarp(f, b);
       if (m.link && b.st === 'hurt' && b.bound) f.linked = true;
       if (f.st !== 'attack') return;
     }
@@ -3304,7 +3797,7 @@ function updateFighter(f, dt, inp, press) {
   f.backPrev = numpad(f, inp) % 3 === 1;
   // stop指定の突進は相手の目の前で止まる
   if (f.dash && f.dash.stop) { const gap = (enemy(f).x-f.x)*f.facing; if (gap > 0 && gap < 1.3) { f.dash = null; f.vx = 0; } }
-  if (f.dash) { f.dash.t -= dt; f.vx = f.dash.v; if (f.dash.ghost) ghostAdd(f, dt); if (f.dash.t <= 0) { f.dash = null; f.vx *= .25; } }
+  if (f.dash) { const q = f.dmode > 0 && f.st === 'attack' ? 2 : 1; f.dash.t -= dt*q; f.vx = f.dash.v*q; if (f.dash.ghost) ghostAdd(f, dt); if (f.dash.t <= 0) { f.dash = null; f.vx *= .25; } }
 }
 function ghostAdd(f, dt) { f.ghostT = (f.ghostT||0) - dt; if (f.ghostT <= 0) { f.ghostT = .045; ghosts.push({ def:f.def, pose:Object.assign({}, f.pose), x:f.x, y:f.y, facing:f.facing, form:f.form, t:0, l:.25 }); } }
 function physics(f, dt) {
@@ -3324,49 +3817,16 @@ function physics(f, dt) {
 
 /* ---------- ステージ ---------- */
 let decor = [];
+let baked = [], scene = {};
 function buildStage(id) {
-  stageId = id; decor = [];
-  const st = STAGES[id], add = (g, x, y, z, sx, sy, sz, c, o = {}) => decor.push(Object.assign({ g, x, y, z, sx, sy, sz, c, rx:0, ry:0, rz:0 }, o));
-  const floor = hex(st.floor), line = st.line;
-  add('box', 0, -.5, -1, 19, 1, 8, floor);
-  add('box', 0, -1.2, -1, 17, .5, 7, floor.map(v => v*.6));
-  for (let i = -4; i <= 4; i++) add('box', i*2.1, .005, -1, .035, .01, 7.8, line, { e:.8 });
-  for (const z of [2.9, .9, -1.1, -3.1, -4.9]) add('box', 0, .006, z, 18.8, .01, .035, line, { e: z === 2.9 ? 1 : .6 });
-  if (id === 0) { add('sphere', 0, 6, -34, 4, 4, 4, [.02,0,.05], { e:1 });
-    for (let i = 0; i < 5; i++) add('torus', 0, 6, -34, 6+i*1.7, 4, 6+i*1.7, [1-i*.15,.55-i*.06,.2+i*.18], { e:1, rx:1.25, rz:.3, spin:.4-i*.06 });
-    for (let i = 0; i < 26; i++) add(i%3 ? 'box' : 'torus', rnd(26,-26), rnd(13,-3), rnd(-9,-28), rnd(.9,.2), .25, rnd(.9,.2), [.3,.22,.6], { rx:rnd(6), rz:rnd(6), spin:rnd(.8,-.8), bob:rnd(.8) }); }
-  if (id === 1) { add('sphere', -11, 7, -30, 8, 8, 8, [.62,.28,.22]); add('torus', -11, 7, -30, 13, 3, 13, [.9,.65,.4], { rx:.35, rz:.25, e:.5 }); add('torus', -11, 7, -30, 11.5, 2, 11.5, [.7,.4,.3], { rx:.35, rz:.25 });
-    add('sphere', 13, 10, -36, 4, 4, 4, [.25,.4,.75]);
-    for (let i = 0; i < 20; i++) add(i%4 ? 'box' : 'sphere', rnd(22,-22), rnd(10,.5), rnd(-8,-20), rnd(1,.25), rnd(.8,.25), rnd(1,.25), [.36,.24,.28], { rx:rnd(6), rz:rnd(6), spin:rnd(.5,-.5), bob:rnd(1.2) });
-    for (const x of [-10,10]) { add('cyl', x, 2, -5.5, .5, 5, .5, [.5,.42,.4]); add('box', x, 4.7, -5.5, 1.5, .4, 1.5, [.6,.5,.45]); add('sphere', x, 5.5, -5.5, .45, .45, .45, [1,.4,.25], { e:1, bob:.2 }); } }
-  if (id === 2) { for (const x of [-12,-6.5,0,6.5,12]) { const z = x ? -8 : -15, h = x ? 5 : 9; add('cyl', x, h/2, z, .55, h, .55, [.18,.22,.3]); for (let i = 1; i < 8; i++) add('torus', x, i*h/8.5, z, .95, 1.6, .95, [.72,.45,.25]); add('torus', x, h+.2, z, 1.3, 5, 1.3, [.6,.65,.75]); add('sphere', x, h+.2, z, .55, .55, .55, [.3,.7,1], { e:1, arc:1 }); }
-    for (let i = -6; i <= 6; i++) { add('box', i*3, 3, -20, 1.8, 10, 1, [.09,.13,.22]); for (let j = 0; j < 6; j++) add('box', i*3, j*1.4, -19.4, 1.2, .16, .05, [.2,.55,.9], { e:1, blink:i*7+j }); }
-    for (const x of [-9.8, 9.8]) add('torus', x, 2, -4, 1.7, 3, 1.7, [.35,.55,.75], { rx:1.57, spin:2 }); }
-  if (id === 3) { for (let i = -5; i <= 5; i++) { add('box', i*3, 3.5, -12, .3, 9, .4, [.12,.24,.24]); add('torus', i*3+1.5, 6.5, -12.2, 1.35, 2, 1.35, [.18,.34,.32], { rx:1.57 }); add('box', i*3+1.5, 4, -13, 2.4, 5, .1, [.03,.17,.15], { e:.6 }); }
-    for (const x of [-12,-8,8,12]) { add('box', x, .7, -6, 2.8, .18, 1.3, [.3,.2,.14]); add('box', x, .2, -6, 2.4, .9, .15, [.22,.15,.1]); for (let k = -1; k <= 1; k++) { add('cyl', x+k*.75, 1.15, -6, .2, .6, .2, [.5,.8,.8], { a:.45 }); add('sphere', x+k*.75, 1.02, -6, .18, .2, .18, k ? [.1,.9,.6] : [.2,.6,1], { e:1 }); add('cyl', x+k*.75, 1.6, -6, .07, .35, .07, [.6,.8,.8]); } }
-    for (let i = 0; i < 3; i++) add('torus', 0, 5, -9, 2+i*.5, 1, 2+i*.5, [.2,.9,.7], { e:1, rx:i*1.05, spin:.7+i*.3 }); }
-  if (id === 4) { for (let i = 0; i < 13; i++) { const a = -1.5+i*.25, x = Math.sin(a)*17, z = -4-Math.cos(a)*11; add('cyl', x, 2, z, .4, 5, .4, [.5,.44,.55]); add('box', x, 4.7, z, 1.3, .35, 1.3, [.66,.55,.4]); }
-    for (let i = 0; i < 4; i++) add('torus', 0, 7, -15, 3+i*1.3, 1.5, 3+i*1.3, [.85,.65,.25], { rx:.5+i*.5, rz:i*.4, spin:.25+i*.08, e:.3 });
-    add('sphere', 0, 7, -15, 1.5, 1.5, 1.5, [1,.8,.35], { e:1 });
-    for (let i = 0; i < 4; i++) add('sphere', 0, 7, -15, .35+i*.08, .35+i*.08, .35+i*.08, [.5,.6,.9], { orbit:3+i*1.3, speed:.8/(1+i*.5), e:.3 });
-    const tx = -11.5; add('cyl', tx, 1, -5, .25, 2.2, .25, [.3,.2,.15]); add('cyl', tx+.4, 2.6, -5, .5, 3.4, .5, [.75,.56,.2], { rz:-.8 }); }
-  if (id === 7) buildDojo(add);
-  if (id === 8) buildWorkshop(add);
-  if (id === 9) buildEngineRoom(add);
-  if (id === 10) buildQuantumLab(add);
-  if (id === 11) buildDiracSea(add);
-  if (id === 12) buildGalaxyDome(add);
-  if (id === 6) { add('sphere', -9, 10, -36, 2.6, 2.6, 2.6, [1,.93,.75], { e:1 });
-    add('box', 0, -1.6, -22, 90, .4, 34, [.05,.13,.28], { e:.5 });
-    for (let i = 0; i < 46; i++) add('sphere', rnd(30,-30), -1.35, rnd(-7,-34), rnd(2.2,.8), rnd(.28,.12), rnd(.7,.3), [.12,rnd(.45,.28),rnd(.75,.55)], { bob:rnd(.6,.2), e:.35 });
-    for (const [x, z, h] of [[-9,-11,7],[11,-15,9],[2,-24,8]]) { add('sphere', x, -.6, z, 3.4, 1.1, 1.4, [.3,.17,.09], { bob:.35 }); for (const dx of [-1.5,.2,1.7]) { add('cyl', x+dx, h*.42, z, .1, h*.85, .1, [.28,.17,.1]); add('box', x+dx, h*.5, z+.1, 1.5, h*.28, .08, [.92,.88,.76], { sway:.04 }); add('box', x+dx, h*.78, z+.1, 1.1, h*.16, .08, [.92,.88,.76], { sway:.05 }); } }
-    for (const x of [-10.5,10.5]) { add('cyl', x, 1, -5, .2, 3, .2, [.35,.22,.12]); add('sphere', x, 2.8, -5, .4, .45, .4, [1,.65,.25], { e:1 }); for (let k = 0; k < 3; k++) add('cyl', x+(x > 0 ? -1 : 1)*(.9+k*.55), .45, -4.6-k*.2, .42, .9, .42, [.48,.29,.14]); }
-    add('sphere', 0, 6.2, -20, 1.7, 1.7, 1.7, [.2,.45,.8], { e:.3 }); for (let i = 0; i < 3; i++) add('torus', 0, 6.2, -20, 2.4+i*.4, 1.2, 2.4+i*.4, [.9,.68,.3], { rx:.4+i*1.05, rz:i*.5, spin:.3+i*.12, e:.45 }); }
-  if (id === 6) { add('box', 9, 9, -30, .5, 6, .2, [1,.9,.6], { e:1 }); add('box', 9, 10.2, -30, 3.2, .5, .2, [1,.9,.6], { e:1 }); }
-  if (id === 5) { add('sphere', 9, 9, -36, 3.5, 3.5, 3.5, [1,.95,.6], { e:1 });
-    for (let i = 0; i < 17; i++) { const x = -24+i*3+rnd(1,-1), z = rnd(-7,-18), h = rnd(8,3.5); add('cyl', x, h/2-1, z, rnd(.45,.2), h, rnd(.45,.2), [.24,.17,.1]); for (let k = 0; k < 4; k++) add('sphere', x+rnd(1.2,-1.2), h-1+rnd(.9,-.5), z+rnd(.8,-.8), rnd(1.6,.8), rnd(.9,.5), rnd(1.4,.7), [rnd(.24,.08), rnd(.55,.28), rnd(.25,.12)], { sway:rnd(.08,.02) }); }
-    for (let i = 0; i < 40; i++) add('cone', rnd(14,-14), 0, i < 30 ? rnd(-3.2,-7) : rnd(-5,-8), rnd(.18,.07), rnd(1.1,.35), .1, [.2,rnd(.65,.35),.2], { sway:rnd(.2,.08) });
-    for (let i = 0; i < 26; i++) { const x = -10.5; add('sphere', x+Math.sin(i*.6)*.8, i*.24, -5, .14, .14, .14, [.5,1,.4], { e:.9, helix:i }); add('sphere', x-Math.sin(i*.6)*.8, i*.24, -5, .14, .14, .14, [1,.85,.3], { e:.9, helix:i, flip:1 }); } }
+  stageId = id; decor = []; Engine.free(baked);
+  const still = [];
+  scene = SCENES[id];
+  scene.build((g, x, y, z, sx, sy, sz, c, o = {}) => {
+    const d = Object.assign({ g, x, y, z, sx, sy, sz, c, rx:0, ry:0, rz:0 }, o);
+    (d.spin || d.bob || d.sway || d.orbit || d.a !== undefined || d.blink !== undefined || d.gear || d.dyn ? decor : still).push(d);
+  });
+  baked = Engine.bake(still);
 }
 function stageItems(list, t) {
   for (const d of decor) {
@@ -3381,17 +3841,8 @@ function stageItems(list, t) {
     list.push({ g:d.g, m:M.trs(x, y, z, d.rx, d.ry + (d.spin||0)*t, rz, d.sx, d.sy, d.sz), c, e:d.e, a:d.a });
     if (d.arc && Math.random() < .025) bolt([x, y, z], [x+rnd(3.5,-3.5), y+rnd(1,-3), z+1], [.3,.65,1], .1, .12, .4);
   }
-  if (!paused) {
-    const L = STAGES[stageId].line;
-    if (Math.random() < .35) {
-      if (stageId === 0) mote(rnd(20,-20), rnd(12,-1), rnd(-4,-20), [.6,.55,1], rnd(.2,.05), 2, -x0(), 0);
-      else if (stageId === 7) mote(rnd(12,-12), rnd(.9,.05), rnd(-1,-7), [.035,.045,.075], rnd(1.3,.6), 3, rnd(.5,.1), .03);
-      else if (stageId === 4) mote(rnd(20,-20), rnd(13,2), rnd(-10,-24), [1,.9,.6], rnd(.16,.05), 1.6);
-      else mote(rnd(11,-11), rnd(5), rnd(-2,-7), L, rnd(.12,.04), 2.2, rnd(.3,-.3), stageId === 1 ? -.3 : .6);
-    }
-  }
+  if (!paused && scene.fx) scene.fx(t);
 }
-const x0 = () => .6;
 
 /* ---------- トレーニング ---------- */
 let training = false;
@@ -3442,8 +3893,14 @@ function startRound() {
   fighters.forEach((f, i) => { const s = $('#s'+i); s.querySelector('b').textContent = playerName(i) + ' ' + f.def.name + ' ' + '●'.repeat(wins[i]); s.querySelector('b').style.color = f.def.col; });
   banner('ROUND ' + roundNo, '#fff', 1.1);
 }
+/* ステージはキャラに関係なくランダム(オンラインは合言葉の乱数で両者そろえる) */
+function pickStage() {
+  const n = SCENES.length;
+  if (net) return net.seed % n;
+  return (stageId + 1 + Math.floor(Math.random()*(n-1))) % n; // 直前と同じにしない
+}
 function startMatch() {
-  wins = [0,0]; roundNo = 1; stats = [{dmg:0,max:0},{dmg:0,max:0}]; buildStage(CHARS[picks[1]].stage); state = 'battle'; paused = false; show('hud'); startRound();
+  wins = [0,0]; roundNo = 1; stats = [{dmg:0,max:0},{dmg:0,max:0}]; buildStage(pickStage()); state = 'battle'; paused = false; show('hud'); startRound();
   $('#train').classList.toggle('hide', !training);
   document.body.classList.toggle('watch', watch);
   if (training) { intro = 0; Object.assign(tr, { last:0, total:0, max:0, move:'', log:[], shown:'' }); banner('TRAINING', '#7fe8ff', 1); }
@@ -3466,7 +3923,7 @@ function moveList(d) {
     '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ',
     ...(d.id === 'musashi' ? ['', '【二天ゲージ】コマンド技が当たったら、通常攻撃でキャンセルできる。1コンボに2回まで。コンボが終わると回復'] : []),
     ...(d.id === 'dirac' ? ['', '【印】通常・方向技は物質(e⁻)、強・特殊・コマンド技は反物質(e⁺)の印を相手に5秒つける', '【対消滅】逆の印を持つ攻撃を当てると追加ダメージ(+7、1コンボ3回まで)', 'CPT反転は印を反転させるので、印があれば必ず対消滅する', '対生成弾は物質と反物質の2発。両方当てるとその場で対消滅する', '置き土産: ←＋攻撃で反物質を残す(4秒)。触れると爆発する'] : []),
-    ...(d.id === 'rubin' ? ['', '【暗黒質量】攻撃を当てるたびに相手へ溜まる(最大5)。相手は少しずつ動きが遅くなる。7秒当てないと消える', '【質量崩壊】特殊「暗黒崩壊」と必殺技は、溜めた数×3だけ威力が上がる(溜めは使い切る)'] : []),
+    ...(d.id === 'rubin' ? ['', '【暗黒質量】攻撃を当てるたびに相手へ溜まる(最大5)。相手は少しずつ動きが遅くなる。7秒当てないと消える', '【ダークマターモード】特殊「暗黒昇拳」を当てると、溜めた数の秒数だけ全ての攻撃が倍速になる(溜めは使い切る)。必殺技は溜めた数×3だけ威力が上がる'] : []),
     ...(d.id === 'schro' ? ['', '【遅延分身】打撃・波束の収縮・波動関数は、少し遅れて分身がもう一度攻撃する(1コンボで分身が当たるのは4回まで)。本体が攻撃を受けると分身は消える',
     '【待機分身】←＋攻撃でその場に分身を残す(5秒)。以後の攻撃を分身の位置からも繰り出す。挟み撃ちはガードできない',
     '【入れ替え】待機分身がいるとき ↓↙←：本体と分身の位置を交換し、そのまま次の技を出せる',
@@ -3595,7 +4052,7 @@ function drawItems(list, items) {
 }
 function render(dt) {
   const list = [], shadow = [];
-  const st = STAGES[stageId], t = post.time;
+  const t = post.time;
   stageItems(list, t);
   const asp = innerWidth/innerHeight, fov = 34*RAD, half = Math.tan(fov/2);
   let tx = 0, ty = 1.75, td = 11;
@@ -3613,8 +4070,10 @@ function render(dt) {
       const before = list.length;
       const blink = f.inv > 0 && f.st !== 'ult' && f.st !== 'dodge' && Math.sin(t*60) > .3;
       const sx = f.x + (hitstop > 0 && f.shk ? Math.sin(t*105)*f.shk : 0); // 見た目だけ震わせる
-      rig(list, f.def, f.pose, sx, f.y, f.facing, { form:f.form, flash:f.flash*.85, scale:1.12, glowEyes: f.st === 'ult' || f.meter >= 100, alpha: blink ? .5 : 1 });
+      if (f.gone) continue;
+      rig(list, f.def, f.pose, sx, f.y, f.facing, { form:f.form, flash:f.flash*.85, scale:1.12, glowEyes: f.st === 'ult' || f.meter >= 100 || f.dmode > 0, alpha: blink ? .5 : 1 });
       shadow.push(...list.slice(before));
+      if (f.dmode > 0) rubinDarkBody(list, before, f, t);
       if (f.def.id === 'schro') schroClones(list, f, sx, t);
       if (f.def.id === 'musashi') musashiTrail(f);
       if (f.meter >= 100 && Math.random() < .5) mote(f.x+rnd(.6,-.6), f.y+rnd(1.6), rnd(.5,-.5), f.def.glow, .13, .6, 0, rnd(2,1));
@@ -3650,7 +4109,7 @@ function render(dt) {
   const eye = [cam.x*.92+ex + (ult && ult.t < .65 ? ult.a.facing*1.4 : 0), cam.y+.9+ey, cam.d];
   if (ult) { const p = Engine.project(ult.b.x, ult.b.y+1.4); post.warpCenter = [p[0]/innerWidth, 1-p[1]/innerHeight, .4]; }
   else post.warpCenter = [.5,.5,1];
-  Engine.render({ fov, eye, at, list, shadow, glows:buildGlows(), post, env:{ sky:hex(st.sky), key:hex(st.key).map(v => v*.95), rim:hex(st.rim) } });
+  Engine.render({ fov, eye, at, list, shadow, glows:buildGlows(), post, scenery:baked, env:scene.env });
   // 数式・ダメージ表示
   const dpr = Math.min(devicePixelRatio || 1, isLight() ? 1.25 : 2);
   if (fxc.width !== Math.round(innerWidth*dpr) || fxc.height !== Math.round(innerHeight*dpr)) { fxc.width = Math.round(innerWidth*dpr); fxc.height = Math.round(innerHeight*dpr); }
@@ -3679,7 +4138,7 @@ function makePortraits() {
   CHARS.forEach(d => {
     const list = [];
     rig(list, d, fullPose(IDLE[d.id]), 0, 0, 1, {});
-    const sky = hex(STAGES[d.stage].sky).map(v => v*2);
+    const sky = hex(STAGES[d.stage].card).map(v => v*2);
     const glows = []; gn = 0; billboard(0, 1.65, -1, 1.7, d.glow, .55);
     Engine.render({ fov:30*RAD, eye:[.7, 1.75, 3.1*Math.max(1, .75/(cv.width/cv.height))], at:[0, 1.58, 0], list, shadow:[], glows:gdata.subarray(0, gn), post, env:{ sky, key:[1,.95,.88], rim:d.glow } });
     const c = document.createElement('canvas'); c.width = 240; c.height = 320;
@@ -3696,8 +4155,7 @@ function selectView() {
   const labels = ['通常','強','特殊','必殺','固有'];
   const ultNote = '【射程' + (d.ult.g ? '長・ガード可' : '短・ガード不能') + '】';
   $('#info').style.setProperty('--c', d.col);
-  $('#info').innerHTML = '<h3>' + d.full + '</h3><em>' + d.field + '</em>　舞台: ' + STAGES[d.stage].name + '<dl>' + d.info.map((v, i) => '<dt>' + labels[i] + '</dt><dd>' + (i === 3 ? ultNote : '') + v + '</dd>').join('') + '<dt>方向技</dt><dd>' + ['fwd','back','up','down','air'].map((k, i) => ['前','後','上','下','空中'][i] + ':' + d[k].name).join(' / ') + '</dd><dt>コマンド</dt><dd>' + Object.keys(CMD).map(k => CMD[k].replace('＋攻撃','') + ' ' + d[k].name).join(' / ') + '</dd></dl>';
-  buildStage(d.stage);
+  $('#info').innerHTML = '<h3>' + d.full + '</h3><em>' + d.field + '</em>　舞台: ランダム<dl>' + d.info.map((v, i) => '<dt>' + labels[i] + '</dt><dd>' + (i === 3 ? ultNote : '') + v + '</dd>').join('') + '<dt>方向技</dt><dd>' + ['fwd','back','up','down','air'].map((k, i) => ['前','後','上','下','空中'][i] + ':' + d[k].name).join(' / ') + '</dd><dt>コマンド</dt><dd>' + Object.keys(CMD).map(k => CMD[k].replace('＋攻撃','') + ' ' + d[k].name).join(' / ') + '</dd></dl>';
 }
 function toSelect() { resetFx(); state = 'select'; paused = false; picking = 0; fighters = []; $('#banner').textContent = ''; show('select'); selectView(); }
 if (Engine) {
@@ -3942,7 +4400,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 19, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 20, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
