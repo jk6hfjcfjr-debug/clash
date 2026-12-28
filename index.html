@@ -135,7 +135,7 @@ body.cine #keys{display:none}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.36　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.37　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -3583,7 +3583,7 @@ function startMove(f, kind) {
   if (f.warpBack) f.facing = enemy(f).x >= f.x ? 1 : -1; // ワープで背後に回った相手へ振り向く
   f.used[kind] = true; f.crouch = false; f.diving = false; f.dash = null;
   if (kind === 'special') f.cd.special = m.cd;
-  f.st = 'attack'; f.kind = kind; f.move = m; f.t = 0; f.fired = 0; f.hits = 0; f.swung = 0; f.seq = (f.seq || 0) + 1; f.connected = false; f.buffer = null;
+  f.st = 'attack'; f.kind = kind; f.move = m; f.t = 0; f.fired = 0; f.hits = 0; f.swung = 0; f.seq = (f.seq || 0) + 1; f.connected = false; f.close = false; f.buffer = null;
   TRAITS.start(f, kind);
   if (!m.hit.length) Sound.swing(kind, f.def.id, .12); // 打撃判定がない技(弾など)
   f.from = Object.assign({}, f.pose, { sp: f.pose.sp % 360, rot: f.pose.rot % 360 });
@@ -3652,6 +3652,8 @@ function damage(a, b, dmg, o = {}) {
     return true;
   }
   if (repeated(a, b, o, from)) return false;
+  // 近接の当たり(飛び道具以外): ここから必殺技へキャンセルすると確定する
+  if (!o.dot && !o.ult && !o.echo && !o.shot && a.st === 'attack' && ((o.type || 'melee') === 'melee' || o.type === 'heavy' || Math.abs(a.x-b.x) < 3.2)) a.close = true;
   o = TRAITS.hit(a, b, o);
   d *= o.mul || 1; // 観測による威力の変化
   d += o.add || 0; // 対消滅の追加ダメージ
@@ -3781,7 +3783,7 @@ function updateProps(dt) {
       mote(p.x, p.y, 0, p.col, p.r*1.7, .16); if (Math.random() < .6) mote(p.x+rnd(.1,-.1), p.y+rnd(.1,-.1), 0, p.col, p.r*.6, .35, -p.vx*.1, rnd(.6,-.6));
       const t = enemy(p.o);
       if (Math.abs(p.x-t.x) < .45+p.r && p.y+p.r*.5 > t.y && p.y-p.r*.5 < t.y+(t.crouch ? 1.2 : 2.3) && !(t.inv > 0) && t.st !== 'ko') {
-        const hit = damage(p.o, t, p.d, { kb:p.kb, stop:.05, type:'energy', lift: p.r > .4 ? 4 : 0 });
+        const hit = damage(p.o, t, p.d, { kb:p.kb, stop:.05, type:'energy', shot:1, lift: p.r > .4 ? 4 : 0 });
         if (hit && p.o.def.id === 'curie') t.mark = p.mark ? { o:p.o, v:9, next:.7 } : (t.mark || { o:p.o, v:2, next:.7 });
         if (hit && p.mark) say('半減期', t.x, t.y+2.8, '#48ffd0', 24);
         p.life = 0;
@@ -3888,18 +3890,28 @@ function drawBeast(items, type, x, y, f, t) {
   if (type === 3) { E(0,0,0,.6,.3,.3,[1,.7,.3]); E(.65,.2,0,.25,.22,.22,[1,.8,.4]); E(.95,.16,0,.2,.07,.07,[1,.5,.1]); for (const k of [-1,1]) E(-.1, .2+Math.sin(t*24)*.5, k*.7, .35, .08, .75, [1,.85,.5]); }
 }
 function startUlt(f, cancel) {
+  const sure = cancel && sureUlt(f); // 技を差し替える前の状態で判定する
   if (f.def.id === 'hachi') sgTag(f);
   f.meter = 0; const u = f.def.ult;
   f.st = 'windup'; f.t = 0; f.move = null; f.dash = null; f.diving = false; f.crouch = false; f.vx = 0;
   f.facing = enemy(f).x >= f.x ? 1 : -1;
-  f.wind = cancel ? .26 : u.g ? .72 : .5; f.inv = .18;
+  f.wind = cancel ? .26 : u.g ? .72 : .5; f.inv = .18; f.sure = sure;
+  if (sure) { const b = enemy(f); f.inv = f.wind + .1; b.stun = Math.max(b.stun, b.t + f.wind + .15); b.vx = 0; }
   CINE.start(f);
-  say(u.g ? '射程 長・ガード可' : '射程 短・ガード不能！', f.x, f.y+.5, u.g ? '#7fd4ff' : '#ff5a4a', 30, .8, -.2);
+  say(sure ? '確定！！' : u.g ? '射程 長・ガード可' : '射程 短・ガード不能！', f.x, f.y+.5, sure ? '#ffd34a' : u.g ? '#7fd4ff' : '#ff5a4a', sure ? 44 : 30, .8, -.2);
   sfx(160, f.wind, 'sawtooth', .16, 6); ring(f.x, f.y+1.3, f.def.glow, 3, .3, f.wind);
+}
+/* 確定条件: 近接の技が当たって相手が動けないうちにキャンセルして出し、射程内にいる。
+   空中コンボ中でも当たるように、高さは少し甘くする */
+function sureUlt(f) {
+  const b = enemy(f), u = f.def.ult, dx = Math.abs(b.x-f.x); // 突進で裏に回っても、出す時に振り向く
+  return f.st === 'attack' && f.close && b.st === 'hurt' && (b.t < b.stun || b.y > .05) && !(b.inv > 0) && !roundEnd
+    && dx <= u.r && b.y <= u.h + 2;
 }
 function inUltRange(f, b) { const u = f.def.ult, dx = (b.x-f.x)*f.facing; return (u.both ? Math.abs(dx) <= u.r : dx > -.5 && dx <= u.r) && b.y <= u.h; }
 function judgeUlt(f) {
   const b = enemy(f), u = f.def.ult, x = f.x + f.facing*u.r*.5;
+  if (f.sure && b.st !== 'ko' && !roundEnd) { f.sure = false; playUlt(f); return; }
   ring(u.both ? f.x : x, .1, f.def.glow, .3, u.both ? u.r : u.r*.55, .35, 1, .45);
   if (!u.both) beam([[f.x+f.facing*.5, 1.3, 0], [f.x+f.facing*u.r, 1.3, 0]], f.def.glow, .5, .3);
   if (b.st === 'ko' || b.inv > 0 || !inUltRange(f, b) || roundEnd) { f.st = 'recover'; f.t = 0; f.stun = .85; say('MISS', f.x, f.y+2.7, '#aab4d0', 34); sfx(220, .4, 'triangle', .12, .2); return; }
@@ -4350,11 +4362,11 @@ function moveList(d) {
       '【交代攻撃】出すと交代して、出てきた方が攻撃する。当たれば続けてどの技も出せる',
       '強：西郷の時→ハチ公「忠犬突撃」 / ハチ公の時→西郷「示現の一太刀」',
       '特殊：西郷の時→ハチ公「渋谷の遠吠え」 / ハチ公の時→西郷「桜島噴火拳」',
-      '↑＋攻撃：西郷の時→ハチ公「昇り牙」 / ハチ公の時→西郷「天突きかち上げ」', '必殺 敬天愛人（射程短・ガード不能）',
+      '↑＋攻撃：西郷の時→ハチ公「昇り牙」 / ハチ公の時→西郷「天突きかち上げ」', '必殺 敬天愛人（射程短・ガード不能。近接からのキャンセルは確定）',
       '', 'コンボ例: 通常3回 → 強 → 通常3回 → 特殊 → ↑', '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)'].join('\n');
   }
   return ['【' + d.name + 'の技表】(→は相手の方向)', '→＋攻撃 ' + d.fwd.name, '←＋攻撃 ' + d.back.name, '↑(斜め上)＋攻撃 ' + d.up.name, '↓＋攻撃 ' + d.down.name, 'ジャンプ中に攻撃 ' + d.air.name,
-    ...Object.keys(CMD).map(k => CMD[k] + ' ' + d[k].name), '必殺 ' + ULT[d.id].name + (d.ult.g ? '（射程長・ガード可）' : '（射程短・ガード不能）'),
+    ...Object.keys(CMD).map(k => CMD[k] + ' ' + d[k].name), '必殺 ' + ULT[d.id].name + (d.ult.g ? '（射程長・ガード可。近接からのキャンセルは確定）' : '（射程短・ガード不能。近接からのキャンセルは確定）'),
     '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ',
     ...(d.id === 'musashi' ? ['', '【二天ゲージ】コマンド技が当たったら、通常攻撃でキャンセルできる。1コンボに2回まで。コンボが終わると回復'] : []),
     ...(d.id === 'dirac' ? ['', '【印】通常・方向技は物質(e⁻)、強・特殊・コマンド技は反物質(e⁺)の印を相手に5秒つける', '【対消滅】逆の印を持つ攻撃を当てると追加ダメージ(+7、1コンボ3回まで)', 'CPT反転は印を反転させるので、印があれば必ず対消滅する', '対生成弾は物質と反物質の2発。両方当てるとその場で対消滅する', '置き土産: ←＋攻撃で反物質を残す(4秒)。触れると爆発する'] : []),
@@ -4464,7 +4476,7 @@ function buildGlows() {
     if (p.streak) { const sp = Math.hypot(p.vx, p.vy) || 1, len = p.s*(1+sp*.18); billboard(p.x, p.y, p.z, p.s, p.c, k, p.vx/sp*len, p.vy/sp*len, -p.vy/sp*p.s*.45, p.vx/sp*p.s*.45); }
     else billboard(p.x, p.y, p.z, p.s*(.5+k*.5), p.c, Math.min(1, k*1.5)); }
   if (state === 'battle') for (const f of fighters) if (f.st === 'windup') {
-    const u = f.def.ult, col = u.g ? [.15,.55,1] : [1,.12,.08], k = .55 + .4*Math.sin(post.time*24);
+    const u = f.def.ult, col = f.sure ? [1,.78,.2] : u.g ? [.15,.55,1] : [1,.12,.08], k = .55 + .4*Math.sin(post.time*24);
     const x0 = u.both ? f.x-u.r : f.x, x1 = f.x + f.facing*u.r, grow = Math.min(1, f.t/f.wind);
     for (const z of [1.3, 0, -1.3]) ribbon([[x0, .08, z], [x1, .08, z]], .09, col, k, false);
     for (const x of [x0, x1]) ribbon([[x, 0, .6], [x, Math.min(u.h, 3.4), .6]], .1, col, k, false);
@@ -4841,7 +4853,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 21, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 22, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
