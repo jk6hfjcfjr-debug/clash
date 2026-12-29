@@ -215,7 +215,7 @@ body.cine #keys{display:none}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.44　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.45　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -2992,25 +2992,25 @@ SCENES.forEach((s, i) => { STAGES[i].card = STAGES[i].sky; STAGES[i].name = s.na
 
   CHARS.push({ id:'rasputin', name:'ラスプーチン', full:'グリゴリー・ラスプーチン', field:'祈祷 / 怪僧の眼', col:'#e0407a', glow:[1,.16,.42],
     coat:0x18121e, pants:0x100c16, accent:0x8a1832, hair:0x1c130f, skin:0xdcbca6, shoe:0x0c0a0c, style:'rasputin', speed:4.6, stage:STAGES.length-1, bulk:1.1, skirt:1,
-    info:['呪いの腕を操る怪僧。腕で相手を掴んで運び、他のキャラにはできないコンボを組み立てる。一度だけ甦る',
-      '呪いの腕：少し先(設置した腕が近ければそこ)から巨大な腕が突き上げて掴む。当たればコマンド技につながる',
+    info:['呪いの手のオーラを腕にまとう怪僧。殴った先で掴んで運び、他のキャラにはできないコンボを組み立てる。一度だけ甦る',
+      '呪いの握撃：手のオーラを大きく伸ばし、少し先の相手を握り潰す。当たればコマンド技につながる',
       '催眠の眼：離れた相手も射抜く眼光。当たると3秒間「催眠」(遅くなる・回避できない・引き寄せられる)',
-      '終わりなき怪僧：眼で縛り、呪いの腕で何度も打ち、最後に巨大な腕で叩き潰す。自分は少し回復する'],
+      '終わりなき怪僧：眼で縛り、呪いの手で何度も打ち、最後に巨大な手で叩き潰す。自分は少し回復する'],
     ult:{ r:3, g:false, h:1.8 },
     light:[
       M_('祝福の平手', .36, [[0,{}],[.08,{aR:20,eR:110,sp:-30}],[.14,{aR:96,eR:4,sp:28,c:-18,x:.32,lR:38,kR:-28}],[.25,{aR:84}]], [[.13,1.75,6.5,1.2,0,.07]], [[.12,'rsPalm',{h:1.5}]]),
       M_('呪印の裏拳', .4, [[0,{}],[.1,{aL:30,eL:125,sp:40,y:-.1}],[.17,{aL:100,eL:6,sp:-38,c:-20,x:.42,lL:28,kL:-18}],[.29,{aL:88}]], [[.16,1.8,7.5,1.6,0,.08]], [[.15,'rsPalm',{h:1.4}]]),
       M_('怪僧の頭突き', .66, [[0,{}],[.2,{c:22,h:-45,aR:-20,eR:70,aL:-20,eL:70,y:-.15}],[.29,{c:-52,h:30,aR:-40,aL:-45,x:.6,y:-.2,lR:60,kR:-50,lL:-42}],[.46,{c:-36,x:.5}]], [[.29,1.8,11,4,3,.15]], [[.18,'dash',{v:9,t:.13,stop:1}],[.28,'rsPalm',{h:1.75,big:1}]]) ],
     fwd: M_('呪手の鷲掴み', .56, [[0,{}],[.12,{aR:-40,eR:40,sp:-40,c:6,y:-.2}],[.23,{aR:94,eR:0,sp:30,c:-28,x:.55,lR:58,kR:-48,lL:-40}],[.4,{aR:90,x:.5}]], [[.22,2.3,11,2,0,.12]], [[.1,'dash',{v:9,t:.14,stop:1}],[.21,'rsPalm',{h:1.45,big:1}]]),
-    back: M_('呪腕・設置', .42, [[0,{}],[.09,{y:-.5,c:-32,h:24,aR:24,eR:4,lR:74,kR:-108,lL:-8,kL:-92}],[.2,{y:-.52,c:-34,h:26,aR:20,lR:76,kR:-110,kL:-94}],[.32,{aR:130,eR:30,y:-.1}]], [], [[.09,'rsPlant',{}]]),
+    back: M_('呪手の引き裂き', .48, [[0,{}],[.11,{aR:150,eR:20,sp:30,c:8,x:.2}],[.2,{aR:80,eR:10,sp:-10,c:-18,x:.4,lR:44,kR:-34}],[.32,{aR:20,eR:110,sp:-50,c:6,x:-.15}]], [[.2,2.7,8,-2.4,0,.1]], [[.19,'rsPalm',{h:1.45,big:1}]]),
     down: M_('影の裾払い', .48, [[0,{}],[.1,{y:-.55,c:-28,sp:-50,lR:76,kR:-112,lL:-8,kL:-94}],[.2,{y:-.66,c:-36,sp:120,lR:92,kR:-8,aR:60,aL:-30}],[.34,{y:-.62,sp:360,c:-28,lR:84,kR:-16}]], [[.19,2.2,7,1.2,5,.08]], [[.18,'slash',{a0:-.7,a1:-1.5}]], low),
     air: M_('堕ちる十字架', .5, [[0,{}],[.11,{aR:172,eR:6,aL:168,eL:10,c:14,lR:50,kR:-100}],[.2,{aR:36,aL:28,eR:0,eL:0,c:-44,h:24,lR:26,kR:-44,lL:-28,kL:-50}],[.44,{aR:30,c:-36}]], [[.19,1.95,11,2,-7,.12]], [[.18,'rsCross',{}]], air),
     up: M_('天を仰ぐ手', .56, [[0,{}],[.12,{y:-.5,c:-30,aR:-10,eR:50,aL:-10,eL:60,lR:62,kR:-92}],[.21,{y:.15,c:16,h:-34,aR:178,eR:2,aL:30,eL:100}],[.42,{aR:170,h:-28}]], [[.19,1.8,10,.8,9,.12]], [[.18,'rsRise',{}]], tall),
-    heavy: M_('呪いの腕', .8, [[0,{}],[.16,{y:-.62,c:-40,h:28,aR:30,eR:0,aL:20,eL:20,lR:88,kR:-122,lL:-6,kL:-100}],[.28,{y:-.66,c:-46,h:30,aR:18,aL:10,lR:92,kR:-126,kL:-104}],[.4,{y:-.1,c:8,h:-18,aR:150,eR:20,aL:130,eL:30,lR:30,kR:-40}],[.62,{aR:140,aL:120}]], [], [[.05,'charge',{}],[.3,'rsHand',{}]]),
+    heavy: M_('呪いの握撃', .8, [[0,{}],[.16,{y:-.62,c:-40,h:28,aR:30,eR:0,aL:20,eL:20,lR:88,kR:-122,lL:-6,kL:-100}],[.28,{y:-.66,c:-46,h:30,aR:18,aL:10,lR:92,kR:-126,kL:-104}],[.4,{y:-.1,c:8,h:-18,aR:150,eR:20,aL:130,eL:30,lR:30,kR:-40}],[.62,{aR:140,aL:120}]], [], [[.05,'charge',{}],[.3,'rsHand',{}]]),
     special: Object.assign(M_('催眠の眼', .72, [[0,{}],[.18,{c:12,h:-14,aR:60,eR:150,aL:30,eL:100}],[.3,{c:-20,h:14,aR:70,eR:150,aL:-20,eL:40,x:.2,lR:36,kR:-30}],[.54,{h:12,c:-16,aR:66,eR:146}]], [], [[.04,'rsEyes',{}],[.3,'rsGaze',{}]]), { cd:7 }),
-    cmdA: M_('呪腕・手繰り寄せ', .66, [[0,{}],[.08,{aR:92,eR:0,sp:30,c:-18,x:.3,lR:50,kR:-40,lL:-36}],[.18,{aR:96,eR:0,sp:30,c:-20,x:.3,lR:50,kR:-40,lL:-36}],[.32,{aR:30,eR:130,sp:-45,c:16,x:-.2,h:-10}],[.5,{aR:36,eR:120,sp:-36,c:10}]], [], [[.06,'rsReach',{k:'pull'}]]),
-    cmdB: M_('呪腕・大地叩き', .76, [[0,{}],[.08,{aR:70,eR:20,c:-20,y:-.2}],[.26,{aR:178,eR:4,aL:170,eL:8,c:16,h:-30,y:.05}],[.44,{aR:28,eR:0,aL:20,eL:0,c:-46,h:22,x:.3,y:-.4,lR:68,kR:-76,lL:-40}],[.6,{aR:32,c:-38,y:-.34,lR:60,kR:-66}]], [], [[.06,'rsReach',{k:'slam'}]]),
-    cmdC: M_('呪腕・天突き', .64, [[0,{}],[.09,{y:-.55,c:-34,h:24,aR:10,eR:30,aL:10,eL:30,lR:76,kR:-110}],[.18,{y:.2,c:16,h:-34,aR:172,eR:4,aL:160,eL:10,lR:20,kR:-30}],[.44,{aR:160,aL:150,h:-30}]], [], [[.05,'rsReach',{k:'lift'}]])
+    cmdA: M_('呪手・手繰り寄せ', .66, [[0,{}],[.08,{aR:92,eR:0,sp:30,c:-18,x:.3,lR:50,kR:-40,lL:-36}],[.18,{aR:96,eR:0,sp:30,c:-20,x:.3,lR:50,kR:-40,lL:-36}],[.32,{aR:30,eR:130,sp:-45,c:16,x:-.2,h:-10}],[.5,{aR:36,eR:120,sp:-36,c:10}]], [], [[.06,'rsReach',{k:'pull'}]]),
+    cmdB: M_('呪手・大地叩き', .76, [[0,{}],[.08,{aR:70,eR:20,c:-20,y:-.2}],[.26,{aR:178,eR:4,aL:170,eL:8,c:16,h:-30,y:.05}],[.44,{aR:28,eR:0,aL:20,eL:0,c:-46,h:22,x:.3,y:-.4,lR:68,kR:-76,lL:-40}],[.6,{aR:32,c:-38,y:-.34,lR:60,kR:-66}]], [], [[.06,'rsReach',{k:'slam'}]]),
+    cmdC: M_('呪手・天突き', .64, [[0,{}],[.09,{y:-.55,c:-34,h:24,aR:10,eR:30,aL:10,eL:30,lR:76,kR:-110}],[.18,{y:.2,c:16,h:-34,aR:172,eR:4,aL:160,eL:10,lR:20,kR:-30}],[.44,{aR:160,aL:150,h:-30}]], [], [[.05,'rsReach',{k:'lift'}]])
   });
 })();
 
@@ -3042,59 +3042,146 @@ CHAR_LOOKS.rasputin = function (part, chest, root, head, def) {
   part(root, 'torus', red, 0, -.97, 0, .36, .6, .4, 0, .2);
 };
 
-/* ---------- 呪いの腕の形 ---------- */
-const ARM_DARK = [.1,.03,.11], ARM_MID = [.19,.05,.16], ARM_VEIN = [1,.14,.48];
-function rspBone(items, p, q, r, c, glow, a) {
-  const dx = q[0]-p[0], dy = q[1]-p[1], len = Math.hypot(dx, dy) || .01;
-  items.push({ g:'limb', x:p[0], y:p[1], z:p[2], rz:Math.atan2(dx, -dy), ry:0, r, sx:r, sy:len, sz:r, c, glow, a });
+/* ---------- 呪いの手のオーラ ----------
+   手より長く大きい、半透明の手の形。腕に絡みつき、掴む時は拳の先から伸びる (見た目だけで、判定には使わない) */
+const rspRig = {}; // 直前に描いた腕の骨格 (rigが書き込む)
+function rspHandPath(len, curl, t, th) {
+  // u: 指先の向き, v: 親指側が正。手のひらから4本の長い指と親指が伸びる、ひとつづきの輪郭
+  const L = [], R = [];
+  const finger = (bu, bv, ang, size, w, seed) => {
+    let u = bu, v = bv, q = ang; const a = [], b = [];
+    for (let j = 0; j < 3; j++) {
+      const nu = u + Math.cos(q)*size*(1 - j*.12), nv = v + Math.sin(q)*size*(1 - j*.12), ww = w*(1 - j*.24);
+      a.push([u + Math.sin(q)*ww, v - Math.cos(q)*ww]); b.push([u - Math.sin(q)*ww, v + Math.cos(q)*ww]);
+      u = nu; v = nv; q += curl*(j ? .75 : .42) + Math.sin(t*3.1 + seed + j)*.05 + (j === 1 ? .1 : 0);
+    }
+    a.push([u + Math.sin(q)*w*.3, v - Math.cos(q)*w*.3]);
+    b.push([u - Math.sin(q)*w*.3, v + Math.cos(q)*w*.3]);
+    return [...a, [u + Math.cos(q)*size*.55, v + Math.sin(q)*size*.55, 1], ...b.reverse()]; // 尖った爪
+  };
+  const pts = [[-.1, -.1], [.16, -.2], [.34, -.29]];
+  const spread = 1 - curl*.55;
+  [[.45,-.23,-.42,.19,.062], [.5,-.08,-.14,.24,.068], [.51,.08,.1,.25,.068], [.46,.21,.34,.21,.062]].forEach(([u, v, ang, s, w], i) => { pts.push(...finger(u, v, ang*spread - curl*.22, s, w, i*1.9)); });
+  pts.push([.36, .25], [.3, .29]);
+  // 親指は逆向きに巻き込む
+  const tm = finger(.22, .24, 1.05 - curl*.45, .19, .075, 8);
+  if (curl > .3) { let q = 1.05 - curl*.45, u = .22, v = .24; const a = [], b = [];
+    for (let j = 0; j < 3; j++) { const s = .19*(1 - j*.12), ww = .075*(1 - j*.24); a.push([u + Math.sin(q)*ww, v - Math.cos(q)*ww]); b.push([u - Math.sin(q)*ww, v + Math.cos(q)*ww]); u += Math.cos(q)*s; v += Math.sin(q)*s; q -= curl*.6; }
+    pts.push(...a, [u + Math.cos(q)*.1, v + Math.sin(q)*.1, 1], ...b.reverse()); }
+  else pts.push(...tm);
+  pts.push([.1, .2], [-.1, .11]);
+  return pts.map(([u, v, sharp]) => [u*len, v*len*th, sharp]);
 }
-/* base から wrist まで、うねりながら伸びる腕と、その先の手。curl: 握り具合 / dir: 親指の向き */
-function rspArm(items, base, wrist, s, curl, dir, phase, a) {
-  const dx = wrist[0]-base[0], dy = wrist[1]-base[1], len = Math.hypot(dx, dy) || .01, nx = -dy/len, ny = dx/len;
-  const bend = Math.min(1.3, len*.28)*dir, mx = base[0]+dx*.45+nx*bend, my = base[1]+dy*.45+ny*bend + .25;
-  const at = u => { const v = 1-u, w = Math.sin(phase + u*7)*s*.13*Math.sin(u*Math.PI);
-    return [v*v*base[0] + 2*v*u*mx + u*u*wrist[0] + nx*w, v*v*base[1] + 2*v*u*my + u*u*wrist[1] + ny*w, lerp(base[2], wrist[2], u)]; };
-  const N = 14;
-  let prev = at(0);
-  for (let i = 1; i <= N; i++) {
-    const p = at(i/N), u = (i-.5)/N, r = s*(.34 - u*.15 + Math.sin(u*Math.PI*2)**2*.04);
-    rspBone(items, prev, p, r, i%2 ? ARM_DARK : ARM_MID, .25, a);
-    items.push({ x:p[0], y:p[1], z:p[2], r:r*.96, c:ARM_DARK, glow:.25, a, ry:0 });
-    // 脈打つ血管と、ところどころの棘
-    const k = Math.sin(phase*1.7 + i*1.4)*r*.55, k2 = Math.sin(phase*1.7 + (i-1)*1.4)*r*.55;
-    rspBone(items, [prev[0]+nx*k2, prev[1]+ny*k2, prev[2]+r*.92], [p[0]+nx*k, p[1]+ny*k, p[2]+r*.92], r*.13, ARM_VEIN, .9 + .5*Math.sin(phase*3 - i), a);
-    if (i%4 === 2) rspBone(items, p, [p[0]+nx*dir*r*1.55 - dx/len*r*.7, p[1]+ny*dir*r*1.55 - dy/len*r*.7, p[2]], r*.3, ARM_DARK, .25, a);
-    prev = p;
-  }
-  const before = at((N-1)/N), ang = Math.atan2(wrist[0]-before[0], wrist[1]-before[1]);
-  rspHand(items, wrist, ang, s, curl, dir, a);
+function rspSmooth(g, pts) {
+  const n = pts.length, mid = (a, b) => [(a[0]+b[0])/2, (a[1]+b[1])/2];
+  g.beginPath(); g.moveTo(...mid(pts[n-1], pts[0]));
+  for (let i = 0; i < n; i++) { const p = pts[i], m = mid(p, pts[(i+1)%n]); if (p[2]) { g.lineTo(p[0], p[1]); g.lineTo(m[0], m[1]); } else g.quadraticCurveTo(p[0], p[1], m[0], m[1]); }
+  g.closePath();
 }
-function rspHand(items, w, ang, s, curl, dir, a) {
-  const co = Math.cos(ang), si = Math.sin(ang), T = (u, v, z = 0) => [w[0] + (u*co + v*si)*s, w[1] + (-u*si + v*co)*s, w[2] + z*s];
-  const P = T(0, .34);
-  items.push({ x:P[0], y:P[1], z:P[2], r:s, sx:s*.46, sy:s*.48, sz:s*.25, rz:-ang, ry:0, c:ARM_MID, glow:.3, a });
-  for (let f = 0; f < 4; f++) {
-    const off = f-1.5, spread = off*.24, L = f === 1 || f === 2 ? .47 : .4;
-    let u = off*.23, v = .66, q = spread;
-    rspBone(items, T(off*.1, .05), T(u, v), s*.17, ARM_DARK, .3, a);
-    for (let j = 0; j < 3; j++) { q = spread - off*curl*.09*j - dir*curl*j*.72; const l = L*(1 - j*.14), nu = u + Math.sin(q)*l, nv = v + Math.cos(q)*l;
-      rspBone(items, T(u, v), T(nu, nv), s*(.16 - j*.028), j ? ARM_DARK : ARM_MID, .3, a); const k = T(nu, nv); items.push({ x:k[0], y:k[1], z:k[2], r:s*(.14 - j*.028), c:ARM_MID, glow:.35, a, ry:0 }); u = nu; v = nv; }
-    q -= dir*curl*.5; rspBone(items, T(u, v), T(u + Math.sin(q)*.23, v + Math.cos(q)*.23), s*.075, ARM_VEIN, .9, a);
-  }
-  const t0 = T(-dir*.3, .2, .12), t1 = T(-dir*(.74 - curl*.12), .5 + curl*.12, .2), t2 = T(-dir*(.78 - curl*.55), .98, .2);
-  rspBone(items, t0, t1, s*.2, ARM_MID, .3, a); rspBone(items, t1, t2, s*.14, ARM_DARK, .3, a); rspBone(items, t2, T(-dir*(.7 - curl*.8), 1.18, .2), s*.075, ARM_VEIN, .9, a);
+function rspPaint(g, px, alpha, hot) {
+  g.lineJoin = 'round';
+  g.globalAlpha = alpha*.11; g.strokeStyle = '#c80e66'; g.lineWidth = px*.1; g.stroke();
+  g.globalAlpha = alpha*.22; g.lineWidth = px*.05; g.stroke();
+  g.globalAlpha = alpha*.62; g.fillStyle = hot ? '#5a0436' : '#22032c'; g.fill();
+  g.globalAlpha = alpha*.95; g.strokeStyle = hot ? '#e83c86' : '#c41e64'; g.lineWidth = Math.max(1.2, px*.017); g.stroke();
+}
+/* 画面座標 (x,y) から ang の向きへ、長さ len の手。side は親指の向き */
+function rspAuraHand(g, x, y, ang, len, curl, side, alpha, hot) {
+  if (len < 4 || alpha <= .02) return;
+  const t = post.time;
+  g.save(); g.translate(x, y); g.rotate(ang); g.scale(1, side);
+  const pts = rspHandPath(len, curl, t, 1).map(([u, v, s], i) => [u + Math.sin(t*7 + i*1.7)*len*.006, v + Math.cos(t*6 + i*2.3)*len*.008, s]);
+  rspSmooth(g, pts); rspPaint(g, len, alpha, hot);
+  // 指へ走る血管
+  g.globalAlpha = alpha*.7; g.strokeStyle = '#ff6aa8'; g.lineWidth = Math.max(1, len*.009); g.lineCap = 'round';
+  for (const [u, v] of [[.72,-.26],[.82,-.05],[.83,.14],[.72,.3]]) { g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(len*.3, v*len*.15 + Math.sin(t*5 + u*9)*len*.04, len*u*(1 - curl*.3), v*len*(.9 - curl*.4)); g.stroke(); }
   // 手のひらの眼
-  for (const [rx, ry, z, c, glow] of [[.17,.1,.26,[.95,.8,.85],.6], [.055,.09,.3,[1,.04,.36],1.2], [.013,.072,.33,[0,0,0],0]]) { const e = T(0, .36, z); items.push({ x:e[0], y:e[1], z:e[2], r:s*rx, sx:s*rx, sy:s*ry, sz:s*.05, rz:-ang, ry:0, c, glow, a }); }
+  const open = .55 + .45*Math.min(1, Math.abs(Math.sin(t*1.3))*3);
+  g.globalAlpha = alpha; g.fillStyle = '#ffd6e6'; g.beginPath(); g.ellipse(len*.3, 0, len*.085, len*.042*open, 0, 0, 7); g.fill();
+  g.fillStyle = '#d4004e'; g.beginPath(); g.ellipse(len*.3, 0, len*.03, len*.04*open, 0, 0, 7); g.fill();
+  g.fillStyle = '#12000a'; g.beginPath(); g.ellipse(len*.3, 0, len*.008, len*.034*open, 0, 0, 7); g.fill();
+  g.restore();
 }
-/* 腕が生える闇の穴 */
-function rspPortal(items, x, z, r, phase) {
-  if (r < .02) return;
-  items.push({ g:'cyl', x, y:.03, z, r, sx:r, sy:.02, sz:r*.7, ry:0, c:[.02,0,.03], glow:.1 });
-  items.push({ g:'torus', x, y:.06, z, r, sx:r, sy:r*.8, sz:r*.7, ry:phase, c:ARM_VEIN, glow:1.1 });
-  for (let i = 0; i < 6; i++) { const q = phase*2 + i*1.047, h = (phase*.9 + i*.37) % 1; items.push({ x:x + Math.cos(q)*r*.85, y:.1 + h*.9, z:z + Math.sin(q)*r*.6, r:.07*(1-h), c:ARM_VEIN, glow:1.2, ry:0 }); }
+/* 腕に絡みつく帯。a から b へ、らせん状に巻く */
+function rspCoil(g, a, b, r, alpha, turns) {
+  const t = post.time, dx = b[0]-a[0], dy = b[1]-a[1], n = Math.hypot(dx, dy) || 1, nx = -dy/n, ny = dx/n;
+  g.lineCap = 'round';
+  for (let s = 0; s < 2; s++) {
+    g.beginPath();
+    for (let i = 0; i <= 24; i++) { const u = i/24, w = Math.sin(u*turns*6.283 - t*7 + s*3.14)*r*(.45 + .55*Math.sin(u*Math.PI)); g[i ? 'lineTo' : 'moveTo'](a[0] + dx*u + nx*w, a[1] + dy*u + ny*w); }
+    g.globalAlpha = alpha*.3; g.strokeStyle = '#ff1e78'; g.lineWidth = r*.6; g.stroke();
+    g.globalAlpha = alpha*.85; g.strokeStyle = s ? '#3a0444' : '#f0408a'; g.lineWidth = Math.max(1.5, r*.2); g.stroke();
+  }
 }
-/* 掴む相手の手前に手首を置く */
-function rspGrip(base, x, y, s) { const dx = x-base[0], dy = y-base[1], n = Math.hypot(dx, dy) || 1; return [x - dx/n*s*.8, y - dy/n*s*.8, .5]; }
+/* 拳の先から伸びるオーラの腕 */
+function rspStretch(g, a, b, w, alpha) {
+  const t = post.time, dx = b[0]-a[0], dy = b[1]-a[1], n = Math.hypot(dx, dy) || 1, nx = -dy/n, ny = dx/n, top = [], bot = [];
+  for (let i = 0; i <= 12; i++) { const u = i/12, sw = Math.sin(u*9 - t*9)*w*.45*Math.sin(u*Math.PI), h = w*(.35 + u*.65);
+    top.push([a[0] + dx*u + nx*(sw + h), a[1] + dy*u + ny*(sw + h)]); bot.push([a[0] + dx*u + nx*(sw - h), a[1] + dy*u + ny*(sw - h)]); }
+  rspSmooth(g, [...top, ...bot.reverse()]); rspPaint(g, w*5, alpha*.9);
+  rspCoil(g, a, b, w*1.25, alpha*.8, Math.max(1.5, n/(w*7)));
+}
+/* 画面上の位置と1単位の長さ */
+function rspScr(x, y, z = 0) { const p = Engine.project(x, y, z); return p[2] < 0 ? null : [p[0], p[1]]; }
+function rspUnit(x, y) { const a = Engine.project(x, y, 0), b = Engine.project(x, y+1, 0); return Math.hypot(a[0]-b[0], a[1]-b[1]); }
+/* 相手を掴む手: 自分の拳から伸びて、相手を包む */
+function rspGrab(g, from, tx, ty, ext, curl, size, side, alpha) {
+  const to = rspScr(tx, ty, .3); if (!from || !to) return;
+  const px = rspUnit(tx, ty), len = size*px, dx = to[0]-from[0], dy = to[1]-from[1], d = Math.hypot(dx, dy) || 1;
+  const back = Math.min(d, len*.42), end = [from[0] + dx*ext, from[1] + dy*ext], wrist = [end[0] - dx/d*back*ext, end[1] - dy/d*back*ext];
+  if (d*ext > back*1.3) rspStretch(g, from, wrist, px*.13, alpha);
+  rspAuraHand(g, wrist[0], wrist[1], Math.atan2(dy, dx), len, curl, side, alpha, true);
+}
+const rspMain = { light0:[1], light1:[-1], light2:[1,-1], fwd:[1], back:[1], down:[1], air:[1,-1], up:[1] };
+/* その技で手のオーラがどれだけ膨らんでいるか */
+function rspSwell(f, side) {
+  if (f.st !== 'attack' || !f.move) return 0;
+  const key = f.kind === 'light' ? 'light' + (f.chain % 3) : f.kind, arms = rspMain[key];
+  if (!arms || !arms.includes(side)) return 0;
+  const m = f.move, at = m.hit.length ? m.hit[0][0] : .2;
+  return clamp((f.t - at + .11)/.08, 0, 1) * clamp((at + .24 - f.t)/.12, 0, 1);
+}
+function rspWorn(g, f) {
+  const arms = f.auraArm; if (!arms) return;
+  const wrapped = f.wrap > 0;
+  for (const side of [-1, 1]) {
+    const a = arms[side]; if (!a) continue;
+    // 掴んでいる間は、その手は伸びている側だけに描く
+    if (side === 1 && props.some(p => p.o === f && (p.kind === 'rsgrab' || p.kind === 'rshand' || p.kind === 'rsjab'))) continue;
+    const E = rspScr(...a.e), H = rspScr(...a.h); if (!E || !H) continue;
+    const px = rspUnit(a.h[0], a.h[1]), k = rspSwell(f, side), big = k*k*(3 - 2*k);
+    let ang = Math.atan2(H[1]-E[1], H[0]-E[0]);
+    const fwd = f.facing > 0 ? 0 : Math.PI, turn = (to, w) => { ang += Math.atan2(Math.sin(to-ang), Math.cos(to-ang))*w; };
+    if (big && ['light','fwd','back','down'].includes(f.kind) && !(f.kind === 'light' && f.chain % 3 === 2)) turn(fwd, big*.8); // 打つ瞬間は相手へ向ける
+    const base = (side > 0 ? .78 : .55) + (wrapped ? .32 : 0), len = px*(base + big*(f.kind === 'light' ? .55 : .85));
+    const x = H[0] - Math.cos(ang)*px*.1, y = H[1] - Math.sin(ang)*px*.1, alpha = (side > 0 ? .9 : .7) + big*.1;
+    rspCoil(g, E, [x + Math.cos(ang)*len*.2, y + Math.sin(ang)*len*.2], px*(.12 + big*.05 + (wrapped ? .03 : 0)), alpha*.9, 2);
+    rspAuraHand(g, x, y, ang, len, .12 + .12*Math.sin(post.time*2 + side) + (wrapped ? .1 : 0), f.facing*(Math.cos(ang)*f.facing < -.2 ? -1 : 1), alpha, big > .4 || wrapped);
+  }
+}
+function rspFist(f) { const a = f.auraArm && f.auraArm[1]; return a ? rspScr(...a.h) : rspScr(f.x + f.facing*.6, f.y+1.5, .3); }
+function rspOverlay(g) {
+  if (state !== 'battle' && state !== 'result') return;
+  g.save();
+  for (const f of fighters) if (f.def.id === 'rasputin' && !f.gone && f.st !== 'ko') rspWorn(g, f);
+  for (const p of props) if (p.rsp) {
+    const o = p.o, b = enemy(o), from = rspFist(o);
+    if (p.kind === 'rshand') { // 強: 大きく伸びて握り潰す
+      const ext = clamp(p.t/.07, 0, 1)*clamp((p.life - p.t)/.2, 0, 1);
+      rspGrab(g, from, p.tx, p.ty, ext, clamp((p.t - .09)/.12, 0, 1), 1.9, o.facing, clamp((p.life - p.t)/.15, 0, 1));
+    }
+    if (p.kind === 'rsgrab') {
+      let tx = b.x, ty = b.y + 1.15, ext = 1, curl = clamp((p.t - .1)/.07, 0, 1);
+      if (!p.done) ext = clamp(p.t/.1, 0, 1);
+      else if (p.whiff) { tx = p.wx; ty = p.wy; ext = 1 - clamp((p.t - .1)/.22, 0, 1); }
+      rspGrab(g, from, tx, ty, ext, curl, p.mode === 'slam' ? 1.6 : 1.45, o.facing, clamp((p.life - p.t)/.12, 0, 1));
+    }
+    if (p.kind === 'rsjab') rspGrab(g, from, b.x, b.y + 1.25, p.t < .13 ? p.t/.13 : clamp((p.life - p.t)/.17, 0, 1), .7, 1.15, -o.facing, .9);
+  }
+  if (ult && ult.a.def.id === 'rasputin') rspUltAura(g, ult);
+  g.restore();
+}
+
 function rspEyes(items, x, y, s, open) {
   if (open <= .02) return;
   for (const k of [-1, 1]) { const px = x + k*s*1.15;
@@ -3103,36 +3190,9 @@ function rspEyes(items, x, y, s, open) {
     items.push({ x:px, y, z:-.78, r:s, sx:s*.06, sy:s*.27*open, sz:s*.05, ry:0, c:[0,0,0], glow:0 }); }
 }
 function rspItems(p, list) {
-  const items = [], ph = post.time*5;
-  if (p.kind === 'rshand') {
-    const up = clamp(p.t/.12, 0, 1), down = clamp((p.life - p.t)/.2, 0, 1), k = up*down, base = [p.x - p.dir*.8, -.3, .2];
-    rspPortal(items, base[0], .2, .95*Math.min(1, k*2), ph);
-    rspArm(items, base, [p.x, -.4 + 1.8*k, .45], 1.1*(.4 + .6*k), clamp((p.t-.1)/.14, 0, 1), p.dir, ph);
-  }
-  if (p.kind === 'rsgrab') {
-    const b = enemy(p.o), base = [p.sx, -.2, -.15], d = Math.sign(b.x - p.sx) || p.o.facing, tx = b.x, ty = b.y + 1.15;
-    let w, curl = 0, s = .8;
-    if (!p.done) { const k = clamp(p.t/.1, 0, 1), g = rspGrip(base, tx, ty, s); w = [lerp(p.sx, g[0], k), lerp(.5, g[1], k), .5]; }
-    else if (p.whiff) { const k = clamp((p.t - .1)/.2, 0, 1), g = rspGrip(base, p.wx, p.wy, s); w = [lerp(g[0], p.sx, k), lerp(g[1], -.6, k), .5]; curl = k; }
-    else { w = rspGrip(base, tx, ty, s); curl = clamp((p.t - .1)/.06, 0, 1); }
-    const fade = clamp((p.life - p.t)/.12, 0, 1);
-    rspPortal(items, p.sx, -.15, .75*Math.min(1, p.t/.08)*fade, ph);
-    rspArm(items, base, [w[0], lerp(-.6, w[1], fade), w[2]], s*(.5 + .5*fade), curl, d, ph);
-  }
-  if (p.kind === 'rsjab') {
-    const b = enemy(p.o), base = [p.x, -.2, -.2], k = p.t < .13 ? p.t/.13 : clamp((p.life - p.t)/.17, 0, 1), d = Math.sign(b.x - p.x) || 1, g = rspGrip(base, b.x, b.y+1.2, .62);
-    rspPortal(items, p.x, -.2, .6, ph); rspArm(items, base, [lerp(p.x, g[0], k), lerp(1.4, g[1], k), .5], .62, .9, d, ph);
-  }
-  if (p.kind === 'rseyes') rspEyes(items, p.o.x, p.o.y + 3.35, .55, Math.min(1, p.t/.2, (p.life - p.t)/.15));
-  drawItems(list, items);
-}
-/* 設置した腕: 地面から生えたまま揺れている */
-function rspIdleArm(list, f) {
-  const arm = f.arm;
-  if (!arm || props.some(p => p.o === f && (p.kind === 'rsjab' || (p.kind === 'rsgrab' && p.fromArm) || p.kind === 'rshand' && p.fromArm))) return;
-  const items = [], ph = post.time*3, b = enemy(f), d = Math.sign(b.x - arm.x) || f.facing, k = clamp((ARM_TIME - arm.t)/.18, 0, 1) * clamp(arm.t/.3, 0, 1);
-  rspPortal(items, arm.x, -.45, .85*Math.min(1, k*1.5), ph);
-  rspArm(items, [arm.x - d*.1, -.3, -.55], [arm.x + d*(.3 + Math.sin(ph*.7)*.18), -.3 + (2.1 + Math.sin(ph)*.14)*k, -.5], .68*(.4 + .6*k), .25 + Math.sin(ph*1.3)*.22, d, ph);
+  if (p.kind !== 'rseyes') return;
+  const items = [];
+  rspEyes(items, p.o.x, p.o.y + 3.35, .55, Math.min(1, p.t/.2, (p.life - p.t)/.15));
   drawItems(list, items);
 }
 
@@ -3143,19 +3203,16 @@ const RASPUTIN_EV = {
   rsCross(f) { const x = rsFront(f, .9), y = f.y+.6; beam([[x, y+1.4, .4], [x, y-.5, .4]], f.def.glow, .22, .2); beam([[x-.6, y+.8, .4], [x+.6, y+.8, .4]], f.def.glow, .2, .2); spark(x, y, .3, f.def.glow, 12, 6); sfx(110, .2, 'sawtooth', .12, .5); },
   rsRise(f, a) { const x = rsFront(f, .9), n = a.big ? 34 : 18; for (let i = 0; i < (a.big ? 4 : 3); i++) ring(x, .5+i*.85, i%2 ? [1,.9,.75] : f.def.glow, .2, 1.2, .2+i*.06, 1, .2);
     for (let i = 0; i < n; i++) mote(x+rnd(.4,-.4), rnd(3), 0, i%3 ? f.def.glow : [1,.92,.7], .22, .45, 0, rnd(7,3)); if (a.big) beam([[x, 0, .2], [x, 4.6, .2]], [1,.8,.85], .5, .28); sfx(180, .35, 'triangle', .14, 2.6); },
-  rsPlant(f) { const b = enemy(f), x = clamp(b.x + f.facing*1.4, -8.6, 8.6); f.arm = { x, t:ARM_TIME }; say('呪腕、そこに', x, 3.3, '#ff9ac0', 20, .6, .5);
-    ring(x, .1, f.def.glow, .2, 1.8, .35, 1, .4); spark(x, .3, .3, [.7,.1,.5], 22, 6); sfx(70, .45, 'sawtooth', .18, 1.8, .15);
-    if (areaHit(f, x, f.y+1.1, 1.35, 4, { kb:-1.2, stop:.06, type:'melee', hold:.42 })) f.connected = true; },
-  rsHand(f) { const b = enemy(f), front = clamp(rsFront(f, 2.1), -8.6, 8.6), use = !!f.arm && Math.abs(b.x - f.arm.x) < Math.abs(b.x - front), x = use ? f.arm.x : front;
-    props.push({ kind:'rshand', rsp:1, o:f, x, fromArm:use, dir:f.facing, t:0, life:.6 });
-    ring(x, .1, f.def.glow, .2, 2.4, .35, 1, .4); spark(x, .3, .3, [.6,.1,.5], 28, 8); post.shake = Math.max(post.shake, .22); sfx(55, .6, 'sawtooth', .24, .6, .2); Sound.boom(.5);
+  rsHand(f) { const x = clamp(rsFront(f, 2.1), -8.6, 8.6), b = enemy(f);
+    const near = Math.abs(b.x - x) < 1.5;
+    props.push({ kind:'rshand', rsp:1, o:f, tx:near ? b.x : x, ty:f.y + 1.25, t:0, life:.55 });
+    ring(x, f.y+1.25, f.def.glow, 1.9, .3, .25); spark(x, f.y+1.25, .3, [.6,.1,.5], 22, 7); post.shake = Math.max(post.shake, .2); sfx(55, .6, 'sawtooth', .24, .6, .2); Sound.boom(.45);
     const over = b.over || 0;
-    if (areaHit(f, x, f.y+1.2, 1.35, 16, { kb:.6, lift:4.5, stop:.18, type:'heavy', hold:.8 })) { f.connected = true; if ((b.over || 0) === over && b.st === 'hurt') f.linked = true; } },
+    if (areaHit(f, x, f.y+1.2, 1.35, 16, { kb:.6, lift:4.5, stop:.18, type:'heavy', hold:.8 })) { f.connected = true; if ((b.over || 0) === over && b.st === 'hurt') { f.linked = true; rspWrap(f); } } },
   rsReach(f, a) {
-    const b = enemy(f), front = clamp(rsFront(f, .9), -8.6, 8.6), use = !!f.arm && Math.abs(b.x - f.arm.x) < 6.5, sx = use ? f.arm.x : front;
     for (const q of props) if (q.kind === 'rsgrab' && q.o === f) q.life = 0;
-    props.push({ kind:'rsgrab', rsp:1, o:f, mode:a.k, sx, fromArm:use, t:0, life:a.k === 'slam' ? .66 : .52, done:false });
-    ring(sx, .1, f.def.glow, 1.4, .3, .25, 1, .3); sfx(90, .35, 'sawtooth', .17, 2.6, .12); },
+    props.push({ kind:'rsgrab', rsp:1, o:f, mode:a.k, t:0, life:a.k === 'slam' ? .66 : .52, done:false });
+    spark(rsFront(f, .9), f.y+1.5, .3, f.def.glow, 10, 5); sfx(90, .35, 'sawtooth', .17, 2.6, .12); },
   rsEyes(f) { props.push({ kind:'rseyes', rsp:1, o:f, t:0, life:.75 }); sfx(70, .7, 'sine', .22, 3); },
   rsGaze(f) { const b = enemy(f), dx = (b.x - f.x)*f.facing;
     for (let i = 0; i < 6; i++) ring(rsFront(f, .7 + i*.85), f.y+1.95 - i*.1, i%2 ? [1,.8,.9] : f.def.glow, .12, .5 + i*.2, .18 + i*.04);
@@ -3165,7 +3222,8 @@ const RASPUTIN_EV = {
 
 /* ---------- 掴んで運ぶ ----------
    同じコマンドを1コンボに2回使うと掴み上げられない(永久コンボにならない) */
-const ARM_TIME = 6;
+const WRAP_TIME = 5;
+function rspWrap(f) { if (!(f.wrap > 0)) say('呪纏', f.x, f.y+3.2, '#ff6aa8', 30, .8, .5); f.wrap = WRAP_TIME; }
 function rspSlamEnd(o, b, x) {
   ring(x, .1, o.def.glow, .3, 3.2, .4, 1, .45); ring(x, .1, [1,.85,.9], .1, 2, .3, 1, .2); spark(x, .2, .3, o.def.glow, 36, 9); post.shake = Math.max(post.shake, .32); Sound.boom(.6); sfx(60, .4, 'sine', .25, .4, .15);
   damage(o, b, 9, { kb:.6, lift:6.5, stop:.16, type:'heavy', hold:.95, echo:1 });
@@ -3175,13 +3233,14 @@ REWORK_PROPS.rsgrab = (p, dt, b) => {
   if (!p.done) {
     if (p.t < .1) return;
     p.done = true; p.wx = b.x; p.wy = b.y + 1.15;
-    const reach = (Math.abs(b.x - p.sx) < 6.5 || Math.abs(b.x - o.x) < 6.5) && b.y < 4.2 && !(b.inv > 0) && b.st !== 'ko', over = b.over || 0;
+    const reach = Math.abs(b.x - o.x) < 6.5 && b.y < 4.2 && !(b.inv > 0) && b.st !== 'ko', over = b.over || 0;
     const d = p.mode === 'lift' ? 12 : p.mode === 'slam' ? 5 : 7;
     if (!reach || !damage(o, b, d, { kb:0, lift:p.mode === 'lift' ? 10 : 0, stop:.09, type:'heavy', hold:1 })) { p.whiff = 1; p.life = .32; return; }
     if (o.st === 'attack') o.connected = true;
     ring(b.x, b.y+1.2, o.def.glow, 1.4, .3, .22); spark(b.x, b.y+1.2, .4, o.def.glow, 16, 6);
     const fresh = (b.over || 0) === over && b.st === 'hurt';
     if (!fresh) { p.life = p.t + .12; return; }
+    rspWrap(o);
     if (p.mode === 'lift') { if (o.st === 'attack') o.linked = true; p.life = p.t + .2; return; } // 掴めたら、別のコマンドへつなげられる
     p.carry = 1; p.bx = b.x; p.by = b.y; p.dir = Math.sign(b.x - o.x) || o.facing;
     p.to = clamp(o.x + p.dir*(p.mode === 'pull' ? 1.3 : 1.7), -8, 8);
@@ -3199,18 +3258,19 @@ REWORK_PROPS.rsgrab = (p, dt, b) => {
     if (fall >= 1) { p.carry = 0; b.y = 0; p.life = p.t + .16; rspSlamEnd(o, b, b.x); if (o.st === 'attack') o.linked = true; }
   }
 };
-/* 設置した腕の追撃: 通常攻撃に合わせて殴り、相手をこちらへ押し戻す(1コンボ3回まで) */
+/* 呪纏: 掴みを決めると5秒間、手のオーラが膨らむ。通常攻撃に合わせて手がもう一度打ち、相手をこちらへ引き戻す(1コンボ3回まで)。
+   攻撃を受けると解ける */
 function rspHit(a, b, o) {
-  if (b.def.id === 'rasputin' && b.arm) { b.arm = null; say('呪腕が消えた', b.x, b.y+3, '#c8a0b8', 18, .6, .5); }
-  if (a.def.id !== 'rasputin' || !a.arm || o.ult || o.echo || a.st !== 'attack' || !['light','fwd','down','up','air'].includes(a.kind)) return;
-  if (Math.abs(b.x - a.arm.x) > 2.8 || (a.armN || 0) >= 3 || props.some(p => p.kind === 'rsjab' && p.o === a)) return;
+  if (b.def.id === 'rasputin' && b.wrap > 0) { b.wrap = 0; say('呪纏が解けた', b.x, b.y+3, '#c8a0b8', 18, .6, .5); }
+  if (a.def.id !== 'rasputin' || !(a.wrap > 0) || o.ult || o.echo || a.st !== 'attack' || !['light','fwd','back','down','up','air'].includes(a.kind)) return;
+  if (Math.abs(b.x - a.x) > 3.4 || (a.armN || 0) >= 3 || props.some(p => p.kind === 'rsjab' && p.o === a)) return;
   a.armN = (a.armN || 0) + 1;
-  props.push({ kind:'rsjab', rsp:1, o:a, x:a.arm.x, t:0, life:.3, done:false });
+  props.push({ kind:'rsjab', rsp:1, o:a, t:0, life:.3, done:false });
 }
 REWORK_PROPS.rsjab = (p, dt, b) => {
   if (p.done || p.t < .13) return;
   p.done = true;
-  if (b.st === 'ko' || Math.abs(b.x - p.x) > 3.4) return;
+  if (b.st === 'ko' || Math.abs(b.x - p.o.x) > 4) return;
   ring(b.x, b.y+1.2, p.o.def.glow, .1, 1.3, .2);
   damage(p.o, b, 4, { kb:-1.4, stop:.05, type:'energy', hold:.55, echo:1 });
 };
@@ -3218,7 +3278,7 @@ REWORK_PROPS.rsjab = (p, dt, b) => {
 /* ---------- 固有能力: 呪いの腕・催眠・一度きりの復活 ---------- */
 function rspTick(f, dt) {
   if (!f.combo) f.armN = 0;
-  if (f.arm && ((f.arm.t -= dt) <= 0 || f.st === 'ko')) f.arm = null;
+  if (f.wrap) f.wrap = f.st === 'ko' ? 0 : Math.max(0, f.wrap - dt);
   if (!f.hypno) return;
   f.hypno = f.st === 'ko' ? 0 : Math.max(0, f.hypno - dt);
   if (!f.hypno) return;
@@ -3229,7 +3289,7 @@ function rspTick(f, dt) {
 }
 function rspRevive(b) {
   if (b.def.id !== 'rasputin' || b.revived) return false;
-  b.revived = true; b.arm = null; b.hp = 30; b.inv = 1.4; b.guard = 100; b.mark = null; b.rad = 0;
+  b.revived = true; b.wrap = 0; b.hp = 30; b.inv = 1.4; b.guard = 100; b.mark = null; b.rad = 0;
   say('まだ死なぬ！', b.x, b.y+3.3, '#ff6aa8', 46, 1.4, .3);
   for (let i = 0; i < 40; i++) mote(b.x+rnd(.8,-.8), rnd(2.6), rnd(.6,-.3), i%3 ? b.def.glow : [1,.9,.7], rnd(.3,.12), rnd(1,.5), 0, rnd(6,1));
   ring(b.x, b.y+1.2, b.def.glow, .3, 3.2, .5); beam([[b.x, 0, -.3], [b.x, 6, -.3]], [1,.7,.8], .8, .5); sfx(90, 1.4, 'sawtooth', .2, 3.4); post.shake = Math.max(post.shake, .25);
@@ -3252,15 +3312,20 @@ const RASPUTIN_ULT = { name:'終わりなき怪僧', d:5.2, col:'#e0407a', steps
     const b = u.b;
     if (u.eyes && b.st !== 'ko' && t < 3.9) { b.y = lerp(b.y, 1.1, .12); b.vy = 0; b.vx = 0; }
     if (u.eyes) rspEyes(u.items, (u.a.x + b.x)/2, 4.7, .9, clamp(Math.min((t - u.eyes)/.3, (3.9 - t)/.3), 0, 1));
-    for (const h of u.hands || []) { const age = t - h.at; if (age > .55) continue;
-      const reach = clamp(age/.1, 0, 1) * clamp((.55 - age)/.2, 0, 1);
-      const base = [b.x + h.s*4.6, -.6, -.2], g = rspGrip(base, b.x, b.y + 1.2, .85);
-      rspPortal(u.items, base[0] - h.s*.3, -.2, .9*reach, t*4);
-      rspArm(u.items, base, [lerp(base[0], g[0], reach), lerp(.6, g[1], reach), .5], .85, clamp((age-.06)/.15, 0, 1), -h.s, t*9 + h.at); }
-    if (u.giant && t < 5.0) { const k = clamp((t - u.giant)/.5, 0, 1), s = 2.1*clamp((5.0 - t)/.2, .1, 1);
-      rspArm(u.items, [b.x - 2.6, 11, -.9], [b.x, lerp(8.4, 2.9, k*k*k), -.5], s, k*.8, 1, t*6); }
   }
 };
+/* 必殺技の手のオーラ: 左右から交互に掴みかかり、最後は巨大な手が頭上から叩き潰す */
+function rspUltAura(g, u) {
+  const t = u.t, b = u.b, a = u.a, from = rspFist(a);
+  for (const h of u.hands || []) { const age = t - h.at; if (age < 0 || age > .55) continue;
+    const reach = clamp(age/.1, 0, 1)*clamp((.55 - age)/.2, 0, 1), sx = b.x + h.s*3.4;
+    const p0 = rspScr(sx, b.y + 2.2, .2);
+    rspGrab(g, p0, b.x, b.y+1.2, reach, clamp((age - .06)/.15, 0, 1), 1.7, -h.s, reach); }
+  if (u.giant && t < 5.0) { const k = clamp((t - u.giant)/.5, 0, 1), al = clamp((5.0 - t)/.2, 0, 1), y = lerp(7.5, 3.6, k*k*k), p = rspScr(b.x, y, .3);
+    if (p) { const len = rspUnit(b.x, b.y+1)*2.8;
+      if (from) rspStretch(g, from, [p[0], p[1] - len*.1], len*.06, al*.8);
+      rspAuraHand(g, p[0], p[1] - len*.18, Math.PI/2, len, .1 + .5*k*k, a.facing, al, true); } }
+}
 const RASPUTIN_ULT_POSE = [
   [0,{aR:34,eR:64,aL:16,eL:96}],
   [.5,{aR:60,eR:150,aL:30,eL:110,h:-10}],
@@ -3394,7 +3459,7 @@ const TRAITS = (() => {
     darwin:'形態ごとの特性・進化で回復',
     schro:'当たるたびに「観測」され、威力が強・中・弱に変わる',
     dirac:'物質と反物質の印をぶつけて「対消滅」させると追加ダメージ',
-    rasputin:'呪いの腕で相手を掴んで運ぶ・一度だけ甦る',
+    rasputin:'呪いの手のオーラで掴んで運ぶ・一度だけ甦る',
     rubin:'攻撃中は重力で相手を引き寄せる。当てて溜めた暗黒質量を崩壊させると大ダメージ'
   };
   for (const c of CHARS) if (TEXT[c.id]) c.info[0] = c.info[0].split('。')[0] + '。特性: ' + TEXT[c.id];
@@ -3994,6 +4059,7 @@ const UI = (() => {
     if (f.rad > 0) add('rad', '被曝', -1, '#39ffb0', { left:f.rad, total:3, tip:'鈍足' }); else M.rad = 0;
     if (f.mark) { const pz = f.mark.o.def.id === 'rasputin'; add(pz ? 'poison' : 'mark', pz ? '毒' : '半減期', -1, '#b6ff3a', { tip:'継続ダメージ' }); }
     if (f.hypno > 0) add('hypno', '催眠', -1, '#ff6aa8', { left:f.hypno, total:3, tip:'鈍足・回避不可' });
+    if (f.wrap > 0) add('hypno', '呪纏', 1, '#ff2e80', { left:f.wrap, total:5, tip:'手がもう一度打つ' });
     if (f.def.id === 'rasputin' && !f.revived) add('hypno', '復活', 1, '#ff8ab8');
     if (f.charge) add('charge', '帯電', -1, '#6fd0ff', { n:f.charge, max:3 });
     if (f.dmass) add('dmass', '暗黒質量', -1, '#cfc2ff', { n:f.dmass, max:5, left:f.dmt, total:7 });
@@ -4223,6 +4289,7 @@ function rig(out, def, pose, x, y, facing, opt = {}) {
     const fore = J(up, 0, -.38, 0, 0, 0, pose[el]*RAD);
     part(up, 'sphere', coat, 0, 0, 0, .13*bulk, .13*bulk, .13*bulk);
     part(up, 'limb', coat, 0, 0, 0, .105*bulk, .39, .105*bulk);
+    if (def.id === 'rasputin' && !tint) { const h = M.mul(fore, T(.02, -.45, 0)); rspRig[side] = { e:[fore[12], fore[13], fore[14]], h:[h[12], h[13], h[14]] }; }
     if (hooke) { hookeArm(part, fore, side, pose, coat, skin); continue; }
     part(fore, 'limb', coat, 0, 0, 0, .095*bulk, .33, .095*bulk);
     part(fore, 'cyl', white, 0, -.3, 0, .085*bulk, .07, .085*bulk);
@@ -4832,7 +4899,7 @@ function think(f, dt) {
   else if (b.y > 1 && dist < 2 && r < .6) brain.press.cmd = r < .3 ? 'cmdC' : 'up';
   else if (ranged && dist > 3.5) { if (r < .35) brain.press.light = true; else if (r < .55) brain.press.cmd = 'cmdA'; else if (r < .65) brain.press.heavy = dist < 5; else if (r < .75 && f.def.id === 'curie') brain.press.special = true; else brain.held[toward] = true; }
   else if (f.def.id === 'ada' && dist > 2.4 && dist < 6.5 && r < .65) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .42) brain.press.heavy = true; else brain.press.cmd = pick(['cmdA','back','cmdB']); }
-  else if (f.def.id === 'rasputin' && dist > 2.3 && dist < 6 && r < .7) { if (!f.arm && r < .25) brain.press.cmd = 'back'; else if (f.cd.special <= 0 && r < .35 && dist < 5.2) brain.press.special = true; else if (dist < 3.4 && r < .5) brain.press.heavy = true; else brain.press.cmd = pick(['cmdA','cmdB','cmdC']); }
+  else if (f.def.id === 'rasputin' && dist > 2.3 && dist < 6 && r < .7) { if (f.cd.special <= 0 && r < .3 && dist < 5.2) brain.press.special = true; else if (dist < 3 && r < .45) brain.press.cmd = 'back'; else if (dist < 3.4 && r < .55) brain.press.heavy = true; else brain.press.cmd = pick(['cmdA','cmdB','cmdC']); }
   else if (f.def.id === 'rubin' && dist > 2.4 && dist < 5.5 && r < .6) { brain.press.cmd = pick(dist < 3.6 ? ['fwd','cmdB','cmdB','cmdA'] : ['cmdA','fwd']); }
   else if (f.def.id === 'dirac' && dist > 2.3 && dist < 7 && r < .7) { if (f.cd.special <= 0 && r < .2 && dist < 5) brain.press.special = true; else if (r < .36) brain.press.heavy = true; else brain.press.cmd = pick(dist < 3.6 ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','fwd']); }
   else if (f.def.id === 'schro' && dist > 2.1 && dist < 5 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .4) brain.press.heavy = true; else brain.press.cmd = pick(f.stay ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','back','fwd','fwd']); }
@@ -5155,7 +5222,7 @@ function moveList(d) {
   return ['【' + d.name + 'の技表】(→は相手の方向)', '→＋攻撃 ' + d.fwd.name, '←＋攻撃 ' + d.back.name, '↑(斜め上)＋攻撃 ' + d.up.name, '↓＋攻撃 ' + d.down.name, 'ジャンプ中に攻撃 ' + d.air.name,
     ...Object.keys(CMD).map(k => CMD[k] + ' ' + d[k].name), '必殺 ' + ULT[d.id].name,
     '', 'キャンセル優先度: 通常 < コマンド < 強 < 特殊 < 必殺', stickJump ? 'ジャンプ: スティック上(上技は上と同時か直後に攻撃)' : 'ジャンプ: ジャンプボタン', '右の技ほど強く、左の技の動きを中断して出せる', '通常技同士は、当たれば別の方向の技につながる', 'ガードしながら→でゆっくり前進', 'ガード中に後ろ(↖←↙)で投げ(ガードできない)。掴んだら →で前投げ、←をもう一度で後ろ投げ',
-    ...(d.id === 'rasputin' ? ['', '【不死身の怪僧】1ラウンドに1回、体力が0になっても30で甦り、少しのあいだ無敵', '【呪いの腕】↓↘→ 手繰り寄せ／↓↙← 大地叩き／→↓↘ 天突き は、離れた相手も掴める(距離6.5まで)', '掴めたら別のコマンドへそのままキャンセルできる(同じコマンドは1コンボに1回)', '【設置】←＋攻撃で相手の背後に腕を生やす(6秒)。通常攻撃に合わせて腕も殴り、相手をこちらへ押し戻す(1コンボ3回)。コマンドと強も腕の位置から出る。攻撃を受けると腕は消える', '【催眠】特殊「催眠の眼」が当たると3秒間、移動が遅くなり回避できない', '', 'コンボ例: 通常3回→↓↙←→↑＋攻撃 / ←＋攻撃→通常3回→強→↓↘→→通常'] : []),
+    ...(d.id === 'rasputin' ? ['', '【不死身の怪僧】1ラウンドに1回、体力が0になっても30で甦り、少しのあいだ無敵', '【掴み】↓↘→ 手繰り寄せ／↓↙← 大地叩き／→↓↘ 天突き は、離れた相手も掴める(距離6.5まで)', '掴めたら別のコマンドへそのままキャンセルできる(同じコマンドは1コンボに1回)', '【呪纏】掴み(コマンドか強)を決めると5秒間オーラが膨らむ。通常攻撃に合わせて手がもう一度打ち、相手を引き戻す(1コンボ3回)。攻撃を受けると解ける', '【催眠】特殊「催眠の眼」が当たると3秒間、移動が遅くなり回避できない', '', 'コンボ例: 通常3回→↓↙←→↑＋攻撃 / ↓↘→→通常3回→→↓↘'] : []),
     ...(d.id === 'musashi' ? ['', '【二天ゲージ】コマンド技が当たったら、通常攻撃でキャンセルできる。1コンボに2回まで。コンボが終わると回復'] : []),
     ...(d.id === 'dirac' ? ['', '【印】通常・方向技は物質(e⁻)、強・特殊・コマンド技は反物質(e⁺)の印を相手に5秒つける', '【対消滅】逆の印を持つ攻撃を当てると追加ダメージ(+7、1コンボ3回まで)', 'CPT反転は印を反転させるので、印があれば必ず対消滅する', '対生成弾は物質と反物質の2発。両方当てるとその場で対消滅する', '置き土産: ←＋攻撃で反物質を残す(4秒)。触れると爆発する'] : []),
     ...(d.id === 'rubin' ? ['', '【暗黒質量】攻撃を当てるたびに相手へ溜まる(最大5)。相手は少しずつ動きが遅くなる。7秒当てないと消える', '【ダークマターモード】特殊「暗黒昇拳」を当てると、溜めた数の秒数だけ全ての攻撃が倍速になる(溜めは使い切る)。必殺技は溜めた数×3だけ威力が上がる'] : []),
@@ -5331,6 +5398,7 @@ function render(dt) {
       if (f.gone) continue;
       rig(list, f.def, f.pose, sx, f.y, f.facing, { form:f.form, flash:f.flash*.85, scale:1.12, glowEyes: f.st === 'ult' || f.meter >= 100 || f.dmode > 0, alpha: blink ? .5 : 1 });
       shadow.push(...list.slice(before));
+      if (f.def.id === 'rasputin') f.auraArm = { '-1':rspRig[-1], '1':rspRig[1] };
       if (f.dmode > 0) rubinDarkBody(list, before, f, t);
       if (ult && ult.a === f || f.st === 'windup') outline(list, before, f.def.glow);
       if (f.def.id === 'schro') schroClones(list, f, sx, t);
@@ -5357,7 +5425,6 @@ function render(dt) {
   if (state === 'battle' || state === 'result') for (const f of fighters) if (f.def.id === 'galileo' && f.st === 'attack' && f.kind === 'heavy') { const before = list.length, items = []; galileoSky(items, f); drawItems(list, items); shadow.push(...list.slice(before)); }
   for (const p of props) reworkItems(p, list, t);
   for (const p of props) if (p.rsp) rspItems(p, list);
-  if (!ult && (state === 'battle' || state === 'result')) for (const f of fighters) if (f.def.id === 'rasputin') rspIdleArm(list, f);
   if (ult && ult.enso) { // 背後に浮かぶ墨の円
     const k = clamp((ult.t - ult.enso)/.5, 0, 1), fade = clamp((ult.def.d - ult.t)/.5, 0, 1), R = 4.2*k*(2-k)*fade, x = ult.b.x, y = 2.1;
     if (R > .05) { list.push({ g:'cyl', m:M.trs(x, y, -3, Math.PI/2, 0, 0, R, .05, R), c:[.012,.012,.02], e:1, a:.82*fade });
@@ -5384,6 +5451,7 @@ function render(dt) {
   ctx.textAlign = 'center'; ctx.lineJoin = 'round';
   STAGEFX.overlay(ctx, innerWidth, innerHeight);
   CINE.overlay(ctx, innerWidth, innerHeight, dt);
+  rspOverlay(ctx);
   if (state === 'battle' && !ult) UI.world(ctx, post.time, clamp(Math.min(innerWidth/800, innerHeight/450), .7, 1.4));
   const scale = clamp(Math.min(innerWidth/800, innerHeight/450), .55, 1.5);
   for (const m of texts) {
@@ -5669,7 +5737,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 28, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 29, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
