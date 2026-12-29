@@ -212,7 +212,7 @@ body.cine #keys{display:none}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.40　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.41　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -660,7 +660,7 @@ const CHARS = [
   heavy: mv(.92,[[0,{}],[.25,{aR:150,eR:30,aL:150,eL:30,y:.25,c:6,lR:30,kR:-60}],[.45,{aR:165,aL:165,y:.3,h:-15}],[.54,{aR:10,eR:0,aL:5,eL:0,y:-.55,c:-28,lR:90,kR:-120,lL:-10,kL:-90}],[.74,{aR:12,y:-.5,c:-25}]],[],[[.05,'charge',{}],[.54,'pool',{off:2.4,d:5}]]),
   special:{cd:7, ...mv(.6,[[0,{}],[.2,{aR:120,eR:110,aL:40,eL:100,c:6}],[.3,{aR:92,eR:0,aL:-20,c:-12,sp:25,x:.2}],[.45,{aR:92}]],[],[[.29,'orb',{d:3,s:.3,mark:1,v:13}]])} },
 { id:'galileo', name:'ガリレオ', full:'ガリレオ・ガリレイ', field:'運動学 / 天文学', col:'#b79bff', glow:[.65,.45,1], coat:0x3a2a68, pants:0x221a3a, accent:0xd9a441, hair:0x8a7a6a, style:'beard', speed:5.0, stage:4,
-  info:['望遠鏡の棍術。慣性で滑りながら打つ','落体の法則：上空へ跳び、急降下して叩きつける','慣性機動：速度を保って相手をすり抜ける突進','それでも地球は回る：木星の衛星が軌道を描き襲う'],
+  info:['望遠鏡の棍術。衛星が体のまわりを回って一緒に打つ','落体の法則：上空へ跳び、急降下して叩きつける','慣性機動：速度を保って相手をすり抜ける突進','それでも地球は回る：木星の衛星が軌道を描き襲う'],
   light:[
     mv(.34,[[0,{}],[.09,{aR:-10,eR:100,c:6}],[.15,{aR:92,eR:0,c:-14,x:.3,lR:45,kR:-35}],[.24,{aR:88}]],[[.14,2.1,6,1.8,0,.06]],[[.13,'slash',{a0:-.3,a1:.3}]]),
     mv(.42,[[0,{}],[.13,{aR:185,eR:30,c:12,sp:-25}],[.21,{aR:25,eR:0,c:-24,sp:20,x:.35,y:-.15,lR:50,kR:-55}],[.32,{aR:10}]],[[.19,2.1,7,2,0,.08]],[[.17,'slash',{a0:1.9,a1:-.8}]]),
@@ -1275,9 +1275,9 @@ function springItems(list, d, t) {
   C('curie').special = Object.assign(M_('半減期', .6, [[0,{}],[.16,{aR:175,eR:20,c:8,h:-20}],[.26,{aR:45,eR:0,c:-24,h:12,y:-.3,lR:55,kR:-70}],[.44,{aR:40}]], [], [[.2,'halflife',{}]]), { cd:7 });
   info('curie', 2, '半減期：相手の足元に印を置き、少し後に発動(歩けば避けられる)。当たると半分ずつ減るダメージ');
 
-  /* ガリレオ: 跳んで急降下(↓↙←と似ていた) → 斜面の実験(加速する鉄球) */
-  C('galileo').heavy = M_('斜面の実験', .84, [[0,{}],[.12,{aR:150,eR:40,c:12,sp:-35,y:-.1}],[.21,{aR:30,eR:0,aL:-40,c:-40,h:28,sp:25,x:.45,y:-.5,lR:80,kR:-95,lL:-40,kL:-50}],[.54,{aR:45,y:-.42}]], [], [[.04,'eq',{t:'s = ½at²'}],[.2,'roll',{}]]);
-  info('galileo', 1, '斜面の実験：鉄球を転がす。だんだん加速し、速いほど威力が上がる(跳べば避けられる)');
+  /* ガリレオ: 木星を望遠鏡の先につないで振り回す(投げない) */
+  C('galileo').heavy = M_('木星の大回転', .95, [[0,{}],[.15,{aR:80,eR:0,aL:60,eL:40,sp:-60,c:6,y:-.15,lR:40,kR:-50}],[.33,{aR:92,eR:0,aL:-40,eL:20,sp:20,c:-12,x:.2,y:-.2,lR:50,kR:-55,lL:-30}],[.6,{aR:92,eR:0,aL:-50,sp:360,c:-14,x:.25,y:-.2,lR:50,kR:-55,lL:-30}],[.74,{aR:45,eR:0,sp:360,c:-32,y:-.35,x:.3,lR:65,kR:-75}],[.9,{aR:40,sp:360,c:-20,y:-.2}]], [[.33,2.5,7,2,0,.07],[.6,2.6,12,5,8,.15]], [[.04,'eq',{t:'Eppur si muove'}],[.15,'jupiter',{}],[.6,'jupiterEnd',{}]], { around:1 });
+  info('galileo', 1, '木星の大回転：望遠鏡の先の木星を一周振り回す。前も後ろも巻き込む2段攻撃(近距離)');
 
   /* ダーウィン: 跳びかかる爪(↓↙←と似ていた) → フィンチの群れ */
   C('darwin').heavy = M_('フィンチの群れ', .86, [[0,{}],[.2,{aR:60,eR:130,aL:50,eL:135,c:-10,y:-.25,lR:40,kR:-55}],[.3,{aR:110,eR:0,aL:100,eL:0,c:8,h:-12,x:.2}],[.56,{aR:100,aL:90}]], [], [[.04,'charge',{}],[.3,'finches',{}]]);
@@ -1314,7 +1314,8 @@ const REWORK_EV = {
     }
   },
   halflife(f) { props.push({ kind:'halflife', o:f, x:enemy(f).x, t:0, life:.9, done:false }); sfx(800, .5, 'sine', .1, .5); },
-  roll(f) { props.push({ kind:'roll', o:f, x:f.x + f.facing*.9, v:7*f.facing, a:14*f.facing, t:0, life:1.7 }); ring(f.x+f.facing*.9, .1, f.def.glow, .2, 1.3, .3, 1, .2); sfx(75, .9, 'sawtooth', .14, 2.2, .2); },
+  jupiter(f) { ring(f.x, f.y+1.4, [1,.75,.45], 2.3, .4, .3); sfx(90, .7, 'sawtooth', .13, 2.6, .15); },
+  jupiterEnd(f) { const x = f.x+f.facing*2; ring(x, .1, [1,.7,.4], .2, 2.4, .4, 1, .3); ring(x, 1.2, f.def.glow, .2, 2, .3); spark(x, .9, .3, [1,.75,.4], 45, 9, .18, .6, -8); post.shake = Math.max(post.shake, .3); sfx(60, .5, 'sine', .25, .4, .15); },
   finches(f) { props.push({ kind:'finch', o:f, x:f.x + f.facing*.8, y:f.y + 1.5, v:8.5*f.facing, t:0, life:.85, n:0, next:0 }); for (let i = 0; i < 4; i++) sfx(1900+i*260, .12, 'sine', .07, 1.5); },
   whirl(f) {
     const b = enemy(f), y = f.y + 1.45, c = [1,.62,.2];
@@ -1333,15 +1334,6 @@ const REWORK_PROPS = {
       if (Math.abs(b.x - p.x) < 1.15 && b.y < 2.2 && damage(p.o, b, 3, { kb:.5, stop:.06, type:'energy' })) { b.mark = { o:p.o, v:9, next:.7 }; say('半減期', b.x, b.y+2.8, '#48ffd0', 24); }
     }
   },
-  roll(p, dt, b) {
-    p.v += p.a*dt; p.x += p.v*dt;
-    if (Math.random() < .7) spark(p.x - Math.sign(p.v)*.3, .1, .3, [.85,.7,1], 2, 3, .1, .25);
-    // 浮いている相手(のけぞり中)には、球が跳ね上がって追いかける。自分で跳んだ相手は避けられる
-    const air = b.st === 'hurt' && Math.abs(p.x - b.x) < 2.2;
-    p.h = lerp(p.h || 0, air ? Math.min(b.y, 2.6) : 0, .45);
-    if (Math.abs(p.x - b.x) < .8 && b.y < (b.st === 'hurt' ? 3 : 1) && !(b.inv > 0) && b.st !== 'ko') { damage(p.o, b, 7 + Math.abs(p.v)*.7, { kb:5, lift:5, stop:.12, type:'heavy' }); ring(p.x, .7 + (p.h || 0), p.o.def.glow, .3, 2, .3); p.life = 0; }
-    if (Math.abs(p.x) > 9.3) p.life = 0;
-  },
   finch(p, dt, b) {
     const near = Math.abs(p.x - b.x) < .9 && Math.abs(b.y + 1.2 - p.y) < 1.4 && !(b.inv > 0) && b.st !== 'ko';
     if (p.n > 0 && p.n < 3) p.x = lerp(p.x, b.x, .5); else p.x += p.v*dt;
@@ -1353,8 +1345,9 @@ const REWORK_PROPS = {
 /* 3Dで描く飛び道具 */
 function reworkItems(p, list, t) {
   const add = (g, x, y, z, sx, sy, sz, c, e = .2, rz = 0, ry = 0) => list.push({ g, m:M.trs(x, y, z, 0, ry, rz, sx, sy, sz), c, e });
-  if (p.kind === 'moon') { add('sphere', p.x, p.y, .2, .24, .24, .24, [.8,.72,1], .7); add('sphere', p.x, p.y, .2, .34, .06, .34, [1,.9,.5], .4, .4); }
-  if (p.kind === 'roll') { const spin = -p.x/.55; const h = .55 + (p.h || 0); add('sphere', p.x, h, 0, .55, .55, .55, [.32,.3,.4], .15); for (let i = 0; i < 4; i++) { const q = spin + i*1.571; add('sphere', p.x+Math.cos(q)*.4, h+Math.sin(q)*.4, .38, .1, .1, .1, [.9,.7,.3], .6); } }
+  if (p.kind === 'moon') {
+    for (let i = 5; i > 0; i--) if (p.t > i*.018) { const q = moonAt(p.o, p.t - i*.018); list.push({ g:'sphere', m:M.trs(q[0], q[1], q[2], 0, 0, 0, .2*(1-i/7), .2*(1-i/7), .2*(1-i/7)), c:[.7,.55,1], e:1, a:.45*(1-i/6) }); }
+    add('sphere', p.x, p.y, p.z, .3, .3, .3, [.8,.72,1], .6); add('torus', p.x, p.y, p.z, .52, .3, .52, [1,.88,.5], .6, .4); }
   if (p.kind === 'finch') { const f = Math.sign(p.v); for (let i = 0; i < 6; i++) { const x = p.x - f*(i%3)*.34 + Math.sin(t*9+i*2)*.14, y = p.y + Math.sin(i*2.4)*.45 + Math.sin(t*13+i)*.1, z = Math.cos(i*1.7)*.4, flap = Math.sin(t*34+i)*.6, c = i%2 ? [.45,.33,.2] : [.22,.2,.18];
       add('sphere', x, y, z, .17, .11, .1, c); add('sphere', x+f*.15, y+.05, z, .08, .08, .08, c); add('cone', x+f*.22, y+.04, z, .035, .11, .035, [1,.65,.15], .4, -f*1.57);
       add('box', x-f*.02, y+flap*.1, z+.14, .13, .025, .2, [.6,.85,.35], .35); add('box', x-f*.02, y+flap*.1, z-.14, .13, .025, .2, [.6,.85,.35], .35); } }
@@ -3074,7 +3067,7 @@ const TRAITS = (() => {
     newton:'攻撃の出だしはのけぞらない・引き寄せる',
     tesla:'3回当てると感電',
     curie:'被曝で鈍足・盾が割れやすい',
-    galileo:'衛星が一緒に追撃',
+    galileo:'衛星が周りを回って追撃',
     darwin:'形態ごとの特性・進化で回復',
     schro:'当たるたびに「観測」され、威力が強・中・弱に変わる',
     dirac:'物質と反物質の印をぶつけて「対消滅」させると追加ダメージ',
@@ -3091,7 +3084,7 @@ const TRAITS = (() => {
       if (is(f, 'darwin') && (kind === 'special' || kind === 'heavy' || f.form === 3)) f.armor = 1;
       if (is(f, 'galileo') && f.moons > 0 && f.moonCd <= 0) {
         f.moons--; f.moonCd = .45;
-        props.push({ kind:'moon', o:f, x:f.x - f.facing*.5, y:f.y+2.5, t:0, life:1.3 });
+        const [mx, my, mz] = moonAt(f, 0); props.push({ kind:'moon', o:f, x:mx, y:my, z:mz, t:0, life:.42, done:false });
         sfx(900, .18, 'sine', .08, 1.8);
       }
     },
@@ -3171,12 +3164,12 @@ const TRAITS = (() => {
   };
 })();
 
-/* ガリレオの衛星: 少し回り込んでから相手へ飛ぶ */
+/* ガリレオの衛星: 飛ばさず、体のまわりを大きく一周して当たる */
+function moonAt(o, t) { const a = Math.PI - t/.36*Math.PI*2; return [o.x + o.facing*Math.cos(a)*2.2, o.y + 1.4 + Math.sin(a)*.25, Math.sin(a)*1.1]; }
 REWORK_PROPS.moon = (p, dt, b) => {
-  if (p.t > .16) {
-    const dx = b.x - p.x, dy = b.y + 1.3 - p.y, n = Math.hypot(dx, dy) || 1, s = Math.min(n, 13*dt);
-    p.x += dx/n*s; p.y += dy/n*s;
-    if (n < .55) { if (!(b.inv > 0) && b.st !== 'ko') damage(p.o, b, 4, { kb:1, stop:.04, type:'energy', moon:1 }); ring(p.x, p.y, p.o.def.glow, .2, 1.1, .2); p.life = 0; }
+  [p.x, p.y, p.z] = moonAt(p.o, p.t);
+  if (!p.done && Math.abs(p.x - b.x) < .6 && Math.abs(b.y + 1.3 - p.y) < 1.1 && !(b.inv > 0) && b.st !== 'ko') {
+    p.done = true; damage(p.o, b, 5, { kb:1, stop:.04, type:'energy', moon:1 }); ring(b.x, p.y, p.o.def.glow, .2, 1.1, .2);
   }
   mote(p.x, p.y, .2, p.o.def.glow, .2, .18);
 };
@@ -4482,7 +4475,7 @@ function think(f, dt) {
   else if (f.def.id === 'dirac' && dist > 2.3 && dist < 7 && r < .7) { if (f.cd.special <= 0 && r < .2 && dist < 5) brain.press.special = true; else if (r < .36) brain.press.heavy = true; else brain.press.cmd = pick(dist < 3.6 ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','fwd']); }
   else if (f.def.id === 'schro' && dist > 2.1 && dist < 5 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (r < .4) brain.press.heavy = true; else brain.press.cmd = pick(f.stay ? ['cmdA','cmdB','fwd','fwd'] : ['cmdA','back','fwd','fwd']); }
   else if (f.def.id === 'hooke' && dist > 2.1 && dist < 6 && r < .7) { if (f.cd.special <= 0 && r < .2) brain.press.special = true; else if (dist < 3.3 && r < .28) brain.press.heavy = true; else if (dist < 3.3) brain.press.cmd = pick(['fwd','fwd','back','down','cmdB']); else brain.press.cmd = pick(['cmdA','cmdB']); }
-  else if (dist > 2.2) { if (r < .1) brain.press.heavy = true; else if (r < .22) brain.press.cmd = pick(['cmdA','cmdB']); else { brain.held[toward] = true; if (r > .86) { brain.held.up = true; brain.press.jump = true; } } }
+  else if (dist > 2.2) { if (r < .1 && (f.def.id !== 'galileo' || dist < 2.8)) brain.press.heavy = true; else if (r < .22) brain.press.cmd = pick(['cmdA','cmdB']); else { brain.held[toward] = true; if (r > .86) { brain.held.up = true; brain.press.jump = true; } } }
   else { if (r < .22) brain.press.light = true; else if (r < .6) brain.press.cmd = pick(['fwd','back','up','down','cmdB']); else if (r < .7) brain.press.heavy = true; else if (r < .78) brain.press.special = true; else if (r < .9) brain.held.guard = true; else brain.held[away] = true; }
   return brain;
 }
@@ -4936,6 +4929,21 @@ function drawItems(list, items) {
     if (p.ring) list.push({ g:'torus', m:M.trs(p.x, p.y, p.z, .5, 0, .3, p.r*1.8, p.r, p.r*1.8), c:[.95,.8,.5], e:.6 });
   }
 }
+/* ガリレオの木星: 望遠鏡の先につないで一周させる */
+function galileoSky(items, f) {
+  const t = f.t, k = clamp((t-.04)/.14, 0, 1) * clamp((.84-t)/.14, 0, 1);
+  if (k <= 0) return;
+  const at = tt => { const a = tt < .33 ? Math.PI*(1 - clamp((tt-.15)/.18, 0, 1)) : -Math.PI*2*clamp((tt-.33)/.27, 0, 1), d = clamp((tt-.6)/.06, 0, 1);
+    return [f.x + f.facing*Math.cos(a)*2, f.y + 1.45 - d*.75, Math.sin(a)*1.15 + .5*Math.max(0, Math.cos(a))]; };
+  const add = (p, r, c, o) => items.push(Object.assign({ x:p[0], y:p[1], z:p[2], r, c, glow:.35 }, o));
+  const p = at(t), hand = [f.x + f.facing*.55, f.y+1.35, .2];
+  for (let i = 1; i < 6; i++) add(hand.map((v, j) => lerp(v, p[j], i/6)), .05*k, [.75,.6,1], { glow:1 });
+  for (let i = 6; i > 0; i--) if (t-i*.018 > .15 && t < .66) add(at(t-i*.018), .34*(1-i/8)*k, [1,.65,.35], { glow:1, a:.22*(1-i/7) });
+  const R = .52*k;
+  add(p, R, [.88,.68,.45], { ry:t*5 });
+  for (const [dy, c] of [[.4,[.6,.38,.25]], [0,[.95,.85,.68]], [-.4,[.62,.35,.22]]]) add([p[0], p[1]+dy*R, p[2]], R, c, { sx:R*(dy ? .93 : 1.015), sy:R*.13, sz:R*(dy ? .93 : 1.015) });
+  for (let i = 0; i < 4; i++) { const a = t*11 + i*1.571; add([p[0] + Math.cos(a)*R*(1.6 + i*.18), p[1] + Math.sin(a*.5 + i)*R*.3, p[2] + Math.sin(a)*R*(1.6 + i*.18)], .09*k, [.85,.8,1], { glow:.8 }); }
+}
 function render(dt) {
   const list = [], shadow = [];
   const t = post.time;
@@ -4982,6 +4990,7 @@ function render(dt) {
     list.push({ g:'sphere', m:M.trs(p.x+.35, p.y+1.05, 0, 0, 0, .5, .36, .08, .2), c:[.25,.7,.2] });
     shadow.push(...list.slice(before));
   }
+  if (state === 'battle' || state === 'result') for (const f of fighters) if (f.def.id === 'galileo' && f.st === 'attack' && f.kind === 'heavy') { const before = list.length, items = []; galileoSky(items, f); drawItems(list, items); shadow.push(...list.slice(before)); }
   for (const p of props) reworkItems(p, list, t);
   if (ult && ult.enso) { // 背後に浮かぶ墨の円
     const k = clamp((ult.t - ult.enso)/.5, 0, 1), fade = clamp((ult.def.d - ult.t)/.5, 0, 1), R = 4.2*k*(2-k)*fade, x = ult.b.x, y = 2.1;
@@ -5294,7 +5303,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 24, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 25, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
