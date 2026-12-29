@@ -212,7 +212,7 @@ body.cine #keys{display:none}
   <button class="btn ghost" id="bWatch">CPU観戦</button>
   <button class="btn ghost" id="bTrain">トレーニング</button>
   <button class="btn ghost openConfig">操作設定</button>
-  <p class="note">横画面推奨・音が出ます　ver.41　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
+  <p class="note">横画面推奨・音が出ます　ver.42　BGM: フリーBGM・音楽素材MusMus　<button class="gfx">画質: 高</button></p>
 </div>
 
 <div id="select" class="screen hide">
@@ -4066,9 +4066,10 @@ function damage(a, b, dmg, o = {}) {
       if (!o.echo && Math.abs(a.x-b.x) < 2.6 && a.st === 'attack') { a.st = 'hurt'; a.t = 0; a.stun = .55; a.move = null; a.vx = -a.facing*3; }
       return false;
     }
-    b.guard -= d*1.4*TRAITS.drain(a, b); TRAITS.guarded(a, b); d *= .15; spark(cx+b.facing*.45, cy, .3, [.6,.75,1], 10, 5); sfx(200, .12, 'square', .08, .5, .05);
-    b.vx = -b.facing*(o.kb||2)*.7; cornerPush(a, b, -b.facing, o); hitstop = Math.max(hitstop, (o.stop||.05)*.8 + .015); b.shk = .05;
-    blockStun(b, clamp(.2 + dmg*.012, .25, .42));
+    const pellet = o.shot && a.def.id === 'curie'; // キュリーの弾はガードをほとんど削らない
+    b.guard -= d*1.4*(pellet ? .2 : TRAITS.drain(a, b)); if (!pellet) TRAITS.guarded(a, b); d *= .15; spark(cx+b.facing*.45, cy, .3, [.6,.75,1], 10, 5); sfx(200, .12, 'square', .08, .5, .05);
+    b.vx = -b.facing*(o.kb||2)*(pellet ? .2 : .7); cornerPush(a, b, -b.facing, o); hitstop = Math.max(hitstop, (o.stop||.05)*.8 + .015); b.shk = .05;
+    blockStun(b, pellet ? .1 : clamp(.2 + dmg*.012, .25, .42));
     b.hp = Math.max(1, b.hp-d); b.meter = Math.min(100, b.meter+2);
     if (b.guard <= 0) { b.guard = 60; b.st = 'hurt'; b.t = 0; b.stun = 1.1; b.bs = b.bsN = 0; say('GUARD BREAK', b.x, b.y+2.5, '#ff8a4a', 32); ring(cx, cy, [1,.5,.2], .3, 3, .4); }
     return true;
@@ -4455,10 +4456,27 @@ function think(f, dt) {
     else brain.press.cmd = pick(['down','up','fwd','cmdA','cmdB','cmdC']);
     return brain;
   }
+  // 弾への対応: ガードしたまま前に歩いて距離を詰める(ときどき跳び越え・回避)
+  const near = b.x > f.x ? 'right' : 'left';
+  const shot = dist > 1.8 && f.y <= 0 && f.st !== 'attack' && props.find(p => p.o === b && p.kind === 'shot' && (f.x-p.x)*p.vx > 0 && Math.abs(p.x-f.x) < 5);
+  if (shot && shot !== brain.shot) {
+    brain.shot = shot;
+    if (Math.random() < [.5,.75,.95][lv]) {
+      const q = Math.random(); brain.t = .3; brain.held = { [near]:true };
+      if (q < .05) { brain.held.up = true; brain.press.jump = true; } else if (q < .12 && f.cd.dodge <= 0) brain.press.dodge = true; else brain.held.guard = true;
+      return brain;
+    }
+  }
   brain.t -= dt; if (brain.t > 0) return brain;
   brain.t = [.36,.24,.14][lv] * rnd(1.3, .7); brain.held = {};
   const toward = b.x > f.x ? 'right' : 'left', away = b.x > f.x ? 'left' : 'right';
   const ranged = f.def.id === 'curie';
+  // 遠距離型が相手なら、離れている間はガード前進で詰める
+  if (b.def.id === 'curie' && !ranged && dist > 2.2 && f.y <= 0) {
+    brain.held[toward] = true; brain.t = .12;
+    if (f.guard > 25 && Math.random() < [.7,.9,.98][lv]) brain.held.guard = true;
+    return brain;
+  }
   const threat = (b.st === 'attack' && dist < 3) || props.some(p => p.o === b && p.kind === 'shot' && Math.abs(p.x-f.x) < 3) || props.some(p => p.kind === 'apple' && p.o === b && Math.abs(p.x-f.x) < 1.6);
   if (threat && f.def.id === 'musashi' && f.cd.special <= 0 && f.y <= 0 && dist < 3.2 && Math.random() < [.1,.3,.5][lv]) { brain.press.special = true; return brain; }
   // 相手が無念無想の構え中は、手を出さない(近ければ投げる)
@@ -5303,7 +5321,7 @@ if (Engine) {
 /* オンライン対戦: WebRTC(PeerJS)で2人を直接つなぎ、毎フレームの入力だけを交換して同じ計算をする */
 (() => {
   if (!Engine) return;
-  const VER = 25, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+  const VER = 26, STEP = 1/60, PREFIX = 'sciclash-v1-', CHARSET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
   const PEER_JS = 'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';
   const KEYSET = ['left','right','up','down','guard','light','heavy','special','ult','dodge','jump'];
   const bits = o => KEYSET.reduce((n, k, i) => n | (o[k] ? 1 << i : 0), 0);
